@@ -42,13 +42,13 @@ const refuse = (code: Refusal["code"], message: string) =>
   reply({ ok: false, code, message });
 
 /** Browsers always name the sending page's origin in a POST, and pages cannot change it. */
-function fromThisSite(request: Request): boolean {
+export function fromThisSite(request: Request): boolean {
   const origin = request.headers.get("origin") ?? "";
   return URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
 }
 
 /** Stops reading as soon as the limit is passed. Undefined is never valid input. */
-async function readJson(request: Request): Promise<unknown> {
+export async function readJson(request: Request): Promise<unknown> {
   const chunks: Uint8Array[] = [];
   let size = 0;
   if (request.body) {

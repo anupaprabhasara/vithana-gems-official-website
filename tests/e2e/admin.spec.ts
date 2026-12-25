@@ -19,8 +19,8 @@ test("the administrator sees live stock counts", async ({ context, page }) => {
     ["Sold", "1"],
     ["Drafts", "1"],
   ]) {
-    const term = page.getByRole("term").filter({ hasText: label });
-    await expect(term.locator("..").getByRole("definition")).toHaveText(count);
+    const stock = page.getByRole("region", { name: "Stock" });
+    await expect(stock.getByRole("link", { name: label })).toHaveText(`${count} ${label}`);
   }
   await expect(
     page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Overview" }),
@@ -34,7 +34,7 @@ for (const width of [320, 768, 1440]) {
     await signIn(context);
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/admin");
-    await expect(page.getByText("Available")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Available" })).toBeVisible();
     const { scrollWidth, clientWidth } = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -96,7 +96,7 @@ test("the administrator signs in with password and code, then out", async ({
 
   await submit(TEST_PASSWORD, await code());
   await expect(page).toHaveURL("/admin");
-  await expect(page.getByText("Available")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Available" })).toBeVisible();
   const [cookie] = await context.cookies();
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
   await page.getByRole("button", { name: "Sign out" }).click();

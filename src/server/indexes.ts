@@ -4,6 +4,7 @@ import { AdminSession } from "./models/admin-session";
 import { Asset } from "./models/asset";
 import { Category } from "./models/category";
 import { Content, ContentVersion } from "./models/content";
+import { DailyCount } from "./models/daily-count";
 import { Enquiry } from "./models/enquiry";
 import { FileChunk } from "./models/file-chunk";
 import { Gem } from "./models/gem";
@@ -28,6 +29,7 @@ export const models = [
   ContentVersion,
   Transfer,
   TransferRow,
+  DailyCount,
 ];
 
 /**

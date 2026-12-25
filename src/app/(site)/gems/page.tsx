@@ -7,6 +7,7 @@ import { FilterPanel } from "@/components/catalogue/filter-panel";
 import { PageContent } from "@/components/content/page-content";
 import { ClearedLimitsNotice, InPriceOrder } from "@/components/currency";
 import { GemCard, GemGridSkeleton } from "@/components/gem/gem-card";
+import { CountView } from "@/components/measure";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
@@ -170,6 +171,7 @@ async function Results({
   );
   return (
     <div className="flex flex-col gap-6">
+      {category && <CountView category={category.slug} />}
       <ClearedLimitsNotice />
       {categoryLinks}
       {category?.description && (

@@ -7,6 +7,7 @@ import { QuotationRequest } from "@/components/enquiry/quotation-form";
 import { GemCard } from "@/components/gem/gem-card";
 import { GemDetail, GemDetailSkeleton } from "@/components/gem/gem-detail";
 import { Price } from "@/components/gem/price";
+import { CountView } from "@/components/measure";
 import { SaveControls } from "@/components/saved/save-controls";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { textLinkStyles } from "@/components/ui/button";
@@ -59,6 +60,7 @@ async function Listing({ params, searchParams }: Props) {
   const { phoneOrWhatsApp } = await getServerSettings();
   return (
     <>
+      <CountView gem={reference} />
       <Breadcrumbs trail={[sitePages.home, sitePages.gems]} current={gem.name} />
       <div className="mt-4">
         <GemDetail

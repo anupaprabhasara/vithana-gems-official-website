@@ -136,6 +136,10 @@ export const privacyDraft: Draft = {
     text(
       "To limit repeated requests, the site counts them for up to an hour under a coded form of your network address and email address.",
     ),
+    heading("What we count"),
+    text(
+      "The site counts how often the page of each gemstone and category is opened, and how quickly pages load on phones and on other devices. It keeps daily totals only. They hold no name, address, message, network address or device identifier. Browsers that ask not to be tracked are left out.",
+    ),
     heading("What stays in your browser"),
     list(
       "A cookie named “currency” remembers whether you chose USD or LKR. It lasts up to one year.",

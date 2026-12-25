@@ -57,6 +57,10 @@ At `/admin/enquiries` the administrator records the status, private notes and a 
 
 `tests/e2e/demo.spec.ts` plays the whole sale of VG-001, from publishing to refusing the next request, as part of `pnpm test:e2e`.
 
+## Reports
+
+The overview at `/admin` shows what waits, the stock, drafts to finish and recent changes. `/admin/reports` shows views, quotations, answer times and page speed for up to a year, in whole Sri Lankan days. Views and speed are our own daily totals in MongoDB, without anything about the visitor. Only the public address with the real database fills the live totals; everything else is kept apart as test figures. The signed-in administrator, known programs and browsers that ask not to be tracked are not counted. After updating the project, run `pnpm db:indexes` once.
+
 ## Administrator sign-in
 
 The private area is at `/admin`. Run `pnpm admin:setup` once to make a password and an authenticator key, and put the two settings it prints in `.env.local`. Until then `/admin` refuses everyone, and the rest of the site works as usual. Details and recovery: `docs/vithana/ADMIN-ACCESS.md`.

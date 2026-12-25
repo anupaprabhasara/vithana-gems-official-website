@@ -154,3 +154,6 @@ export function linkWorks(href: string, open: readonly SitePage[]): boolean {
   );
   return page !== undefined && open.includes(page);
 }
+
+/** Where the public site lives. Views anywhere else count as tests. */
+export const publicHosts: readonly string[] = ["vithanagems.com", "www.vithanagems.com"];

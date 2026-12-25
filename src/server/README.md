@@ -10,6 +10,7 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `admin/enquiries.ts` reads requests for the inbox, and `admin/inbox.ts` counts and records the seller's work on them. What the visitor sent is never changed.
 - `admin/content.ts` keeps drafts, versions and publication of site content, and `admin/settings.ts` the shop choices.
 - `content.ts` reads published content for visitors, and `public-content.ts` is the only way it may reach them. Private notes stop there.
+- `measure.ts` adds visits to daily totals and decides what counts. It must never store anything about the visitor. `admin/business-report.ts` turns the totals and the enquiries into the reports page.
 - `action-result.ts` turns refusals into messages for server actions and refreshes public pages.
 - `gems.ts` answers visitors and must not import from `admin/`.
 - `catalogue.ts` searches, filters, orders and counts the public list. It never finds or counts a stone by something its visitor may not see.

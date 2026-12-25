@@ -11,6 +11,8 @@ import type { SavedGem } from "@/lib/gem-form";
 import { objectIdSchema } from "@/lib/gem-input";
 import { gemListSchema, type GemListQuery } from "@/lib/gem-list";
 import { moneyText } from "@/lib/money";
+import type { StoreSettings } from "@/lib/settings";
+import { sriLankanTime } from "@/lib/time";
 import { connectDatabase } from "../database";
 import { loadRelations } from "../gems";
 import { Asset } from "../models/asset";
@@ -18,7 +20,7 @@ import { Category } from "../models/category";
 import { Gem, type Evidence, type GemRecord } from "../models/gem";
 import { InventoryEvent, type InventoryEventRecord } from "../models/inventory-event";
 import { parse, type Problem } from "../operations";
-import { toPublicGem } from "../public-gem";
+import { toPublicGem, type GemRelations } from "../public-gem";
 import { getServerSettings } from "../settings";
 import { requireAdmin } from "./access";
 import { publicationProblems, rangeProblem } from "./gems";
@@ -99,6 +101,61 @@ export async function listGems(
   };
 }
 
+export type RecentGem = Pick<GemRow, "id" | "reference" | "name" | "publication" | "stock"> & {
+  changedAt: string;
+};
+
+/** The first lines of the ordinary list, with the time of the last change. */
+export async function listRecentGems(limit: number): Promise<RecentGem[]> {
+  await requireAdmin();
+  await connectDatabase();
+  const gems = await Gem.find({ publication: { $ne: "archived" } })
+    .sort({ updatedAt: -1, _id: -1 })
+    .limit(limit)
+    .lean();
+  return gems.map(({ _id, reference, name, publication, stock, updatedAt }) => ({
+    id: String(_id),
+    reference,
+    name,
+    publication,
+    stock,
+    changedAt: sriLankanTime(updatedAt),
+  }));
+}
+
+export type DraftGem = Pick<GemRow, "id" | "reference" | "name"> & {
+  /** What to do before it may be published. Empty means ready. */
+  missing: string[];
+};
+
+/** The drafts changed last, each with what it still needs. */
+export async function listDrafts(limit: number): Promise<DraftGem[]> {
+  await requireAdmin();
+  await connectDatabase();
+  const [gems, settings] = await Promise.all([
+    Gem.find({ publication: "draft" }).sort({ updatedAt: -1, _id: -1 }).limit(limit).lean(),
+    getServerSettings(),
+  ]);
+  return Promise.all(
+    gems.map(async (gem) => ({
+      id: String(gem._id),
+      reference: gem.reference,
+      name: gem.name,
+      missing: missingItems(gem, await loadRelations(gem), settings).map(({ message }) => message),
+    })),
+  );
+}
+
+const missingItems = (
+  gem: GemRecord,
+  relations: GemRelations,
+  { launchInventory }: Pick<StoreSettings, "launchInventory">,
+): Problem[] => {
+  const range =
+    gem.publication === "published" ? null : rangeProblem(relations.category, launchInventory);
+  return [...publicationProblems(gem, relations), ...(range ? [range] : [])];
+};
+
 /** What the editor holds. Storage units become the text a person would type. */
 export function toSavedGem(gem: GemRecord): SavedGem {
   const measure = (units: number | null) => (units === null ? "" : formatMeasure(units));
@@ -164,13 +221,9 @@ export async function getGemEditor(id: string): Promise<GemEditorData | null> {
       .limit(HISTORY_SIZE)
       .lean(),
   ]);
-  const range =
-    gem.publication === "published"
-      ? null
-      : rangeProblem(relations.category, settings.launchInventory);
   return {
     saved: toSavedGem(gem),
-    problems: [...publicationProblems(gem, relations), ...(range ? [range] : [])],
+    problems: missingItems(gem, relations, settings),
     history: events.map(describeEvent),
   };
 }

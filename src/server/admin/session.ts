@@ -1,13 +1,13 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { SESSION_COOKIE } from "@/lib/admin";
 import { connectDatabase } from "../database";
 import { adminCredentials, type AdminCredentials } from "../env";
 import { AdminSession } from "../models/admin-session";
 import { senderAddress, withinHourlyLimit } from "../rate-limit";
 import { matchTotp, verifyPassword } from "./credentials";
 
-export const SESSION_COOKIE = "vithana_admin";
 const SESSION_MS = 12 * 60 * 60 * 1000;
 /** Attempts an hour from one network address. */
 const MAX_ATTEMPTS = 10;
