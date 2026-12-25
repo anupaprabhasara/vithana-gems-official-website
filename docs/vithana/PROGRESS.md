@@ -1,13 +1,13 @@
 # Vithana Gems: progress
 
-**Current state:** Part 01 verified on 2026-12-25. The app runs locally with a small home page, error pages and separate check suites. No database, services or real content yet.
+**Current state:** Parts 01 and 02 verified on 2026-12-25. The app has a small home page, plus a tested database layer and local demo gems that no page shows yet. Atlas and other services have not been contacted. No real content yet.
 
-**Next step:** Part 02, database and business rules (`/vithana next`).
+**Next step:** Part 03, storefront design and navigation (`/vithana next`).
 
 ## Checklist
 
 - [x] 01 Create the full-stack project: **verified**
-- [ ] 02 Build the database and business rules
+- [x] 02 Build the database and business rules: **verified**
 - [ ] 03 Design the storefront and navigation
 - [ ] 04 Secure the single administrator account
 - [ ] 05 Implement photography and certificate management
@@ -40,6 +40,18 @@
 - ESLint 10, as selected by the official scaffold. Three bundled plugins (import, jsx-a11y, react) have not declared ESLint 10 support, so pnpm prints a peer warning. Lint runs without errors.
 - Cache Components and Partial Prefetching are on, following the scaffold defaults.
 - Colours on the current home page are placeholders for Part 03.
+- Mongoose 9.13.6. Local and test MongoDB is 8.0.16, run by `mongodb-memory-server-core` as a one-member replica set.
+- Prices are whole minor units (cents); carats and millimetres are whole thousandths. Input with too many decimals or with commas is refused, never rounded.
+- Origin, natural and untreated claims are public only with recorded private evidence. Treated and synthetic are always disclosed. Changing a claim discards its old evidence.
+- A lab and report number are public only while an approved certificate file is attached.
+- Retired gem slugs point to the gem itself, so redirects cannot chain or loop, and no other gem can take them.
+- `revision` on each record guards against overwriting someone else's edit.
+
+## Notes for later parts
+
+- Part 05: demo photos are approved records without a public address, so public galleries are empty until local media exists.
+- Part 06: publish, archive and stock changes have no service yet. `publicationProblems` in `src/server/gems.ts` is the shared publication check. VG-001 to VG-007 are already seeded.
+- Part 13: filters on origin, treatment and classification must follow the same evidence rule as `toPublicGem`, or they would reveal unproven claims.
 
 ## Awaiting owner confirmation
 
@@ -60,12 +72,24 @@ Temporary probes, since removed, confirmed that the error page appears and recov
 
 Changed paths: all files outside `.claude/` are new.
 
+## Part 02 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint` | Pass, no warnings |
+| `pnpm typecheck` | Pass |
+| `pnpm test:unit` | 36 passed |
+| `pnpm test:integration` | 22 passed, against a temporary MongoDB replica set |
+| `pnpm test:e2e` | Production build passed without a database, then 6 passed |
+| `pnpm db:start`, `db:seed`, `db:indexes`, `db:reset` | Worked, including seeding twice, keeping data across a restart, and ignoring a remote `MONGODB_URI` |
+
+Changed paths: `src/lib/{decimal,money,gem,gem-input,settings}.ts`, `src/server/`, `scripts/`, `tests/`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `vitest.config.mts`, `.gitignore`, `.vercelignore`, `README.md`.
+
 ## Pending external checks
 
-- None for Part 01. No service accounts are connected.
+- Atlas: connection, transactions and `pnpm db:indexes --from-env` are untested there. The `MONGODB_URI` in `.env` is a remote address without a database name, so the app would use `vithana`.
 
 ## Prerequisites to note
 
 - pnpm is not installed globally on the build machine; checks ran through `npx pnpm@12.30.1`.
-- The folder is not a Git repository yet. One is needed before the release-candidate and CI work.
-- Neither MongoDB nor Docker is installed on the build machine. Part 02 needs a local test database.
+- MongoDB and Docker are not installed on the build machine. `pnpm db:start` and the integration tests download MongoDB once and then reuse it.

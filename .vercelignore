@@ -2,5 +2,7 @@
 .claude
 docs
 tests
+scripts
+.local
 .env
 .env.*

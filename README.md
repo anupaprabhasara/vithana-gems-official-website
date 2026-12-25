@@ -14,6 +14,29 @@ pnpm dev
 
 Open http://localhost:3000. To avoid installing pnpm globally, replace `pnpm` with `npx pnpm@12.30.1`.
 
+## Local database
+
+A real MongoDB runs on your computer. The first start downloads it (about 77 MB); Docker is not needed.
+
+```bash
+pnpm db:start     # keep this terminal open; Ctrl+C stops it and keeps the data
+pnpm db:indexes   # once, in a second terminal
+pnpm db:seed      # adds or restores the demo gems, and also creates the indexes
+pnpm db:reset     # empties the local database
+```
+
+To make the site use it, put this line in `.env.local`, which takes priority over `.env`:
+
+```
+MONGODB_URI=mongodb://127.0.0.1:27117/vithana_dev?replicaSet=vithana
+```
+
+These commands ignore `.env` files and always use the local address. Seed and reset also refuse any other database.
+
+To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:indexes --from-env`. It adds missing indexes and never drops any. An address without a database name uses `vithana`.
+
+## Environment files
+
 When a later part needs a service, copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.local`. Never put real values in `.env.example`.
 
 ## Checks
@@ -23,7 +46,7 @@ When a later part needs a service, copy `.env.example` to `.env.local` and fill 
 | `pnpm lint` | Code rules |
 | `pnpm typecheck` | TypeScript |
 | `pnpm test:unit` | `tests/unit` only |
-| `pnpm test:integration` | `tests/integration` only |
+| `pnpm test:integration` | `tests/integration` only, with its own temporary MongoDB |
 | `pnpm test:e2e` | Production build, then browser tests in `tests/e2e` |
 | `pnpm test:e2e:built` | Browser tests against the existing build |
 | `pnpm build` | Production build |

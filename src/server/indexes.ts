@@ -1,0 +1,27 @@
+import "server-only";
+import { connectDatabase } from "./database";
+import { Asset } from "./models/asset";
+import { Category } from "./models/category";
+import { Gem } from "./models/gem";
+import { Redirect } from "./models/redirect";
+import { StoreSettingsModel } from "./models/store-settings";
+
+export const models = [Category, Gem, Asset, Redirect, StoreSettingsModel];
+
+/**
+ * Creates missing collections and indexes. It never drops or replaces an index;
+ * ones the code no longer defines are returned for a person to review.
+ */
+export async function createIndexes(): Promise<string[]> {
+  await connectDatabase();
+  const unexpected: string[] = [];
+  for (const model of models) {
+    await model.createCollection();
+    await model.createIndexes();
+    const { toDrop } = await model.diffIndexes();
+    unexpected.push(
+      ...toDrop.map((name) => `${model.collection.collectionName}.${name}`),
+    );
+  }
+  return unexpected;
+}

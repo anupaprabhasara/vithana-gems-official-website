@@ -1,16 +1,26 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-const suite = (name: string) => ({
+const suite = (name: string, globalSetup: string[] = []) => ({
   extends: true as const,
   test: {
     name,
     include: [`tests/${name}/**/*.test.{ts,tsx}`],
+    globalSetup,
     setupFiles: ["./tests/setup/no-production.ts"],
   },
 });
 
 export default defineConfig({
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
-  test: { projects: [suite("unit"), suite("integration")] },
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+      // Tests act as the server, where this marker package is empty.
+      "server-only": path.resolve(
+        import.meta.dirname,
+        "node_modules/server-only/empty.js",
+      ),
+    },
+  },
+  test: { projects: [suite("unit"), suite("integration", ["./tests/setup/mongo.ts"])] },
 });

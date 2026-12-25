@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { currencies } from "./money";
 
 export const storeSettingsSchema = z.strictObject({
   launchInventory: z.enum(["individual-cut-and-polished"]),
-  defaultCurrency: z.enum(["USD", "LKR"]),
+  defaultCurrency: z.enum(currencies),
   phoneOrWhatsApp: z.enum(["required", "optional-for-email-reply"]),
   soldPriceDisplay: z.enum(["show-last-listed", "hide"]),
 });
