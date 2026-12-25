@@ -9,8 +9,11 @@ import type { StoreSettings } from "./settings";
 export const enquiryKinds = ["quotation", "contact"] as const;
 export type EnquiryKind = (typeof enquiryKinds)[number];
 
-/** Part 10 adds the later states. */
-export const enquiryStates = ["new"] as const;
+export const enquiryStates = {
+  quotation: ["new", "contacted", "quoted", "won", "lost"],
+  contact: ["new", "replied", "closed"],
+} as const satisfies Record<EnquiryKind, readonly string[]>;
+export type EnquiryState = (typeof enquiryStates)[EnquiryKind][number];
 
 export const contactMethods = ["email", "phone", "whatsapp"] as const;
 export type ContactMethod = (typeof contactMethods)[number];

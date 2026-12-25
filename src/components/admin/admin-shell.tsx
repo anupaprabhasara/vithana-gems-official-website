@@ -1,7 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { adminSections } from "@/lib/admin";
+import { countInbox } from "@/server/admin/inbox";
 import { NavLink } from "../site/nav-link";
+import { NewEnquiries } from "./enquiries/new-enquiries";
 import { SignOutButton } from "./sign-out-button";
 
 /** Everything around a signed-in admin page. It is not an access check. */
@@ -35,9 +37,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <li key={href}>
                 <NavLink
                   href={href}
-                  className="flex min-h-11 items-center border-b-2 border-transparent hover:border-gold aria-[current]:border-gold"
+                  className="flex min-h-11 items-center gap-2 border-b-2 border-transparent hover:border-gold aria-[current]:border-gold"
                 >
                   {label}
+                  {href === "/admin/enquiries" && (
+                    <Suspense>
+                      <NewCount />
+                    </Suspense>
+                  )}
                 </NavLink>
               </li>
             ))}
@@ -49,4 +56,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </main>
     </>
   );
+}
+
+/** The site sends no email, so every page says when somebody has written. */
+async function NewCount() {
+  const counts = await countInbox().catch((error: unknown) => {
+    console.error("New enquiries could not be counted.", error);
+    return null;
+  });
+  return counts && <NewEnquiries counted={{ count: counts.quotation.new + counts.contact.new }} />;
 }

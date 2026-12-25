@@ -16,9 +16,11 @@ const previewTests = "**/preview.spec.ts";
 const adminTests = ["**/admin.spec.ts", "**/catalogue.spec.ts"];
 // These use the same database and change it, so they wait for the tests above.
 const enquiryTests = "**/enquiries.spec.ts";
+// The sales demo sells VG-001 and counts new requests, so it runs alone at the end.
+const demoTest = "**/demo.spec.ts";
 // These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, enquiryTests, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, enquiryTests, demoTest, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -61,6 +63,12 @@ export default defineConfig({
       use: { ...mobile, baseURL: ADMIN_URL },
       testMatch: enquiryTests,
       dependencies: ["admin-chromium", "admin-webkit"],
+    },
+    {
+      name: "demo",
+      use: { ...mobile, baseURL: ADMIN_URL },
+      testMatch: demoTest,
+      dependencies: ["enquiry-chromium", "enquiry-webkit"],
     },
     {
       name: "media-chromium",

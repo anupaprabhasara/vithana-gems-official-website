@@ -45,7 +45,11 @@ Visitors browse at `/gems`, and each stone has its own page. With the local data
 
 ## Quotation requests and messages
 
-Visitors ask for a quotation on the page of an available stone and send general messages at `/contact`. Both forms need the database. Each request is saved, and the page shows the visitor a reference. The site sends no email, so the administrator needs to look at `/admin/enquiries` regularly. After updating the project, run `pnpm db:indexes` (or `pnpm db:seed`) once, because these records rely on new indexes.
+Visitors ask for a quotation on the page of an available stone and send general messages at `/contact`. Both forms need the database. Each request is saved, and the page shows the visitor a reference. The site sends no email. Every admin page shows the number of new requests beside "Enquiries", and the overview starts with new requests and follow-ups that are due. After updating the project, run `pnpm db:indexes` (or `pnpm db:seed`) once, because these records rely on new indexes.
+
+At `/admin/enquiries` the administrator records the status, private notes and a follow-up date, and opens their own mail, phone or WhatsApp with the reference filled in. What the visitor sent never changes. Marking a request as won does not sell the stone: that is a second button on the same page.
+
+`tests/e2e/demo.spec.ts` plays the whole sale of VG-001, from publishing to refusing the next request, as part of `pnpm test:e2e`.
 
 ## Administrator sign-in
 

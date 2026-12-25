@@ -14,6 +14,9 @@ export class AdminAccessError extends Error {
 }
 
 export async function getAdminAccess(): Promise<AdminAccess> {
+  // Nothing may be decided, and nothing private read, ahead of a real request.
+  // This covers the session check itself and everything after the guard.
+  await io();
   const credentials = adminCredentials();
   if (!credentials) return "unconfigured";
   return (await hasSession(credentials)) ? "admin" : "signed-out";
@@ -26,12 +29,9 @@ export async function getAdminAccess(): Promise<AdminAccess> {
 export async function requireAdmin(): Promise<void> {
   const access = await getAdminAccess();
   if (access !== "admin") throw new AdminAccessError(access);
-  // Private data must never be read ahead of a real request.
-  await io();
 }
 
 /** For pages and layouts: the sign-in page explains every refusal. */
 export async function requireAdminPage(): Promise<void> {
   if ((await getAdminAccess()) !== "admin") redirect("/admin/sign-in");
-  await io();
 }
