@@ -19,11 +19,14 @@
     "test:e2e:built": "playwright test",
     "test:load": "tsx --conditions=react-server tests/load/catalogue.ts",
     "admin:setup": "tsx --conditions=react-server scripts/admin-setup.ts",
+    "config:check": "tsx --conditions=react-server scripts/check-config.ts",
     "db": "tsx --conditions=react-server scripts/db.ts",
     "db:start": "pnpm db start",
     "db:indexes": "pnpm db indexes",
     "db:seed": "pnpm db seed",
     "db:reset": "pnpm db reset",
+    "db:preview": "tsx --env-file=.env.preview.private --conditions=react-server scripts/db.ts",
+    "db:live": "tsx --env-file=.env.live.private --conditions=react-server scripts/db.ts",
     "db:backup": "tsx --env-file=.env.local --conditions=react-server scripts/db.ts backup --from-env"
   },
   "dependencies": {

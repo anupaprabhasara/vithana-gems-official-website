@@ -96,6 +96,9 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Keyboard, contrast and names | e2e `layout` (axe, covered focus), `gem-detail`, `saved`, `media` |
 | Phones | WebKit and Android projects; widths in `layout` |
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |
+| Settings of each stage, without showing them | unit `config-rules`; integration `config` |
+| No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |
+| A database user limited to one database | integration `config` "a user who may only read and write" |
 | **8. Large stock** | `pnpm test:load`, below |
 
 ## Large stock

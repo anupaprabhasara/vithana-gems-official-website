@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
 import { writeXlsx, type CellValue, type WriteOptions } from "hucre/xlsx";
 import { expect, test } from "vitest";
@@ -5,7 +6,7 @@ import { columns, type Cells } from "@/lib/transfer";
 import { InventoryError } from "@/server/operations";
 import { parseCsv } from "@/server/spreadsheet/csv";
 import { protect, readTransferFile, unprotect, writeTransferFile } from "@/server/spreadsheet/file";
-import { checkWorkbook } from "@/server/spreadsheet/workbook";
+import { checkWorkbook, readWorkbook } from "@/server/spreadsheet/workbook";
 
 const read = (text: string) => readTransferFile(Buffer.from(text));
 const refusal = async (work: Promise<unknown>) => {
@@ -180,4 +181,13 @@ test("unsafe workbooks are refused before they are read", async () => {
   expect(() => checkWorkbook(zip(Object.fromEntries(many)))).toThrow("too large once unpacked");
   const parts = Array.from({ length: 201 }, (_, n) => [`xl/${n}.xml`, Buffer.from("x")]);
   expect(() => checkWorkbook(zip(Object.fromEntries(parts)))).toThrow("too many parts");
+});
+
+test("the empty template for the owner has every column and no stone", async () => {
+  const template = (format: string) =>
+    readFileSync(new URL(`../../docs/vithana/templates/stones-template.${format}`, import.meta.url));
+  // After a change of columns: download the template again at /admin/imports.
+  expect(template("csv")).toEqual(await writeTransferFile([], "csv"));
+  const rows = await readWorkbook(template("xlsx"));
+  expect(rows.map(({ cells }) => cells)).toEqual([columns.map(({ key }) => key)]);
 });

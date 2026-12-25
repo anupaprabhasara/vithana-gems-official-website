@@ -8,6 +8,10 @@ const suite = (name: string, globalSetup: string[] = []) => ({
     include: [`tests/${name}/**/*.test.{ts,tsx}`],
     globalSetup,
     setupFiles: ["./tests/setup/no-production.ts"],
+    // Password hashing and drawing pictures are slow on a busy computer. No test
+    // judges speed by these limits; they only end one that hangs.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });
 

@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from "node:fs";
 import { ownerPages, sitePages, standardPages } from "@/lib/site";
 import { expect, test } from "./test";
 
@@ -64,6 +65,16 @@ test("the skip link moves past the header", async ({ page, isMobile }) => {
 
 test("the component preview is not in production", async ({ request }) => {
   expect((await request.get("/dev/components")).status()).toBe(404);
+});
+
+test("the build holds no demo data, test credentials or local database", () => {
+  const files = globSync(".next/{server,static}/**/*.{js,json,html,rsc,map}");
+  const holds = (pattern: RegExp) => files.filter((file) => pattern.test(readFileSync(file, "utf8")));
+  // Proves that the search finds what is there.
+  expect(holds(/Gemstones from Sri Lanka/)).not.toEqual([]);
+  expect(
+    holds(/demo-sapphires|Demo Blue Sapphire|Demo stand-in|JBSWY3DPEHPK3PXP|test-only-password|127\.0\.0\.1:27117|dev\/components/),
+  ).toEqual([]);
 });
 
 test("the prompt pack is not served", async ({ request }) => {

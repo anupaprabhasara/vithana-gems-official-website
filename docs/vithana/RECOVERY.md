@@ -8,7 +8,9 @@ Two things cannot be made again: the records in MongoDB and the files in Vercel 
 pnpm db:backup
 ```
 
-It uses the database and the Blob store named in `.env.local`, only reads from them, and saves everything in a new folder under `.local/backups/`, with a checksum for each file. Sign-in sessions and hourly limits are left out. Watch for the line "Not in the file store": an unfinished upload is harmless there, an approved photograph is not.
+For the live site, use `pnpm db:live backup --from-env`, which reads `.env.live.private` (see `LAUNCH.md`).
+
+`pnpm db:backup` uses the database and the Blob store named in `.env.local`, only reads from them, and saves everything in a new folder under `.local/backups/`, with a checksum for each file. Sign-in sessions and hourly limits are left out. Watch for the line "Not in the file store": an unfinished upload is harmless there, an approved photograph is not.
 
 **A backup holds buyers' names and contact details.** Move it to encrypted storage that only the owner can open, away from this computer, and delete the copy here. Never commit or email it.
 

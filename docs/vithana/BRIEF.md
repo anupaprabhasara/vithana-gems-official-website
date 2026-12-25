@@ -62,7 +62,7 @@ Royal luxury: deep navy, restrained gold and white. The values live in `src/app/
 - Vercel Blob, one private store, holds photographs and reports. A database on this computer holds them itself, so development and tests need no account.
 - MongoDB and Vercel Blob are the only approved outside services.
 - Sign-in and rate limits are our own small modules on Node.js and MongoDB. The site sends no email.
-- The site needs a host that runs Node.js. No code depends on a particular one, and the owner has not chosen one yet.
+- The site needs a host that runs Node.js. No code depends on a particular one, and the owner has not chosen one yet. A comparison and a recommendation are in `docs/vithana/LAUNCH.md`.
 - **Any other service needs approval first.** Explain why it is required and what it costs, and integrate it only after the owner says yes.
 - Keep packages few. Use what Next.js, React, Node.js and the browser offer before adding one, and choose the simplest design that keeps the behaviour and security.
 
@@ -103,6 +103,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - Validate external input with Zod. Import from `src` using `@/`.
 - Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production. A test that changes a stone takes one for each browser through `ownStone` in `tests/e2e/storefront.ts`. A new feature needs a line in the release checklist in `docs/vithana/QA.md`.
 - Add each new environment variable, with an empty value, to `.env.example`; tests blank every name listed there. Real values go only in `.env.local` or the hosting settings.
+- A new environment variable also needs a rule in `scripts/config-rules.ts`, which `pnpm config:check` uses. That command only reads and never prints a value. After a change of spreadsheet columns, replace the files in `docs/vithana/templates/`. Launch checklist: `docs/vithana/LAUNCH.md`; what the owner supplies: `docs/vithana/INTAKE.md`.
 - Read the guides in `node_modules/next/dist/docs/` before using a Next.js API. Cache Components is on. Error boundaries receive `retry`.
 - `.claude/` is the prompt pack. Never edit it during a build or serve it.
 - The repository on GitHub is public, and so are the logs and files of its workflow. Never let a workflow use a secret or keep traces of browser tests.

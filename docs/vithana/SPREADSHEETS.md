@@ -14,7 +14,7 @@ Changes to published stones are visible to visitors at once.
 
 ## Adding new stones
 
-Download an empty template, fill in one line for each stone and upload it. `gem_id` and `name` are required. New stones always start as private drafts, so you still publish each one in the editor after checking it.
+Download an empty template (or use `templates/stones-template.xlsx`), fill in one line for each stone and upload it. `gem_id` and `name` are required. New stones always start as private drafts, so you still publish each one in the editor after checking it.
 
 ## Rules
 

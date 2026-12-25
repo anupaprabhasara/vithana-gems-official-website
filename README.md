@@ -37,7 +37,7 @@ MONGODB_URI=mongodb://127.0.0.1:27117/vithana_dev?replicaSet=vithana
 
 These commands ignore `.env` files and always use the local address. Seed and reset also refuse any other database.
 
-To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:indexes --from-env`. It adds missing indexes and never drops any. An address without a database name uses `vithana`.
+To create indexes on Atlas, run `pnpm db:preview indexes --from-env` or `pnpm db:live indexes --from-env`, which read the files named under "Environment files". It adds missing indexes and never drops any. An address without a database name uses `vithana`.
 
 ## Catalogue
 
@@ -92,6 +92,8 @@ At `/admin/privacy` and on each request the administrator removes buyers' detail
 ## Environment files
 
 Copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.local`. Never put real values in `.env.example`.
+
+To test the values without showing them, run `pnpm config:check`. It reads `.env.local`; with `--connect` it also looks at the database, without changing anything. `pnpm config:check preview` and `pnpm config:check live` read `.env.preview.private` and `.env.live.private` and apply the stricter rules of a public site. How to set up a preview and the live site: `docs/vithana/LAUNCH.md`.
 
 ## Checks
 

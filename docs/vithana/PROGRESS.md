@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 22 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). All tests run in Chromium, Firefox and WebKit from a clean copy, and a GitHub workflow is ready but has never run (`QA.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 23 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). All tests run in Chromium, Firefox and WebKit from a clean copy, and a GitHub workflow is ready but has never run (`QA.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). A launch checklist (`LAUNCH.md`), an intake sheet (`INTAKE.md`), a stone template and `pnpm config:check` are ready. Not deployed. No real content yet, and no host approved.
 
-**Next step:** Part 23, real content and configuration (`/vithana next`).
+**Next step:** the owner approves a host and starts filling in `INTAKE.md`; then Part 24, release candidate and private preview (`/vithana next`).
 
 ## Checklist
 
@@ -28,7 +28,7 @@
 - [x] 20 Refine responsive design, motion and accessibility: **verified** locally; real devices, screen readers and field speed wait
 - [x] 21 Review security, privacy and recovery: **verified** locally; a backup of the real services, the host's network addresses and the retention period wait
 - [x] 22 Automate end-to-end tests and continuous integration: **verified** locally; the GitHub workflow waits for the first push
-- [ ] 23 Prepare real content and configuration
+- [x] 23 Prepare real content and configuration: **verified** locally; the host, the accounts and all real content wait for the owner
 - [ ] 24 Prepare a release candidate and client preview
 - [ ] 25 Launch the approved production release
 - [ ] 26 Deliver the owner guide and operating checklist
@@ -155,6 +155,11 @@
 - Part 22: no test is retried, and none may be flaky. Browsers that share a database get a stone each through `ownStone`.
 - The GitHub repository is public, so its workflow uses no secret and keeps no browser traces, only pictures of failed tests for seven days.
 - The large-stock test fails on wrong pages, scans without an index and too many connections, never on time, because time depends on the computer.
+
+- Part 23: Vercel Pro is recommended as host, not approved. Reasons, prices and sources are in `LAUNCH.md`.
+- `pnpm config:check` uses the site's own rules for each setting, reads only, and never prints a value. Preview and live settings are read from `.env.preview.private` and `.env.live.private`, which Next.js does not load.
+- Local, preview and live each get their own database, file store and sign-in. The check refuses shared ones, demo records and a database user with more than `readWrite` on one database.
+- The list of missing content moved to `src/server/content.ts`, so that the check can use it. The admin page still asks for the administrator first.
 
 ## Notes for later parts
 
@@ -628,6 +633,24 @@ Not tested: the workflow on GitHub, real devices, Atlas, Blob and a host.
 
 Changed paths: `.github/workflows/checks.yml`, `playwright.config.ts`, `package.json`, `tests/load/catalogue.ts`, `tests/unit/log.test.ts`, `tests/e2e/{catalogue,enquiries,gem-detail,layout,saved,smoke}.spec.ts`, `tests/e2e/storefront.ts`, `README.md`, `docs/vithana/{BRIEF,PROGRESS,QA}.md`.
 
+## Part 23 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint`, `pnpm typecheck` | Pass, no warnings |
+| `pnpm test:unit` | 131 passed |
+| `pnpm test:integration` | First run: 189 passed, 3 ran out of time. After the change below: 192 passed |
+| `pnpm test:e2e` | Build passed. 537 passed, 10 skipped, 2 failed. The repeat of the failed group: 32 passed |
+| `pnpm config:check` | `.env.local`: nothing to correct. Without `--connect`, so the online database was not looked at |
+
+All tests ran in a clean copy without `.env.local`. There was no single run without a failure. The three integration tests (password hashing, drawing pictures) passed the default limit of 5 seconds on a busy computer; the limit is now 30 seconds. The two browser tests were `inventory.spec.ts` lines 39 and 149 in Chromium. Their traces show every request answered, but in 3 to 18 seconds each on the development server, until the 90 seconds of the test were over. On a quieter computer they took 28 and 11 seconds. No cause in the site was found.
+
+**Dry run, ready:** the site itself, a production build without demo data, test sign-in or development pages, the check of the settings, the rights of the database user, backup and restore with demo data. **Dry run, missing:** every item under "Release-critical" in `LAUNCH.md`. No preview or live settings exist yet. The project files hold no owner-supplied photographs, texts or prices, and none of the choices is confirmed in them.
+
+Not tested: any real host, Atlas or Blob with the new check, and the prices, which come from the providers' pages of that day.
+
+Changed paths: `scripts/{check-config,config-rules}.ts`, `src/server/content.ts`, `src/server/admin/content.ts`, `package.json`, `vitest.config.mts`, `.env.example`, `tests/unit/{config-rules,spreadsheet}.test.ts`, `tests/integration/config.test.ts`, `tests/e2e/smoke.spec.ts`, `README.md`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -635,10 +658,12 @@ Changed paths: `.github/workflows/checks.yml`, `playwright.config.ts`, `package.
 - Sign-in: on 2026-12-25 the new credentials worked on the development site with Atlas, in and out, with a calculated code. The owner still has to try a real authenticator app.
 - Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
 - Home page: the owner's photograph (square, sharp, true colours), headline, opening text and story are still to be supplied.
+- Settings: run `pnpm config:check --connect` for the online database, and later for preview and live. It only reads.
+- Atlas: whether the Free and Flex plans are offered in Mumbai and allow `$median` and snapshot reads is not confirmed.
 - Texts: the owner supplies and approves the content listed in `CONTENT.md`; the policies need legal advice.
 - Preferred address: the owner confirms `vithanagems.com` without `www`. No redirect is active until then.
 - Search tools and link previews: the checks after launch in `docs/vithana/SEO.md`. Real crawlers, WhatsApp, Facebook and the Rich Results Test are untested.
-- Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
+- Hosting: the owner approves a host (`LAUNCH.md`), then check photograph upload, sign-in and the hourly limits there.
 - Atlas, Parts 10, 11, 17, 18 and 21: run `pnpm db:indexes --from-env` again for the inbox, content, import, daily total and removal indexes.
 - Backup: run `pnpm db:backup` once for the real database and Blob store, and try the result out with `pnpm db restore <folder>` (`RECOVERY.md`). Not done, because it copies real data.
 - Owner: retention period, who answers requests for removal, and where backups are kept (`SECURITY.md`).

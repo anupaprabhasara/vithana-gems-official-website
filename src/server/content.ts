@@ -6,6 +6,7 @@ import {
   contentLinks,
   contentPhotos,
   contentSchemas,
+  isSuggestion,
   startingContent,
   type AnyContent,
   type ContentKey,
@@ -56,6 +57,41 @@ export async function readPublished<K extends ContentKey>(
   if (checked.success) return checked.data as ContentValues[K];
   console.error(`The published content "${key}" is not valid.`);
   return null;
+}
+
+export type MissingItem = { key: ContentKey; text: string };
+
+/** Without these, a visitor cannot judge the shop or reach it. */
+const essentialPages = [
+  "about",
+  "buyingGuide",
+  "authenticity",
+  "faq",
+  "shippingReturns",
+  "privacy",
+  "terms",
+] as const satisfies ContentKey[];
+
+/** What the owner still has to publish before the site can open. */
+export async function findMissingContent(): Promise<MissingItem[]> {
+  const [pages, brand, home] = await Promise.all([
+    Promise.all(essentialPages.map(async (key) => ({ key, page: await readPublished(key) }))),
+    readPublished("brand"),
+    readPublished("home"),
+  ]);
+  const missing: MissingItem[] = pages.flatMap(({ key, page }) => {
+    if (!page) return [{ key, text: "The page is not published." }];
+    return isSuggestion(key, page)
+      ? [{ key, text: "The published text is still the suggested draft." }]
+      : [];
+  });
+  if (!brand || !(brand.email || brand.phone || brand.whatsapp)) {
+    missing.push({ key: "brand", text: "No email address, phone or WhatsApp number is published." });
+  }
+  if (!home?.blocks.some(({ type }) => type === "photo")) {
+    missing.push({ key: "home", text: "The home page has no photograph of your own." });
+  }
+  return missing;
 }
 
 /**
