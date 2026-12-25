@@ -4,7 +4,7 @@
 
 **Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
-**Pre-release audit:** Phase 1 of 8, the baseline, is done: every test passed on commit `4386742`. Phases 2 to 8 have not started. Results, open points and the list of files to read are in `AUDIT.md`.
+**Pre-release audit:** Phases 1 and 2 of 8 are done: the baseline, and the code and business rules. Every file was read. One medium and five low problems were found and corrected; nothing critical or high. Phases 3 to 8 have not started. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
 
 ## Checklist
 

@@ -5,7 +5,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | Phase | State |
 | --- | --- |
 | 1. Baseline | **Done** on 2026-12-25 |
-| 2. Code and business logic | Not started |
+| 2. Code and business logic | **Done** on 2026-12-25 |
 | 3. Backend, API and security | Not started |
 | 4. UI, UX and mobile | Not started |
 | 5. Performance and SEO | Not started |
@@ -52,432 +52,487 @@ A passed run does not explain them, so look at both in Phase 4.
 
 ## Findings
 
-None yet. The files have not been reviewed.
+### Phase 2: code and business logic
+
+Nothing critical or high. Every fix has a test that failed on the old code first, except the last one, which only removes unused code.
+
+| Severity | Area and place | Problem | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| Medium | Disclosure, `publicationProblems` in `src/server/admin/gems.ts` | Treatment details beside "Not specified", or beside "Untreated" without evidence, were hidden from visitors without a word. An owner who wrote only "Minor oil" would think that it was disclosed. | A stone cannot be published or changed in that state. The message says what to do. Drafts may hold it. | integration `inventory-tools` "treatment details that visitors would not see", `transfers` "lines with mistakes" |
+| Low | Import, `toInput` in `src/server/admin/transfers.ts` | `[Clear]` with a capital letter was saved as a word, for example as the colour, and shown to visitors. | It works however it is typed. | integration `transfers` "[clear] works however it is typed" |
+| Low | History, `changeStock` in `src/server/admin/gems.ts` | The server took the reason for a corrected sale also for a stone that was not sold, and kept it in the history. The screen never sends this. | Refused. | integration `inventory-tools` "only a sale can be corrected" |
+| Low | Clean-up, `listCleanup` in `src/server/admin/media.ts` | The list took the 200 oldest files and then left out those in use. With 200 old files in use, an unused one never appeared. | Files in use are left out first. | integration `media` "many old files in use" |
+| Low | Undo, `save` in `src/server/admin/transfers.ts` | If preparing an undo failed half-way, its lines stayed in the database for good. | They are removed, as they already were for an import. | integration `transfers` "a review that cannot be saved" |
+| Low | Unused code | `resolveCurrency`, `toPublicSettings` and two types were used by no page. Two tests checked them, which proved nothing about the site. | Removed. The currency test now checks `parseCurrency`, which the site uses; the settings test keeps its other checks. | Lint, types and all tests |
+
+**After the first fix**, a published stone that is already in the hidden state refuses every change, also "sold", until its treatment is put right. None of the sample stones is affected. The real database was not looked at.
+
+**Looked at and left as it is:**
+
+- An export has no limit, while an import takes 1,000 stones. `SPREADSHEETS.md` tells the owner to split larger files.
+- A list ordered by price could not go to its next page beyond a price of 86 trillion. No real price comes near.
+- A report for the year 0000, typed into the address by the administrator, gives a wrong first day.
+
+**For Phase 3:**
+
+- A made-up session cookie gets the answer 500 from `/api/admin/*`, where 401 would be right. Nothing leaks: e2e `security` checks it.
+- Twelve places in server code write the whole error to the log instead of using `logFailure`. Two of them read enquiries: the overview (`src/app/admin/(signed-in)/page.tsx`) and `src/components/admin/admin-shell.tsx`.
+- `listCleanup` and `exportGems` read without a limit. Measure them with a large stock.
+
+### Results after Phase 2
+
+The corrected code ran in the same clean clone as the baseline.
+
+| Command | Passed | Failed | Skipped | Time |
+| --- | --- | --- | --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | all, no warnings | 0 | 0 | 8 to 12 s each |
+| `pnpm test:unit` | 134 | 0 | 0 | 5 s |
+| `pnpm test:integration`, in two halves at once | 197, five of them new | 0 | 0 | 79 s |
+| `pnpm test:e2e` | 543 of 553, one of them new | 0 | 10 | 4.7 min |
+
+`pnpm test:load` was not run; it belongs to Phase 3.
+
+### The rules, and what proves them on the server
+
+| Rule | Where it is enforced | Proof |
+| --- | --- | --- |
+| Two prices, never converted | Separate fields in `gem-input.ts`; no exchange rate exists in the code | integration `inventory` "changing one price never moves the other"; unit `money` |
+| Whole minor units, whole thousandths | `parseDecimal` works on whole numbers of any length and refuses more decimals | unit `money`, `gem-rules` |
+| Valid status changes, a corrected sale | `changeStock`, `stockProblem` | integration `inventory-tools` "a gem goes from draft to sale", "a sale is undone only", "only a sale can be corrected" |
+| Quotations only for available stones, reserving nothing | `takeSnapshot` reads and marks the stone in one step | integration `enquiries` "is reserved, sold, hidden or missing", "being saved at the same moment wins", "a request without an offer" (the stone is compared before and after) |
+| The actual sale price is never exposed | It is never asked for: no field exists, and an unknown one is refused | unit `gem-rules` "editors cannot set protected fields" |
+| Private evidence is never exposed | `toPublicGem` lists the public fields one by one | **New:** e2e `security` "the proof behind a claim is in no public answer" (pages, page data, link previews, API, sitemap); integration `transfers` "an export follows the filters"; unit `gem-rules`, `log`. No stone data is cached on the server: there is no `use cache` in the code |
+| Origin, natural and untreated need evidence | `toPublicGem`; `stated` in `catalogue.ts` for filters; `dropOldEvidence` when a value changes | unit `gem-rules` "favourable claims"; integration `search` "claims without evidence", `inventory` "changing a claim discards" |
+| Treated and synthetic are always disclosed | `toPublicGem`, and now `publicationProblems` | unit `gem-rules`; integration `inventory-tools` "treatment details" |
+| No edit overwrites another | `revision`, checked inside the transaction | integration `inventory` "only one of two simultaneous edits", `inventory-tools` "a stale change of any kind", `content` "a change made on an old version", `inbox` "of two simultaneous changes" |
+| Old addresses neither loop nor chain | A redirect names the stone, not an address | integration `inventory` "old slugs lead straight", `catalogue` "addresses lead to a listing"; e2e `seo` "renaming" |
+| Imports: review first, undo later | `confirmTransfer`, `applyLine`, `createRestore` | integration `transfers` "sample becomes drafts", "undoing puts back", "a stone changed after the review" |
+| A listed or offered price is never revenue | `business-report.ts` returns counts only | integration `reports` "200 views" (no amount in the report); the page says that there is no figure for revenue |
 
 ## Coverage
 
-328 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. 8 were read for the baseline. Pictures and fonts are looked at instead of read.
+328 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
 
-### Root (6 of 12)
+### Root (11 of 12)
 
 - [x] `.env.example`
 - [x] `.gitignore`
 - [x] `AGENTS.md`
-- [ ] `README.md`
-- [ ] `eslint.config.mjs`
-- [ ] `next.config.ts`
+- [x] `README.md`
+- [x] `eslint.config.mjs`
+- [x] `next.config.ts`
 - [x] `package.json`
 - [x] `playwright.config.ts`
 - [ ] `pnpm-lock.yaml`
-- [ ] `pnpm-workspace.yaml`
-- [ ] `tsconfig.json`
+- [x] `pnpm-workspace.yaml`
+- [x] `tsconfig.json`
 - [x] `vitest.config.mts`
 
 ### .github/workflows (1 of 1)
 
 - [x] `.github/workflows/checks.yml`
 
-### scripts (0 of 8)
+### scripts (8 of 8)
 
-- [ ] `scripts/admin-setup.ts`
-- [ ] `scripts/backup.ts`
-- [ ] `scripts/check-config.ts`
-- [ ] `scripts/config-rules.ts`
-- [ ] `scripts/db.ts`
-- [ ] `scripts/fixtures.ts`
-- [ ] `scripts/local-database.ts`
-- [ ] `scripts/stand-ins.ts`
+- [x] `scripts/admin-setup.ts`
+- [x] `scripts/backup.ts`
+- [x] `scripts/check-config.ts`
+- [x] `scripts/config-rules.ts`
+- [x] `scripts/db.ts`
+- [x] `scripts/fixtures.ts`
+- [x] `scripts/local-database.ts`
+- [x] `scripts/stand-ins.ts`
 
-### src (0 of 1)
+### src (1 of 1)
 
-- [ ] `src/proxy.ts`
+- [x] `src/proxy.ts`
 
-### src/app (0 of 9)
+### src/app (9 of 9)
 
-- [ ] `src/app/apple-icon.png`
-- [ ] `src/app/favicon.ico`
-- [ ] `src/app/global-error.tsx`
-- [ ] `src/app/globals.css`
-- [ ] `src/app/icon.png`
-- [ ] `src/app/layout.tsx`
-- [ ] `src/app/not-found.tsx`
-- [ ] `src/app/robots.ts`
-- [ ] `src/app/sitemap.ts`
+- [x] `src/app/apple-icon.png`
+- [x] `src/app/favicon.ico`
+- [x] `src/app/global-error.tsx`
+- [x] `src/app/globals.css`
+- [x] `src/app/icon.png`
+- [x] `src/app/layout.tsx`
+- [x] `src/app/not-found.tsx`
+- [x] `src/app/robots.ts`
+- [x] `src/app/sitemap.ts`
 
-### src/app/(site) (0 of 16)
+### src/app/(site) (16 of 16)
 
-- [ ] `src/app/(site)/about/page.tsx`
-- [ ] `src/app/(site)/authenticity/page.tsx`
-- [ ] `src/app/(site)/buying-guide/page.tsx`
-- [ ] `src/app/(site)/compare/page.tsx`
-- [ ] `src/app/(site)/contact/page.tsx`
-- [ ] `src/app/(site)/error.tsx`
-- [ ] `src/app/(site)/faq/page.tsx`
-- [ ] `src/app/(site)/gems/[slug]/page.tsx`
-- [ ] `src/app/(site)/gems/page.tsx`
-- [ ] `src/app/(site)/layout.tsx`
-- [ ] `src/app/(site)/page.tsx`
-- [ ] `src/app/(site)/privacy/page.tsx`
-- [ ] `src/app/(site)/shipping-returns/page.tsx`
-- [ ] `src/app/(site)/terms/page.tsx`
-- [ ] `src/app/(site)/testimonials/page.tsx`
-- [ ] `src/app/(site)/wishlist/page.tsx`
+- [x] `src/app/(site)/about/page.tsx`
+- [x] `src/app/(site)/authenticity/page.tsx`
+- [x] `src/app/(site)/buying-guide/page.tsx`
+- [x] `src/app/(site)/compare/page.tsx`
+- [x] `src/app/(site)/contact/page.tsx`
+- [x] `src/app/(site)/error.tsx`
+- [x] `src/app/(site)/faq/page.tsx`
+- [x] `src/app/(site)/gems/[slug]/page.tsx`
+- [x] `src/app/(site)/gems/page.tsx`
+- [x] `src/app/(site)/layout.tsx`
+- [x] `src/app/(site)/page.tsx`
+- [x] `src/app/(site)/privacy/page.tsx`
+- [x] `src/app/(site)/shipping-returns/page.tsx`
+- [x] `src/app/(site)/terms/page.tsx`
+- [x] `src/app/(site)/testimonials/page.tsx`
+- [x] `src/app/(site)/wishlist/page.tsx`
 
-### src/app/admin (0 of 31)
+### src/app/admin (31 of 31)
 
-- [ ] `src/app/admin/(signed-in)/categories/actions.ts`
-- [ ] `src/app/admin/(signed-in)/categories/page.tsx`
-- [ ] `src/app/admin/(signed-in)/content/[key]/page.tsx`
-- [ ] `src/app/admin/(signed-in)/content/[key]/preview/page.tsx`
-- [ ] `src/app/admin/(signed-in)/content/actions.ts`
-- [ ] `src/app/admin/(signed-in)/content/page.tsx`
-- [ ] `src/app/admin/(signed-in)/enquiries/[reference]/page.tsx`
-- [ ] `src/app/admin/(signed-in)/enquiries/actions.ts`
-- [ ] `src/app/admin/(signed-in)/enquiries/page.tsx`
-- [ ] `src/app/admin/(signed-in)/gems/[id]/page.tsx`
-- [ ] `src/app/admin/(signed-in)/gems/[id]/photos/page.tsx`
-- [ ] `src/app/admin/(signed-in)/gems/[id]/preview/page.tsx`
-- [ ] `src/app/admin/(signed-in)/gems/actions.ts`
-- [ ] `src/app/admin/(signed-in)/gems/new/page.tsx`
-- [ ] `src/app/admin/(signed-in)/gems/page.tsx`
-- [ ] `src/app/admin/(signed-in)/imports/[id]/page.tsx`
-- [ ] `src/app/admin/(signed-in)/imports/actions.ts`
-- [ ] `src/app/admin/(signed-in)/imports/page.tsx`
-- [ ] `src/app/admin/(signed-in)/layout.tsx`
-- [ ] `src/app/admin/(signed-in)/media/actions.ts`
-- [ ] `src/app/admin/(signed-in)/media/page.tsx`
-- [ ] `src/app/admin/(signed-in)/page.tsx`
-- [ ] `src/app/admin/(signed-in)/privacy/actions.ts`
-- [ ] `src/app/admin/(signed-in)/privacy/page.tsx`
-- [ ] `src/app/admin/(signed-in)/reports/page.tsx`
-- [ ] `src/app/admin/(signed-in)/settings/actions.ts`
-- [ ] `src/app/admin/(signed-in)/settings/page.tsx`
-- [ ] `src/app/admin/error.tsx`
-- [ ] `src/app/admin/layout.tsx`
-- [ ] `src/app/admin/sign-in/actions.ts`
-- [ ] `src/app/admin/sign-in/page.tsx`
+- [x] `src/app/admin/(signed-in)/categories/actions.ts`
+- [x] `src/app/admin/(signed-in)/categories/page.tsx`
+- [x] `src/app/admin/(signed-in)/content/[key]/page.tsx`
+- [x] `src/app/admin/(signed-in)/content/[key]/preview/page.tsx`
+- [x] `src/app/admin/(signed-in)/content/actions.ts`
+- [x] `src/app/admin/(signed-in)/content/page.tsx`
+- [x] `src/app/admin/(signed-in)/enquiries/[reference]/page.tsx`
+- [x] `src/app/admin/(signed-in)/enquiries/actions.ts`
+- [x] `src/app/admin/(signed-in)/enquiries/page.tsx`
+- [x] `src/app/admin/(signed-in)/gems/[id]/page.tsx`
+- [x] `src/app/admin/(signed-in)/gems/[id]/photos/page.tsx`
+- [x] `src/app/admin/(signed-in)/gems/[id]/preview/page.tsx`
+- [x] `src/app/admin/(signed-in)/gems/actions.ts`
+- [x] `src/app/admin/(signed-in)/gems/new/page.tsx`
+- [x] `src/app/admin/(signed-in)/gems/page.tsx`
+- [x] `src/app/admin/(signed-in)/imports/[id]/page.tsx`
+- [x] `src/app/admin/(signed-in)/imports/actions.ts`
+- [x] `src/app/admin/(signed-in)/imports/page.tsx`
+- [x] `src/app/admin/(signed-in)/layout.tsx`
+- [x] `src/app/admin/(signed-in)/media/actions.ts`
+- [x] `src/app/admin/(signed-in)/media/page.tsx`
+- [x] `src/app/admin/(signed-in)/page.tsx`
+- [x] `src/app/admin/(signed-in)/privacy/actions.ts`
+- [x] `src/app/admin/(signed-in)/privacy/page.tsx`
+- [x] `src/app/admin/(signed-in)/reports/page.tsx`
+- [x] `src/app/admin/(signed-in)/settings/actions.ts`
+- [x] `src/app/admin/(signed-in)/settings/page.tsx`
+- [x] `src/app/admin/error.tsx`
+- [x] `src/app/admin/layout.tsx`
+- [x] `src/app/admin/sign-in/actions.ts`
+- [x] `src/app/admin/sign-in/page.tsx`
 
-### src/app/api (0 of 12)
+### src/app/api (12 of 12)
 
-- [ ] `src/app/api/admin/enquiries/new/route.ts`
-- [ ] `src/app/api/admin/gems/export/route.ts`
-- [ ] `src/app/api/admin/imports/[id]/file/route.ts`
-- [ ] `src/app/api/admin/imports/route.ts`
-- [ ] `src/app/api/admin/imports/template/route.ts`
-- [ ] `src/app/api/admin/media/[id]/file/route.ts`
-- [ ] `src/app/api/admin/media/[id]/upload/route.ts`
-- [ ] `src/app/api/contact/route.ts`
-- [ ] `src/app/api/counts/route.ts`
-- [ ] `src/app/api/gems/[slug]/report/route.ts`
-- [ ] `src/app/api/gems/route.ts`
-- [ ] `src/app/api/quotations/route.ts`
+- [x] `src/app/api/admin/enquiries/new/route.ts`
+- [x] `src/app/api/admin/gems/export/route.ts`
+- [x] `src/app/api/admin/imports/[id]/file/route.ts`
+- [x] `src/app/api/admin/imports/route.ts`
+- [x] `src/app/api/admin/imports/template/route.ts`
+- [x] `src/app/api/admin/media/[id]/file/route.ts`
+- [x] `src/app/api/admin/media/[id]/upload/route.ts`
+- [x] `src/app/api/contact/route.ts`
+- [x] `src/app/api/counts/route.ts`
+- [x] `src/app/api/gems/[slug]/report/route.ts`
+- [x] `src/app/api/gems/route.ts`
+- [x] `src/app/api/quotations/route.ts`
 
-### src/app/dev (0 of 3)
+### src/app/dev (3 of 3)
 
-- [ ] `src/app/dev/components/demo-gem.ts`
-- [ ] `src/app/dev/components/page.dev.tsx`
-- [ ] `src/app/dev/components/preview.tsx`
+- [x] `src/app/dev/components/demo-gem.ts`
+- [x] `src/app/dev/components/page.dev.tsx`
+- [x] `src/app/dev/components/preview.tsx`
 
-### src/app/photos (0 of 1)
+### src/app/photos (1 of 1)
 
-- [ ] `src/app/photos/[file]/route.ts`
+- [x] `src/app/photos/[file]/route.ts`
 
-### src/components (0 of 3)
+### src/components (3 of 3)
 
-- [ ] `src/components/currency.tsx`
-- [ ] `src/components/measure.tsx`
-- [ ] `src/components/message-page.tsx`
+- [x] `src/components/currency.tsx`
+- [x] `src/components/measure.tsx`
+- [x] `src/components/message-page.tsx`
 
-### src/components/admin (0 of 28)
+### src/components/admin (28 of 28)
 
-- [ ] `src/components/admin/admin-shell.tsx`
-- [ ] `src/components/admin/category-manager.tsx`
-- [ ] `src/components/admin/content/content-editor.tsx`
-- [ ] `src/components/admin/content/fields.tsx`
-- [ ] `src/components/admin/content/item-list.tsx`
-- [ ] `src/components/admin/enquiries/enquiry-controls.tsx`
-- [ ] `src/components/admin/enquiries/new-enquiries.tsx`
-- [ ] `src/components/admin/gems/conflict-notice.tsx`
-- [ ] `src/components/admin/gems/gem-editor.tsx`
-- [ ] `src/components/admin/gems/listing-controls.tsx`
-- [ ] `src/components/admin/media/asset-list.tsx`
-- [ ] `src/components/admin/media/asset-review.tsx`
-- [ ] `src/components/admin/media/gallery-editor.tsx`
-- [ ] `src/components/admin/media/gem-media.tsx`
-- [ ] `src/components/admin/media/labels.ts`
-- [ ] `src/components/admin/media/send-file.ts`
-- [ ] `src/components/admin/media/uploader.tsx`
-- [ ] `src/components/admin/media/use-task.ts`
-- [ ] `src/components/admin/privacy-controls.tsx`
-- [ ] `src/components/admin/report-parts.tsx`
-- [ ] `src/components/admin/settings-form.tsx`
-- [ ] `src/components/admin/sign-in-form.tsx`
-- [ ] `src/components/admin/sign-out-button.tsx`
-- [ ] `src/components/admin/transfers/transfer-controls.tsx`
-- [ ] `src/components/admin/transfers/transfer-rows.tsx`
-- [ ] `src/components/admin/transfers/upload-form.tsx`
-- [ ] `src/components/admin/use-unsaved-warning.ts`
-- [ ] `src/components/admin/when-ready.tsx`
+- [x] `src/components/admin/admin-shell.tsx`
+- [x] `src/components/admin/category-manager.tsx`
+- [x] `src/components/admin/content/content-editor.tsx`
+- [x] `src/components/admin/content/fields.tsx`
+- [x] `src/components/admin/content/item-list.tsx`
+- [x] `src/components/admin/enquiries/enquiry-controls.tsx`
+- [x] `src/components/admin/enquiries/new-enquiries.tsx`
+- [x] `src/components/admin/gems/conflict-notice.tsx`
+- [x] `src/components/admin/gems/gem-editor.tsx`
+- [x] `src/components/admin/gems/listing-controls.tsx`
+- [x] `src/components/admin/media/asset-list.tsx`
+- [x] `src/components/admin/media/asset-review.tsx`
+- [x] `src/components/admin/media/gallery-editor.tsx`
+- [x] `src/components/admin/media/gem-media.tsx`
+- [x] `src/components/admin/media/labels.ts`
+- [x] `src/components/admin/media/send-file.ts`
+- [x] `src/components/admin/media/uploader.tsx`
+- [x] `src/components/admin/media/use-task.ts`
+- [x] `src/components/admin/privacy-controls.tsx`
+- [x] `src/components/admin/report-parts.tsx`
+- [x] `src/components/admin/settings-form.tsx`
+- [x] `src/components/admin/sign-in-form.tsx`
+- [x] `src/components/admin/sign-out-button.tsx`
+- [x] `src/components/admin/transfers/transfer-controls.tsx`
+- [x] `src/components/admin/transfers/transfer-rows.tsx`
+- [x] `src/components/admin/transfers/upload-form.tsx`
+- [x] `src/components/admin/use-unsaved-warning.ts`
+- [x] `src/components/admin/when-ready.tsx`
 
-### src/components/catalogue (0 of 2)
+### src/components/catalogue (2 of 2)
 
-- [ ] `src/components/catalogue/filter-panel.tsx`
-- [ ] `src/components/catalogue/sort-menu.tsx`
+- [x] `src/components/catalogue/filter-panel.tsx`
+- [x] `src/components/catalogue/sort-menu.tsx`
 
-### src/components/content (0 of 2)
+### src/components/content (2 of 2)
 
-- [ ] `src/components/content/owner-page.tsx`
-- [ ] `src/components/content/page-content.tsx`
+- [x] `src/components/content/owner-page.tsx`
+- [x] `src/components/content/page-content.tsx`
 
-### src/components/enquiry (0 of 4)
+### src/components/enquiry (4 of 4)
 
-- [ ] `src/components/enquiry/contact-form.tsx`
-- [ ] `src/components/enquiry/form-parts.tsx`
-- [ ] `src/components/enquiry/quotation-form.tsx`
-- [ ] `src/components/enquiry/use-enquiry.ts`
+- [x] `src/components/enquiry/contact-form.tsx`
+- [x] `src/components/enquiry/form-parts.tsx`
+- [x] `src/components/enquiry/quotation-form.tsx`
+- [x] `src/components/enquiry/use-enquiry.ts`
 
-### src/components/gem (0 of 9)
+### src/components/gem (9 of 9)
 
-- [ ] `src/components/gem/gallery-frame.tsx`
-- [ ] `src/components/gem/gem-card.tsx`
-- [ ] `src/components/gem/gem-detail.tsx`
-- [ ] `src/components/gem/gem-facts.tsx`
-- [ ] `src/components/gem/gem-gallery.tsx`
-- [ ] `src/components/gem/photo-viewer.tsx`
-- [ ] `src/components/gem/price.tsx`
-- [ ] `src/components/gem/status-label.tsx`
-- [ ] `src/components/gem/use-swipe.ts`
+- [x] `src/components/gem/gallery-frame.tsx`
+- [x] `src/components/gem/gem-card.tsx`
+- [x] `src/components/gem/gem-detail.tsx`
+- [x] `src/components/gem/gem-facts.tsx`
+- [x] `src/components/gem/gem-gallery.tsx`
+- [x] `src/components/gem/photo-viewer.tsx`
+- [x] `src/components/gem/price.tsx`
+- [x] `src/components/gem/status-label.tsx`
+- [x] `src/components/gem/use-swipe.ts`
 
-### src/components/home (0 of 2)
+### src/components/home (2 of 2)
 
-- [ ] `src/components/home/opening.tsx`
-- [ ] `src/components/home/sections.tsx`
+- [x] `src/components/home/opening.tsx`
+- [x] `src/components/home/sections.tsx`
 
-### src/components/saved (0 of 6)
+### src/components/saved (6 of 6)
 
-- [ ] `src/components/saved/comparison.tsx`
-- [ ] `src/components/saved/list-parts.tsx`
-- [ ] `src/components/saved/save-controls.tsx`
-- [ ] `src/components/saved/saved-count.tsx`
-- [ ] `src/components/saved/saved-gems.ts`
-- [ ] `src/components/saved/wishlist.tsx`
+- [x] `src/components/saved/comparison.tsx`
+- [x] `src/components/saved/list-parts.tsx`
+- [x] `src/components/saved/save-controls.tsx`
+- [x] `src/components/saved/saved-count.tsx`
+- [x] `src/components/saved/saved-gems.ts`
+- [x] `src/components/saved/wishlist.tsx`
 
-### src/components/site (0 of 10)
+### src/components/site (10 of 10)
 
-- [ ] `src/components/site/breadcrumbs.tsx`
-- [ ] `src/components/site/contact-details.tsx`
-- [ ] `src/components/site/json-ld.tsx`
-- [ ] `src/components/site/mobile-menu.tsx`
-- [ ] `src/components/site/nav-link.tsx`
-- [ ] `src/components/site/search-form.tsx`
-- [ ] `src/components/site/site-footer.tsx`
-- [ ] `src/components/site/site-header.tsx`
-- [ ] `src/components/site/site-shell.tsx`
-- [ ] `src/components/site/wordmark.tsx`
+- [x] `src/components/site/breadcrumbs.tsx`
+- [x] `src/components/site/contact-details.tsx`
+- [x] `src/components/site/json-ld.tsx`
+- [x] `src/components/site/mobile-menu.tsx`
+- [x] `src/components/site/nav-link.tsx`
+- [x] `src/components/site/search-form.tsx`
+- [x] `src/components/site/site-footer.tsx`
+- [x] `src/components/site/site-header.tsx`
+- [x] `src/components/site/site-shell.tsx`
+- [x] `src/components/site/wordmark.tsx`
 
-### src/components/ui (0 of 8)
+### src/components/ui (8 of 8)
 
-- [ ] `src/components/ui/button.ts`
-- [ ] `src/components/ui/drawer.tsx`
-- [ ] `src/components/ui/feedback.tsx`
-- [ ] `src/components/ui/filters.tsx`
-- [ ] `src/components/ui/form.tsx`
-- [ ] `src/components/ui/icon.tsx`
-- [ ] `src/components/ui/keep-focus-inside.ts`
-- [ ] `src/components/ui/link-pending.tsx`
+- [x] `src/components/ui/button.ts`
+- [x] `src/components/ui/drawer.tsx`
+- [x] `src/components/ui/feedback.tsx`
+- [x] `src/components/ui/filters.tsx`
+- [x] `src/components/ui/form.tsx`
+- [x] `src/components/ui/icon.tsx`
+- [x] `src/components/ui/keep-focus-inside.ts`
+- [x] `src/components/ui/link-pending.tsx`
 
-### src/fonts (0 of 5)
+### src/fonts (5 of 5)
 
-- [ ] `src/fonts/cormorant-garamond.LICENSE.txt`
-- [ ] `src/fonts/cormorant-garamond.woff2`
-- [ ] `src/fonts/index.ts`
-- [ ] `src/fonts/source-sans-3.LICENSE.txt`
-- [ ] `src/fonts/source-sans-3.woff2`
+- [x] `src/fonts/cormorant-garamond.LICENSE.txt`
+- [x] `src/fonts/cormorant-garamond.woff2`
+- [x] `src/fonts/index.ts`
+- [x] `src/fonts/source-sans-3.LICENSE.txt`
+- [x] `src/fonts/source-sans-3.woff2`
 
-### src/lib (0 of 24)
+### src/lib (24 of 24)
 
-- [ ] `src/lib/admin.ts`
-- [ ] `src/lib/catalogue.ts`
-- [ ] `src/lib/content.ts`
-- [ ] `src/lib/countries.ts`
-- [ ] `src/lib/currency.ts`
-- [ ] `src/lib/decimal.ts`
-- [ ] `src/lib/enquiry.ts`
-- [ ] `src/lib/gem-form.ts`
-- [ ] `src/lib/gem-input.ts`
-- [ ] `src/lib/gem-list.ts`
-- [ ] `src/lib/gem.ts`
-- [ ] `src/lib/inbox.ts`
-- [ ] `src/lib/measure.ts`
-- [ ] `src/lib/media.ts`
-- [ ] `src/lib/money.ts`
-- [ ] `src/lib/privacy.ts`
-- [ ] `src/lib/report.ts`
-- [ ] `src/lib/saved.ts`
-- [ ] `src/lib/seo.ts`
-- [ ] `src/lib/settings.ts`
-- [ ] `src/lib/site.ts`
-- [ ] `src/lib/starting-pages.ts`
-- [ ] `src/lib/time.ts`
-- [ ] `src/lib/transfer.ts`
+- [x] `src/lib/admin.ts`
+- [x] `src/lib/catalogue.ts`
+- [x] `src/lib/content.ts`
+- [x] `src/lib/countries.ts`
+- [x] `src/lib/currency.ts`
+- [x] `src/lib/decimal.ts`
+- [x] `src/lib/enquiry.ts`
+- [x] `src/lib/gem-form.ts`
+- [x] `src/lib/gem-input.ts`
+- [x] `src/lib/gem-list.ts`
+- [x] `src/lib/gem.ts`
+- [x] `src/lib/inbox.ts`
+- [x] `src/lib/measure.ts`
+- [x] `src/lib/media.ts`
+- [x] `src/lib/money.ts`
+- [x] `src/lib/privacy.ts`
+- [x] `src/lib/report.ts`
+- [x] `src/lib/saved.ts`
+- [x] `src/lib/seo.ts`
+- [x] `src/lib/settings.ts`
+- [x] `src/lib/site.ts`
+- [x] `src/lib/starting-pages.ts`
+- [x] `src/lib/time.ts`
+- [x] `src/lib/transfer.ts`
 
-### src/server (0 of 21)
+### src/server (21 of 21)
 
-- [ ] `src/server/README.md`
-- [ ] `src/server/action-result.ts`
-- [ ] `src/server/catalogue-cache.ts`
-- [ ] `src/server/catalogue.ts`
-- [ ] `src/server/content.ts`
-- [ ] `src/server/currency.ts`
-- [ ] `src/server/database.ts`
-- [ ] `src/server/enquiries.ts`
-- [ ] `src/server/enquiry-request.ts`
-- [ ] `src/server/env.ts`
-- [ ] `src/server/gems.ts`
-- [ ] `src/server/indexes.ts`
-- [ ] `src/server/log.ts`
-- [ ] `src/server/measure.ts`
-- [ ] `src/server/operations.ts`
-- [ ] `src/server/photos.ts`
-- [ ] `src/server/public-content.ts`
-- [ ] `src/server/public-gem.ts`
-- [ ] `src/server/rate-limit.ts`
-- [ ] `src/server/reports.ts`
-- [ ] `src/server/settings.ts`
+- [x] `src/server/README.md`
+- [x] `src/server/action-result.ts`
+- [x] `src/server/catalogue-cache.ts`
+- [x] `src/server/catalogue.ts`
+- [x] `src/server/content.ts`
+- [x] `src/server/currency.ts`
+- [x] `src/server/database.ts`
+- [x] `src/server/enquiries.ts`
+- [x] `src/server/enquiry-request.ts`
+- [x] `src/server/env.ts`
+- [x] `src/server/gems.ts`
+- [x] `src/server/indexes.ts`
+- [x] `src/server/log.ts`
+- [x] `src/server/measure.ts`
+- [x] `src/server/operations.ts`
+- [x] `src/server/photos.ts`
+- [x] `src/server/public-content.ts`
+- [x] `src/server/public-gem.ts`
+- [x] `src/server/rate-limit.ts`
+- [x] `src/server/reports.ts`
+- [x] `src/server/settings.ts`
 
-### src/server/admin (0 of 15)
+### src/server/admin (15 of 15)
 
-- [ ] `src/server/admin/access.ts`
-- [ ] `src/server/admin/business-report.ts`
-- [ ] `src/server/admin/categories.ts`
-- [ ] `src/server/admin/content.ts`
-- [ ] `src/server/admin/credentials.ts`
-- [ ] `src/server/admin/enquiries.ts`
-- [ ] `src/server/admin/gem-views.ts`
-- [ ] `src/server/admin/gems.ts`
-- [ ] `src/server/admin/inbox.ts`
-- [ ] `src/server/admin/media.ts`
-- [ ] `src/server/admin/privacy.ts`
-- [ ] `src/server/admin/session.ts`
-- [ ] `src/server/admin/settings.ts`
-- [ ] `src/server/admin/stock.ts`
-- [ ] `src/server/admin/transfers.ts`
+- [x] `src/server/admin/access.ts`
+- [x] `src/server/admin/business-report.ts`
+- [x] `src/server/admin/categories.ts`
+- [x] `src/server/admin/content.ts`
+- [x] `src/server/admin/credentials.ts`
+- [x] `src/server/admin/enquiries.ts`
+- [x] `src/server/admin/gem-views.ts`
+- [x] `src/server/admin/gems.ts`
+- [x] `src/server/admin/inbox.ts`
+- [x] `src/server/admin/media.ts`
+- [x] `src/server/admin/privacy.ts`
+- [x] `src/server/admin/session.ts`
+- [x] `src/server/admin/settings.ts`
+- [x] `src/server/admin/stock.ts`
+- [x] `src/server/admin/transfers.ts`
 
-### src/server/media (0 of 5)
+### src/server/media (5 of 5)
 
-- [ ] `src/server/media/blob-files.ts`
-- [ ] `src/server/media/complete.ts`
-- [ ] `src/server/media/database-files.ts`
-- [ ] `src/server/media/inspect.ts`
-- [ ] `src/server/media/storage.ts`
+- [x] `src/server/media/blob-files.ts`
+- [x] `src/server/media/complete.ts`
+- [x] `src/server/media/database-files.ts`
+- [x] `src/server/media/inspect.ts`
+- [x] `src/server/media/storage.ts`
 
-### src/server/models (0 of 15)
+### src/server/models (15 of 15)
 
-- [ ] `src/server/models/admin-session.ts`
-- [ ] `src/server/models/asset.ts`
-- [ ] `src/server/models/category.ts`
-- [ ] `src/server/models/content.ts`
-- [ ] `src/server/models/daily-count.ts`
-- [ ] `src/server/models/enquiry.ts`
-- [ ] `src/server/models/fields.ts`
-- [ ] `src/server/models/file-chunk.ts`
-- [ ] `src/server/models/gem.ts`
-- [ ] `src/server/models/inventory-event.ts`
-- [ ] `src/server/models/privacy-event.ts`
-- [ ] `src/server/models/rate-count.ts`
-- [ ] `src/server/models/redirect.ts`
-- [ ] `src/server/models/store-settings.ts`
-- [ ] `src/server/models/transfer.ts`
+- [x] `src/server/models/admin-session.ts`
+- [x] `src/server/models/asset.ts`
+- [x] `src/server/models/category.ts`
+- [x] `src/server/models/content.ts`
+- [x] `src/server/models/daily-count.ts`
+- [x] `src/server/models/enquiry.ts`
+- [x] `src/server/models/fields.ts`
+- [x] `src/server/models/file-chunk.ts`
+- [x] `src/server/models/gem.ts`
+- [x] `src/server/models/inventory-event.ts`
+- [x] `src/server/models/privacy-event.ts`
+- [x] `src/server/models/rate-count.ts`
+- [x] `src/server/models/redirect.ts`
+- [x] `src/server/models/store-settings.ts`
+- [x] `src/server/models/transfer.ts`
 
-### src/server/spreadsheet (0 of 4)
+### src/server/spreadsheet (4 of 4)
 
-- [ ] `src/server/spreadsheet/csv.ts`
-- [ ] `src/server/spreadsheet/file.ts`
-- [ ] `src/server/spreadsheet/send.ts`
-- [ ] `src/server/spreadsheet/workbook.ts`
+- [x] `src/server/spreadsheet/csv.ts`
+- [x] `src/server/spreadsheet/file.ts`
+- [x] `src/server/spreadsheet/send.ts`
+- [x] `src/server/spreadsheet/workbook.ts`
 
-### tests/e2e (0 of 23)
+### tests/e2e (23 of 23)
 
-- [ ] `tests/e2e/admin.spec.ts`
-- [ ] `tests/e2e/catalogue.spec.ts`
-- [ ] `tests/e2e/content.spec.ts`
-- [ ] `tests/e2e/demo.spec.ts`
-- [ ] `tests/e2e/enquiries.spec.ts`
-- [ ] `tests/e2e/gem-detail.spec.ts`
-- [ ] `tests/e2e/home.spec.ts`
-- [ ] `tests/e2e/imports.spec.ts`
-- [ ] `tests/e2e/inventory.spec.ts`
-- [ ] `tests/e2e/layout.spec.ts`
-- [ ] `tests/e2e/media.spec.ts`
-- [ ] `tests/e2e/pages.spec.ts`
-- [ ] `tests/e2e/preview.spec.ts`
-- [ ] `tests/e2e/privacy.spec.ts`
-- [ ] `tests/e2e/reports.spec.ts`
-- [ ] `tests/e2e/saved.spec.ts`
-- [ ] `tests/e2e/search.spec.ts`
-- [ ] `tests/e2e/security.spec.ts`
-- [ ] `tests/e2e/seo.spec.ts`
-- [ ] `tests/e2e/sign-in.ts`
-- [ ] `tests/e2e/smoke.spec.ts`
-- [ ] `tests/e2e/storefront.ts`
-- [ ] `tests/e2e/test.ts`
+- [x] `tests/e2e/admin.spec.ts`
+- [x] `tests/e2e/catalogue.spec.ts`
+- [x] `tests/e2e/content.spec.ts`
+- [x] `tests/e2e/demo.spec.ts`
+- [x] `tests/e2e/enquiries.spec.ts`
+- [x] `tests/e2e/gem-detail.spec.ts`
+- [x] `tests/e2e/home.spec.ts`
+- [x] `tests/e2e/imports.spec.ts`
+- [x] `tests/e2e/inventory.spec.ts`
+- [x] `tests/e2e/layout.spec.ts`
+- [x] `tests/e2e/media.spec.ts`
+- [x] `tests/e2e/pages.spec.ts`
+- [x] `tests/e2e/preview.spec.ts`
+- [x] `tests/e2e/privacy.spec.ts`
+- [x] `tests/e2e/reports.spec.ts`
+- [x] `tests/e2e/saved.spec.ts`
+- [x] `tests/e2e/search.spec.ts`
+- [x] `tests/e2e/security.spec.ts`
+- [x] `tests/e2e/seo.spec.ts`
+- [x] `tests/e2e/sign-in.ts`
+- [x] `tests/e2e/smoke.spec.ts`
+- [x] `tests/e2e/storefront.ts`
+- [x] `tests/e2e/test.ts`
 
-### tests/integration (0 of 18)
+### tests/integration (18 of 18)
 
-- [ ] `tests/integration/admin-access.test.ts`
-- [ ] `tests/integration/backup.test.ts`
-- [ ] `tests/integration/blob-files.test.ts`
-- [ ] `tests/integration/catalogue.test.ts`
-- [ ] `tests/integration/config.test.ts`
-- [ ] `tests/integration/content.test.ts`
-- [ ] `tests/integration/database.test.ts`
-- [ ] `tests/integration/enquiries.test.ts`
-- [ ] `tests/integration/inbox.test.ts`
-- [ ] `tests/integration/inventory-tools.test.ts`
-- [ ] `tests/integration/inventory.test.ts`
-- [ ] `tests/integration/isolation.test.ts`
-- [ ] `tests/integration/media.test.ts`
-- [ ] `tests/integration/privacy.test.ts`
-- [ ] `tests/integration/reports.test.ts`
-- [ ] `tests/integration/saved.test.ts`
-- [ ] `tests/integration/search.test.ts`
-- [ ] `tests/integration/transfers.test.ts`
+- [x] `tests/integration/admin-access.test.ts`
+- [x] `tests/integration/backup.test.ts`
+- [x] `tests/integration/blob-files.test.ts`
+- [x] `tests/integration/catalogue.test.ts`
+- [x] `tests/integration/config.test.ts`
+- [x] `tests/integration/content.test.ts`
+- [x] `tests/integration/database.test.ts`
+- [x] `tests/integration/enquiries.test.ts`
+- [x] `tests/integration/inbox.test.ts`
+- [x] `tests/integration/inventory-tools.test.ts`
+- [x] `tests/integration/inventory.test.ts`
+- [x] `tests/integration/isolation.test.ts`
+- [x] `tests/integration/media.test.ts`
+- [x] `tests/integration/privacy.test.ts`
+- [x] `tests/integration/reports.test.ts`
+- [x] `tests/integration/saved.test.ts`
+- [x] `tests/integration/search.test.ts`
+- [x] `tests/integration/transfers.test.ts`
 
-### tests/load (0 of 1)
+### tests/load (1 of 1)
 
-- [ ] `tests/load/catalogue.ts`
+- [x] `tests/load/catalogue.ts`
 
-### tests/setup (0 of 8)
+### tests/setup (8 of 8)
 
-- [ ] `tests/setup/admin-server.ts`
-- [ ] `tests/setup/admin.ts`
-- [ ] `tests/setup/catalogue.ts`
-- [ ] `tests/setup/database.ts`
-- [ ] `tests/setup/enquiry.ts`
-- [ ] `tests/setup/mongo.ts`
-- [ ] `tests/setup/no-production.ts`
-- [ ] `tests/setup/service-env.ts`
+- [x] `tests/setup/admin-server.ts`
+- [x] `tests/setup/admin.ts`
+- [x] `tests/setup/catalogue.ts`
+- [x] `tests/setup/database.ts`
+- [x] `tests/setup/enquiry.ts`
+- [x] `tests/setup/mongo.ts`
+- [x] `tests/setup/no-production.ts`
+- [x] `tests/setup/service-env.ts`
 
-### tests/unit (1 of 21)
+### tests/unit (21 of 21)
 
-- [ ] `tests/unit/__snapshots__/spreadsheet.test.ts.snap`
-- [ ] `tests/unit/admin-guard.test.ts`
-- [ ] `tests/unit/catalogue.test.ts`
-- [ ] `tests/unit/config-rules.test.ts`
-- [ ] `tests/unit/content.test.ts`
-- [ ] `tests/unit/credentials.test.ts`
-- [ ] `tests/unit/currency.test.ts`
-- [ ] `tests/unit/enquiry.test.ts`
-- [ ] `tests/unit/gem-form.test.ts`
-- [ ] `tests/unit/gem-rules.test.ts`
+- [x] `tests/unit/__snapshots__/spreadsheet.test.ts.snap`
+- [x] `tests/unit/admin-guard.test.ts`
+- [x] `tests/unit/catalogue.test.ts`
+- [x] `tests/unit/config-rules.test.ts`
+- [x] `tests/unit/content.test.ts`
+- [x] `tests/unit/credentials.test.ts`
+- [x] `tests/unit/currency.test.ts`
+- [x] `tests/unit/enquiry.test.ts`
+- [x] `tests/unit/gem-form.test.ts`
+- [x] `tests/unit/gem-rules.test.ts`
 - [x] `tests/unit/handover.test.ts`
-- [ ] `tests/unit/inbox.test.ts`
-- [ ] `tests/unit/log.test.ts`
-- [ ] `tests/unit/media-files.test.ts`
-- [ ] `tests/unit/money.test.ts`
-- [ ] `tests/unit/report.test.ts`
-- [ ] `tests/unit/saved.test.ts`
-- [ ] `tests/unit/seo.test.ts`
-- [ ] `tests/unit/settings.test.ts`
-- [ ] `tests/unit/site.test.ts`
-- [ ] `tests/unit/spreadsheet.test.ts`
+- [x] `tests/unit/inbox.test.ts`
+- [x] `tests/unit/log.test.ts`
+- [x] `tests/unit/media-files.test.ts`
+- [x] `tests/unit/money.test.ts`
+- [x] `tests/unit/report.test.ts`
+- [x] `tests/unit/saved.test.ts`
+- [x] `tests/unit/seo.test.ts`
+- [x] `tests/unit/settings.test.ts`
+- [x] `tests/unit/site.test.ts`
+- [x] `tests/unit/spreadsheet.test.ts`

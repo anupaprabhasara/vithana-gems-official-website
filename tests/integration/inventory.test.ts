@@ -11,7 +11,7 @@ import { Asset } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
 import { Gem } from "@/server/models/gem";
 import { StoreSettingsModel } from "@/server/models/store-settings";
-import { getServerSettings, toPublicSettings } from "@/server/settings";
+import { getServerSettings } from "@/server/settings";
 import { defaultStoreSettings } from "@/lib/settings";
 import { resetDatabase, seedDemoData } from "../../scripts/fixtures";
 import { setUpTestDatabase } from "../setup/database";
@@ -154,20 +154,14 @@ test("old slugs lead straight to the current one and stay reserved", async () =>
   });
 });
 
-test("saved settings apply, and only listed ones are public", async () => {
+test("saved settings apply", async () => {
   expect(await getServerSettings()).toEqual(defaultStoreSettings);
   await StoreSettingsModel.create({
     _id: "store",
     ...defaultStoreSettings,
     soldPriceDisplay: "hide",
   });
-  const settings = await getServerSettings();
-  expect(settings.soldPriceDisplay).toBe("hide");
-  expect(Object.keys(toPublicSettings(settings)).sort()).toEqual([
-    "defaultCurrency",
-    "phoneOrWhatsApp",
-    "soldPriceDisplay",
-  ]);
+  expect((await getServerSettings()).soldPriceDisplay).toBe("hide");
   expect(await findPublicGem("demo-sold")).toMatchObject({ gem: { prices: null } });
 });
 

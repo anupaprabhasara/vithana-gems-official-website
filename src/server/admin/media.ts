@@ -423,19 +423,22 @@ export async function listEvidenceFiles(
   }));
 }
 
+/** One review deletes at most this many files. */
+const MAX_CLEANUP = 200;
+
 /** Unused files that may be deleted. Nothing is deleted without a review. */
 export async function listCleanup(): Promise<AssetView[]> {
   await requireAdmin();
   await connectDatabase();
-  const assets = await Asset.find(removable()).sort({ updatedAt: 1, _id: 1 }).limit(200).lean();
-  const views = await toViews(assets);
-  return views.filter((asset) => asset.usedBy.length === 0);
+  const views = await toViews(await Asset.find(removable()).sort({ updatedAt: 1, _id: 1 }).lean());
+  // Files in use go first, so that however many there are, they never fill the list.
+  return views.filter((asset) => asset.usedBy.length === 0).slice(0, MAX_CLEANUP);
 }
 
 /** Deletes the files the administrator selected, checking each one again. */
 export async function deleteUnused(ids: string[]): Promise<number> {
   await requireAdmin();
-  const chosen = parse(z.array(objectIdSchema).min(1, "Choose at least one file.").max(200), ids);
+  const chosen = parse(z.array(objectIdSchema).min(1, "Choose at least one file.").max(MAX_CLEANUP), ids);
   let deleted = 0;
   for (const _id of chosen) {
     const asset = await inTransaction(async (session) => {

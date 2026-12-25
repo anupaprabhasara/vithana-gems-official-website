@@ -43,7 +43,7 @@ You stay signed in for 12 hours. Each code works once; if it is refused, wait fo
 1. Open **Gems** and choose **Add a gem**.
 2. Enter your own number under **Reference**, for example `VG-101`. **It can never be changed.**
 3. Choose the **Category** and enter the **Name**. Add the weight, sizes and other facts that you know. Leave the rest blank: visitors then read "Not specified".
-4. Under **Origin and treatment**, visitors see an origin, "Natural" or "Untreated" only if you also write down your evidence. The evidence stays private. Treatments and synthetic stones are always shown.
+4. Under **Origin and treatment**, visitors see an origin, "Natural" or "Untreated" only if you also write down your evidence. The evidence stays private. Treatments and synthetic stones are always shown. If you write **Treatment details**, also choose the treatment they describe: a stone whose details would stay hidden cannot be published.
 5. Enter **Price in USD** and **Price in LKR** without commas. You decide each one. The site never works one out from the other.
 6. Choose **Save draft**. Only you can see it so far.
 

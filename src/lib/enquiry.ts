@@ -114,7 +114,6 @@ export const contactSchema = z.strictObject({
   subject: line(150, "Enter a subject."),
   message: message.pipe(z.string().min(1, "Enter your message.")),
 });
-export type ContactInput = z.output<typeof contactSchema>;
 
 export const phoneNeeded = (
   rule: StoreSettings["phoneOrWhatsApp"],

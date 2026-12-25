@@ -57,7 +57,6 @@ const photo = z.union([z.literal(""), objectIdSchema]);
 const pageKey = z.enum(Object.keys(sitePages) as [SitePage, ...SitePage[]]);
 
 export const blockTypes = ["paragraph", "heading", "list", "photo", "link"] as const;
-export type BlockType = (typeof blockTypes)[number];
 
 const block = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("paragraph"), text: prose(5000) }),

@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PUT as putPart } from "@/app/api/admin/media/[id]/upload/route";
@@ -296,6 +297,25 @@ test("cleaning up deletes only old files that no gem uses", async () => {
   expect(await readFile(cleanKey!)).toBeNull();
   expect(await asset(used)).toBeTruthy();
   expect(await asset(approved)).toMatchObject({ state: "approved" });
+});
+
+test("many old files in use do not hide an unused one", async () => {
+  const { _id } = await load("VG-007");
+  const file = await asset((await gallery("VG-001"))[1]);
+  const old = (index: number) => ({
+    ...file,
+    _id: new Types.ObjectId(),
+    storageKey: `originals/old-${index}`,
+    publicKey: null,
+    state: "withdrawn" as const,
+    // The unused file is the youngest, so it comes last.
+    updatedAt: new Date(Date.now() - (media.KEEP_DAYS + 300 - index) * 86_400_000),
+  });
+  const files = Array.from({ length: 201 }, (_, index) => old(index));
+  await Asset.collection.insertMany(files);
+  const unused = files.pop()!;
+  await Gem.collection.updateOne({ _id }, { $set: { gallery: files.map((item) => item._id) } });
+  expect((await media.listCleanup()).map(({ id }) => id)).toEqual([String(unused._id)]);
 });
 
 test("a cover cannot be withdrawn while a listing starts to use it", async () => {

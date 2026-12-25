@@ -8,8 +8,8 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
 | Unit | 134 | 0 | 0 | `pnpm test:unit` |
-| Integration, with a replica set of its own | 192 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 542 | 0 | 10 | `pnpm test:e2e` |
+| Integration, with a replica set of its own | 197 | 0 | 0 | `pnpm test:integration` |
+| Production build and browsers | 543 | 0 | 10 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
 The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
@@ -76,6 +76,8 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Gallery by keyboard, mouse and finger | e2e `gem-detail` |
 | Reports only while approved | integration `media` "a report is served only while"; e2e `media` "visitors get the approved report", `gem-detail` "a report withdrawn" |
 | Drafts and archived stones are private | integration `inventory` "public lookups hide drafts"; e2e `catalogue` "missing, draft and archived" |
+| Treatments always disclosed, claims only with evidence | integration `inventory-tools` "treatment details"; unit `gem-rules` "favourable claims" |
+| Private evidence stays private | e2e `security` "the proof behind a claim" |
 | Hidden sold prices | integration `search` and `catalogue` "a hidden sold price"; e2e `seo` "a hidden sold price is nowhere" |
 | **5. Quotations** | |
 | The sales demo of Part 10 | e2e `demo` |

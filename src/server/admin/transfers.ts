@@ -202,6 +202,8 @@ const evidenceLabels = {
   classificationEvidence: "natural or synthetic",
 } as const;
 
+/** However it is typed: "[Clear]" must never be saved as a word. */
+const isClear = (text: string | undefined) => text?.toLowerCase() === CLEAR;
 const idsIn = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
 
 /** Everything the lines refer to, loaded once. */
@@ -267,14 +269,14 @@ function toInput(cells: Cells, known: Known) {
   const problems: string[] = [];
   const input: Record<string, unknown> = {};
   for (const { key, label, ...column } of columns) {
-    if (cells[key] === CLEAR && !("clearable" in column)) {
+    if (isClear(cells[key]) && !("clearable" in column)) {
       problems.push(`${label}: this cannot be cleared.`);
     }
   }
   for (const [key, field] of inputColumns) {
     const text = cells[key];
     if (!text) continue;
-    if (text === CLEAR) {
+    if (isClear(text)) {
       input[field] = field === "gallery" ? [] : null;
       if (field === "gallery") input.cover ??= null;
     } else if (key === "category") {
@@ -297,7 +299,7 @@ function toInput(cells: Cells, known: Known) {
     }
   }
   let stock: StockState | null = null;
-  if (cells.stock && cells.stock !== CLEAR) {
+  if (cells.stock && !isClear(cells.stock)) {
     stock = stockStates.find((state) => state === cells.stock!.toLowerCase()) ?? null;
     if (!stock) problems.push(`Availability: enter ${stockStates.join(", ")}.`);
   }
@@ -494,7 +496,6 @@ export async function createImport(file: Buffer, fileName: string): Promise<stri
       digest: sha256(file),
     });
   } catch (error) {
-    await TransferRow.deleteMany({ transfer: _id });
     await removeFile(storageKey);
     throw error;
   }
@@ -507,8 +508,13 @@ async function save(
   rows: NewRow[],
   transfer: Partial<TransferRecord>,
 ): Promise<void> {
-  await TransferRow.insertMany(rows.map((row) => ({ ...row, transfer: _id })));
-  await Transfer.create({ ...transfer, _id });
+  try {
+    await TransferRow.insertMany(rows.map((row) => ({ ...row, transfer: _id })));
+    await Transfer.create({ ...transfer, _id });
+  } catch (error) {
+    await TransferRow.deleteMany({ transfer: _id });
+    throw error;
+  }
 }
 
 /** Forgets a review that was never confirmed. */

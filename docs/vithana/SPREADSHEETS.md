@@ -26,6 +26,7 @@ Download an empty template (or use `templates/stones-template.xlsx`), fill in on
 - `revision` protects newer work. If a stone was changed after you downloaded the file, its line is refused. Download it again.
 - Photographs and reports are uploaded and approved at **Media** first. Copy the "ID for spreadsheets" shown there. `photo_ids` replaces the whole gallery. Web addresses are not accepted.
 - A new origin, treatment or natural/synthetic value removes the evidence recorded for the old one. Add new evidence in the editor.
+- Treatment details need a treatment. Beside a blank treatment, or `none` without evidence, visitors would not see them, so a published stone is refused.
 - Formulas, macros, password protection and links to other workbooks are refused.
 - A file may hold 1,000 stones and 3 MB. Split larger ones.
 
