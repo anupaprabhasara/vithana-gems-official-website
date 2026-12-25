@@ -203,6 +203,13 @@ export function catalogueHref(query: CatalogueQuery, shown: Currency): string {
 export const categoryHref = (category: string) =>
   `${sitePages.gems.href}?${new URLSearchParams({ category })}`;
 
+/**
+ * Whether a list may appear in search engines: the whole catalogue or one
+ * category, from its first page. Every filter, order and later page is left out.
+ */
+export const isListable = (query: CatalogueQuery) =>
+  catalogueHref({ ...query, category: null, currency: null }, "USD") === sitePages.gems.href;
+
 export const gemHref = (slug: string) => `${sitePages.gems.href}/${slug}`;
 
 /** Opens the stone's page with the quotation form already open. */

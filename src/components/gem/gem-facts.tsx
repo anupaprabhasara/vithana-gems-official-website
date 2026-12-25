@@ -50,6 +50,12 @@ export function gemFacts(gem: PublicGem): { title: string; facts: Fact[] }[] {
   ];
 }
 
+/** Those that are known, as the page words them. */
+export const statedFacts = (gem: PublicGem) =>
+  gemFacts(gem)
+    .flatMap(({ facts }) => facts)
+    .flatMap(([label, value]) => (value ? [{ label, value: String(value) }] : []));
+
 /** A missing fact is stated, never left out. */
 export function FactValue({ value }: { value: Fact[1] }) {
   return value ?? <span className="text-slate">Not specified</span>;

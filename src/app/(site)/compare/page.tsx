@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Comparison, ComparisonSkeleton } from "@/components/saved/comparison";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import { unlisted } from "@/lib/seo";
 import { sitePages } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Compare gemstones" };
+export const metadata: Metadata = { title: "Compare gemstones", robots: unlisted };
 
 export default function ComparePage() {
   return (

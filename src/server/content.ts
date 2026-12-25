@@ -13,6 +13,7 @@ import {
   type PageKey,
 } from "@/lib/content";
 import type { PublicGem } from "@/lib/gem";
+import { pageMetadata } from "@/lib/seo";
 import {
   linkedGem,
   linkWorks,
@@ -239,27 +240,13 @@ export const getShellContent = cache(async (navigation: SiteNavigation) => {
 });
 
 export function toMetadata(key: PageKey, page: PublicPage): Metadata {
-  const { title, seoTitle, seoDescription, shareImage } = page;
-  const description = seoDescription || undefined;
-  const shown = seoTitle || (key === "home" ? "Vithana Gems" : title);
-  return {
+  const isHome = key === "home";
+  return pageMetadata({
+    href: sitePages[key].href,
+    title: page.seoTitle || (isHome ? "Vithana Gems" : page.title),
     // The home page has the name of the business in its own title.
-    title: key === "home" ? { absolute: shown } : shown,
-    ...(description && { description }),
-    ...(shareImage && {
-      openGraph: {
-        title: shown,
-        ...(description && { description }),
-        images: [
-          {
-            url: shareImage.url,
-            alt: shareImage.alt,
-            ...(shareImage.width && shareImage.height
-              ? { width: shareImage.width, height: shareImage.height }
-              : {}),
-          },
-        ],
-      },
-    }),
-  };
+    ownTitle: isHome,
+    description: page.seoDescription,
+    image: page.shareImage,
+  });
 }

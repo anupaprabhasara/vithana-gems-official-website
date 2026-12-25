@@ -10,7 +10,9 @@ import {
   Story,
   Testimonial,
 } from "@/components/home/sections";
-import { getHome, getStandardPage, toMetadata } from "@/server/content";
+import { JsonLd } from "@/components/site/json-ld";
+import { organisationData } from "@/lib/seo";
+import { getBrand, getHome, getStandardPage, toMetadata } from "@/server/content";
 
 export const generateMetadata = async (): Promise<Metadata> =>
   toMetadata("home", await getStandardPage("home"));
@@ -25,10 +27,11 @@ export default function HomePage() {
 }
 
 async function Home() {
-  const { page, banners, lead, featured, newest, categories, guides, hasAbout, testimonial } =
-    await getHome();
+  const [brand, home] = await Promise.all([getBrand(), getHome()]);
+  const { page, banners, lead, featured, newest, categories, guides, hasAbout, testimonial } = home;
   return (
     <>
+      <JsonLd data={organisationData(brand)} />
       <HomeOpening page={page} lead={lead} />
       <Categories categories={categories} />
       <Featured gems={featured} />

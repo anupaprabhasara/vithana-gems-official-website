@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { GemGridSkeleton } from "@/components/gem/gem-card";
 import { Wishlist } from "@/components/saved/wishlist";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import { unlisted } from "@/lib/seo";
 import { sitePages } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Wishlist" };
+export const metadata: Metadata = { title: "Wishlist", robots: unlisted };
 
 export default function WishlistPage() {
   return (

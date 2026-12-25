@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes, randomInt } from "node:crypto";
 import http from "node:http";
+import { defaultStoreSettings } from "@/lib/settings";
 import { hashPassword, totpCode, totpStep } from "@/server/admin/credentials";
 import { credentialsId, sessionId } from "@/server/admin/session";
 import { disconnectDatabase } from "@/server/database";
@@ -9,6 +10,8 @@ import { Asset } from "@/server/models/asset";
 import { Content } from "@/server/models/content";
 import { Enquiry } from "@/server/models/enquiry";
 import { Gem } from "@/server/models/gem";
+import { Redirect } from "@/server/models/redirect";
+import { StoreSettingsModel } from "@/server/models/store-settings";
 import { seedDemoCatalogue } from "../../scripts/fixtures";
 import { startReplicaSet } from "../../scripts/local-database";
 import { servers, TEST_PASSWORD, TEST_TOTP_SECRET } from "./admin";
@@ -64,6 +67,20 @@ const controls = http.createServer(async (request, response) => {
     const { key, draft, published } = JSON.parse(body);
     const change = { draft, published, publishedAt: published && new Date() };
     await Content.updateOne({ _id: key }, { $set: change, $inc: { revision: 1 } }, { upsert: true });
+    return response.end();
+  }
+  // The shop's choices, and the old address that a renamed stone leaves behind.
+  if (request.url === "/set-settings") {
+    const change = { ...defaultStoreSettings, ...JSON.parse(body) };
+    await StoreSettingsModel.updateOne({ _id: "store" }, { $set: change }, { upsert: true });
+    return response.end();
+  }
+  if (request.url === "/rename-gem") {
+    const { reference, slug } = JSON.parse(body);
+    const gem = await Gem.findOne({ reference }).lean();
+    await Redirect.deleteOne({ scope: "gem", from: slug });
+    await Redirect.create({ scope: "gem", from: gem!.slug, target: gem!._id });
+    await Gem.updateOne({ reference }, { $set: { slug }, $inc: { revision: 1 } });
     return response.end();
   }
   if (request.url?.startsWith("/enquiries/")) {

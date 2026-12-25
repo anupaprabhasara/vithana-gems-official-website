@@ -77,6 +77,10 @@ At `/admin/imports` the administrator downloads stones as Excel or CSV, and uplo
 
 The administrator edits pages, links, banners, contact details and testimonials at `/admin/content`, and the four shop choices at `/admin/settings`. Saving keeps a private draft; publishing shows it to visitors. How to make common changes: `docs/vithana/CONTENT-EDITING.md`. After updating the project, run `pnpm db:indexes` once and restart `pnpm dev`.
 
+## Search engines
+
+The site makes its own `/sitemap.xml`, `/robots.txt`, link previews and structured data. Only `vithanagems.com` may appear in search; every other address, such as a preview, sends "noindex". Rules and the checks after launch: `docs/vithana/SEO.md`.
+
 ## Photographs and reports
 
 Files are managed at `/admin/media`. They are stored in Vercel Blob or, with the local database, in that database, where `pnpm db:seed` adds labelled stand-in pictures. Limits, review steps and the Blob setup: `docs/vithana/MEDIA.md`.

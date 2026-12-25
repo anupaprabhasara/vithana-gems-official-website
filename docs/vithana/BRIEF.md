@@ -93,6 +93,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - Visitors' requests go through `src/server/enquiries.ts` only. Their rules are in `src/lib/enquiry.ts`, shared by browser and server. Never log personal details, and never change a saved snapshot.
 - The page itself confirms a request with a reference. Never promise the visitor an email from the site.
 - Visits are counted only through `/api/counts` and `src/server/measure.ts`, as daily totals without anything about the visitor. Never add a field to them that could describe a person. Live and test totals stay apart by `source`; the public addresses are `publicHosts` in `src/lib/site.ts`.
+- Metadata of a public page comes from `pageMetadata` in `src/lib/seo.ts`; personal and filtered pages use `unlisted`. Never put a price in metadata or structured data. A new public page belongs in `src/app/sitemap.ts`. See `docs/vithana/SEO.md`.
 - Reports never call a listed or offered price revenue. A rate without a denominator is "No data", never 0.
 - Spreadsheet columns are fixed in `src/lib/transfer.ts`; never rename one. A new gem field needs a column there and in `toCells` in `src/server/admin/transfers.ts`, unless it is private. The owner's guide is `docs/vithana/SPREADSHEETS.md`.
 - Validate external input with Zod. Import from `src` using `@/`.

@@ -22,13 +22,15 @@ const demoTest = "**/demo.spec.ts";
 const contentTest = "**/content.spec.ts";
 // Publishes the information pages, which the tests above expect to be closed.
 const pagesTest = "**/pages.spec.ts";
+// Reads raw answers of the finished site. It publishes, renames and hides, then restores.
+const seoTest = "**/seo.spec.ts";
 // Imports and undoes a spreadsheet. It counts lines and stones, so it waits for the pages.
 const importsTest = "**/imports.spec.ts";
 // Compares totals before and after a visit, so it runs last.
 const reportsTest = "**/reports.spec.ts";
 // These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, importsTest, reportsTest, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, seoTest, importsTest, reportsTest, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -91,10 +93,16 @@ export default defineConfig({
       dependencies: ["content"],
     },
     {
+      name: "seo",
+      use: { ...desktop, baseURL: ADMIN_URL },
+      testMatch: seoTest,
+      dependencies: ["pages"],
+    },
+    {
       name: "imports",
       use: { ...desktop, baseURL: ADMIN_URL },
       testMatch: importsTest,
-      dependencies: ["pages"],
+      dependencies: ["seo"],
     },
     {
       name: "reports",

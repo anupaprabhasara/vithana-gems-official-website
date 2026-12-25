@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { FilterPanel } from "@/components/catalogue/filter-panel";
 import { PageContent } from "@/components/content/page-content";
 import { ClearedLimitsNotice, InPriceOrder } from "@/components/currency";
@@ -17,8 +17,10 @@ import {
   catalogueHref,
   dependsOnCurrency,
   GEMS_PER_PAGE,
+  categoryHref,
   gemSortLabels,
   gemSorts,
+  isListable,
   parseCatalogueQuery,
   withoutFilter,
   withoutFilters,
@@ -26,7 +28,8 @@ import {
   type CatalogueQuery,
   type FilterKey,
 } from "@/lib/catalogue";
-import { sitePages } from "@/lib/site";
+import { pageMetadata, shorten, unlisted } from "@/lib/seo";
+import { absoluteUrl, sitePages } from "@/lib/site";
 import { searchCatalogue } from "@/server/catalogue";
 import { getStandardPage, toMetadata } from "@/server/content";
 import { savedCurrency } from "@/server/currency";
@@ -36,8 +39,38 @@ import {
   type PublicCategory,
 } from "@/server/gems";
 
-export const generateMetadata = async (): Promise<Metadata> =>
-  toMetadata("gems", await getStandardPage("gems"));
+/** One lookup for the page and its metadata. */
+const publicCategories = cache(async () => {
+  await io();
+  return listPublicCategories();
+});
+
+export async function generateMetadata({ searchParams }: PageProps<"/gems">): Promise<Metadata> {
+  const query = parseCatalogueQuery(await searchParams);
+  const page = await getStandardPage("gems");
+  const whole = toMetadata("gems", page);
+  // No canonical link beside "noindex": together they contradict each other.
+  const hidden = { ...whole, alternates: {}, robots: unlisted };
+  if (!isListable(query)) return hidden;
+  if (!query.category) return whole;
+  try {
+    const category = (await publicCategories()).find(({ slug }) => slug === query.category);
+    if (category) {
+      return pageMetadata({
+        href: categoryHref(category.slug),
+        title: category.name,
+        description: shorten(category.description || `${category.name} at Vithana Gems.`),
+        image: page.shareImage,
+      });
+    }
+    const renamed = await findRenamedCategory(query.category);
+    // The page itself leads on to the new address.
+    if (renamed) return { ...whole, alternates: { canonical: absoluteUrl(categoryHref(renamed)) } };
+  } catch (error) {
+    console.error("A category could not be read for its metadata.", error);
+  }
+  return hidden;
+}
 
 export default function CataloguePage({ searchParams }: PageProps<"/gems">) {
   return (
@@ -85,8 +118,7 @@ async function Results({
   const query = parseCatalogueQuery(await searchParams);
   const currency = query.currency ?? (await savedCurrency());
   const href = (next: CatalogueQuery) => catalogueHref(next, currency);
-  await io();
-  const categories = await listPublicCategories();
+  const categories = await publicCategories();
   const category = categories.find(({ slug }) => slug === query.category);
   const categoryLinks = <CategoryLinks {...{ query, categories, href }} />;
   if (query.category && !category) {

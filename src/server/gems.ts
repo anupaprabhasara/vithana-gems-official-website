@@ -99,6 +99,13 @@ export async function findListedSlugs(slugs: string[]): Promise<Set<string>> {
   return new Set(found.flat());
 }
 
+/** The address of every listed stone, whatever its availability. */
+export async function findPublishedSlugs(): Promise<string[]> {
+  await connectDatabase();
+  const gems = await Gem.find(published).sort(newest).select({ slug: 1 }).lean();
+  return gems.map(({ slug }) => slug);
+}
+
 /** The latest available stones. */
 export async function findNewestGems(limit: number): Promise<PublicGem[]> {
   await connectDatabase();

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { breadcrumbData } from "@/lib/seo";
+import { JsonLd } from "./json-ld";
 
 /** The trail to this page. The last item is the page itself. */
 export function Breadcrumbs({
@@ -10,6 +12,7 @@ export function Breadcrumbs({
 }) {
   return (
     <nav aria-label="Breadcrumb">
+      <JsonLd data={breadcrumbData(trail, current)} />
       <ol className="flex flex-wrap items-center gap-x-3 text-slate">
         {trail.map(({ href, label }) => (
           <li key={href} className="flex items-center gap-3">

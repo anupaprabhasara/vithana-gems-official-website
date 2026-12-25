@@ -6,15 +6,18 @@ import { cache, Suspense } from "react";
 import { QuotationRequest } from "@/components/enquiry/quotation-form";
 import { GemCard } from "@/components/gem/gem-card";
 import { GemDetail, GemDetailSkeleton } from "@/components/gem/gem-detail";
+import { statedFacts } from "@/components/gem/gem-facts";
 import { Price } from "@/components/gem/price";
 import { CountView } from "@/components/measure";
 import { SaveControls } from "@/components/saved/save-controls";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { textLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
+import { JsonLd } from "@/components/site/json-ld";
 import { gemHref } from "@/lib/catalogue";
 import { CURRENCY_KEY, parseCurrency } from "@/lib/currency";
 import type { PublicGem } from "@/lib/gem";
+import { gemData, gemMetadata } from "@/lib/seo";
 import { sitePages } from "@/lib/site";
 import { openPages } from "@/server/content";
 import { savedCurrency } from "@/server/currency";
@@ -32,12 +35,7 @@ const lookUp = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const found = await lookUp(slug);
-  if (found?.kind !== "gem") return {};
-  const { name, reference } = found.gem;
-  return {
-    title: `${name} (${reference})`,
-    alternates: { canonical: gemHref(slug) },
-  };
+  return found?.kind === "gem" ? gemMetadata(found.gem) : {};
 }
 
 export default function GemPage({ params, searchParams }: Props) {
@@ -61,6 +59,7 @@ async function Listing({ params, searchParams }: Props) {
   return (
     <>
       <CountView gem={reference} />
+      <JsonLd data={gemData(gem, statedFacts(gem))} />
       <Breadcrumbs trail={[sitePages.home, sitePages.gems]} current={gem.name} />
       <div className="mt-4">
         <GemDetail

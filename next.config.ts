@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { publicHosts } from "./src/lib/site";
+
+const unlisted = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 
 const nextConfig: NextConfig = {
   // Only approved photographs may be resized. Reports and admin files may not.
@@ -7,6 +10,16 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  headers: async () => [
+    // Previews and test servers stay out of search engines. Only the public address may appear.
+    {
+      source: "/:path*",
+      missing: [{ type: "host", value: `(?:${publicHosts.join("|").replaceAll(".", "\\.")})` }],
+      headers: unlisted,
+    },
+    // Answers for our own pages, and reports, are nothing to search for.
+    { source: "/api/:path*", headers: unlisted },
+  ],
   // The prompt pack and internal notes must never reach deployed output.
   outputFileTracingExcludes: {
     "/*": ["./.claude/**/*", "./docs/**/*", "./tests/**/*"],

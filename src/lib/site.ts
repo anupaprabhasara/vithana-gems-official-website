@@ -155,5 +155,9 @@ export function linkWorks(href: string, open: readonly SitePage[]): boolean {
   return page !== undefined && open.includes(page);
 }
 
-/** Where the public site lives. Views anywhere else count as tests. */
+/** The one public address. Canonical links and the sitemap always name it. */
+export const siteOrigin = "https://vithanagems.com";
+export const absoluteUrl = (href: string) => (href === "/" ? siteOrigin : `${siteOrigin}${href}`);
+
+/** Where the public site lives. Anywhere else is a test: not counted, not listed. */
 export const publicHosts: readonly string[] = ["vithanagems.com", "www.vithanagems.com"];

@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 18 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 19 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 19, SEO and link sharing (`/vithana next`).
+**Next step:** Part 20, responsive design, motion and accessibility (`/vithana next`).
 
 ## Checklist
 
@@ -24,7 +24,7 @@
 - [x] 16 Complete the company and buyer information pages: **verified** locally; the real texts are the owner's (`CONTENT.md`)
 - [x] 17 Build safe spreadsheet catalogue transfers: **verified** locally
 - [x] 18 Build dashboard reporting and follow-up views: **verified** locally
-- [ ] 19 Set up SEO and link sharing
+- [x] 19 Set up SEO and link sharing: **verified** locally; search tools and real link previews wait for release
 - [ ] 20 Refine responsive design, motion and accessibility
 - [ ] 21 Review security, privacy and recovery
 - [ ] 22 Automate end-to-end tests and continuous integration
@@ -135,15 +135,18 @@
 - Speed keeps only how many readings were good, need improvement or poor, for LCP, INP and CLS. At least 75% good is the usual pass mark. The first value for a page counts, and links inside the site are left out, because only some browsers measure them.
 - Won, lost, status and answer times describe the requests received in the chosen days as they stand now. Quotations per 100 views leaves out requests from before views were counted.
 - The time to the first answer ends at `firstContactAt`. Its middle value comes from MongoDB's `$median`.
+- Search: the rules and their reasons are in `docs/vithana/SEO.md`. Stones and categories have no search fields of their own; their names, descriptions and photographs serve.
+- No price or offer is in structured data, because the seller answers with a quotation. Google therefore shows no product results for stones. The owner may revisit this.
+- "noindex" depends on the host name alone, set in `next.config.ts`. `robots.txt` blocks nothing, so that "noindex" can be read.
+- The sitemap gives no dates: a stone's record also changes with each quotation request, which is private.
 - A report covers at most 366 days, and MongoDB does the adding up.
 
 ## Notes for later parts
 
-- Part 19: `toMetadata` in `src/server/content.ts` already uses the search title, description and sharing image. It sets no canonical address yet.
 - Part 21: a testimonial removed from the page stays in the version history. Decide how a buyer's details are erased there.
 
 - Part 21: the suggested privacy text now describes the counting. No consent banner exists, because nothing is stored in the browser for it; let legal advice confirm that. Daily totals are kept without an end.
-- Part 23: check on the chosen host that the `host` header is the public address, or live views will be counted as tests. Enquiries have no live or test mark, so remove trial requests from the real database before launch, and give previews a database of their own.
+- Part 23: check on the chosen host that the `host` header is the public address, or live views will be counted as tests and **the whole site will ask search engines not to list it**. Enquiries have no live or test mark, so remove trial requests from the real database before launch, and give previews a database of their own.
 - Admin route handlers go under `src/app/api/admin`, where the proxy marks answers as private.
 - If a public read is ever cached: tag it with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
 - `GemDetail` in `src/components/gem` draws a stone for visitors and for the admin preview. Its children follow the price.
@@ -151,11 +154,9 @@
 - Existing databases need `pnpm db:indexes` again since Part 18 (daily totals), Part 17 (imports) and Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
 - Part 21: decide how long enquiries are kept.
 - Any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
-- Part 19: filtered and searched addresses have no `noindex` or canonical address yet.
 - Part 20: on phones the five or six orders fill up to three rows above the results. Consider something shorter.
 - `findSimilarGems` ranks every available stone in the database for each page view. Look again if stock ever passes some 20,000.
 - Part 21: the suggested privacy text names the `currency` cookie, the two lists in the browser and the hourly counts. Check it against the final behaviour.
-- Part 19: `/wishlist` and `/compare` are personal, so consider `noindex`. `?request=quotation` already has the stone's canonical address.
 - Part 21: imported files and their reviews are kept without an end. Decide how long.
 
 ## Awaiting owner confirmation
@@ -510,6 +511,25 @@ Not tested: real visitors, readings from Safari, a real host and Atlas. The brow
 
 Changed paths: `src/lib/{measure,report,admin,site,starting-pages}.ts`, `src/server/{measure,enquiry-request,indexes}.ts`, `src/server/README.md`, `src/server/models/daily-count.ts`, `src/server/admin/{business-report,gem-views,session}.ts`, `src/app/api/counts/`, `src/app/(site)/{layout.tsx,gems/}`, `src/app/admin/(signed-in)/{page.tsx,reports/}`, `src/components/{measure,admin/report-parts}.tsx`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
+## Part 19 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `next typegen && tsc --noEmit` | Pass |
+| Unit tests | 123 passed |
+| Integration tests | 176 passed, run alone |
+| `next build` | Pass |
+| Browser tests | 280 passed and 4 skipped, over several runs (see below) |
+
+All checks ran in temporary copies without `.env.local`, because `pnpm dev` was open here. The skipped tests are the same four as in Part 14. The site's code did not change between the browser runs, only the new test file did. Its first versions failed three times on wrong assumptions of their own: that VG-001 was still available after the sales demo, that no stone has "price" in its name, and that sold prices were on show after the content tests. The groups before it passed in both full runs; the last run took the demo, content, pages, SEO, import and report tests in one chain without failures. The first build refused the new icon, which was then saved again with transparency.
+
+`tests/e2e/seo.spec.ts` reads raw answers of the production build as a link preview would: every address in the sitemap (status, one canonical address naming itself, title, description, picture that opens), currencies and extra parameters, filters, searches, later pages, private and missing pages, host names, escaped text, the three availabilities, a sold price shown and hidden (page, link data, metadata, structured data), renaming there and back, archiving and withdrawing, the owner's search fields, and icons. The sharing picture and the icon were inspected.
+
+Not tested: real crawlers, link previews in real apps, Google's Rich Results Test, and a renamed category in raw answers.
+
+Changed paths: `src/lib/{seo,site,catalogue}.ts`, `src/app/{layout.tsx,robots.ts,sitemap.ts,favicon.ico,icon.png,apple-icon.png}`, `src/app/(site)/{page,gems/page,gems/[slug]/page,wishlist/page,compare/page}.tsx`, `src/components/site/{breadcrumbs,json-ld}.tsx`, `src/components/gem/gem-facts.tsx`, `src/server/{content,gems}.ts`, `public/share.png`, `next.config.ts`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -518,6 +538,8 @@ Changed paths: `src/lib/{measure,report,admin,site,starting-pages}.ts`, `src/ser
 - Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
 - Home page: the owner's photograph (square, sharp, true colours), headline, opening text and story are still to be supplied.
 - Texts: the owner supplies and approves the content listed in `CONTENT.md`; the policies need legal advice.
+- Preferred address: the owner confirms `vithanagems.com` without `www`. No redirect is active until then.
+- Search tools and link previews: the checks after launch in `docs/vithana/SEO.md`. Real crawlers, WhatsApp, Facebook and the Rich Results Test are untested.
 - Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
 - Atlas, Parts 10, 11, 17 and 18: run `pnpm db:indexes --from-env` again for the inbox, content, import and daily total indexes.
 - Reports: real field readings and live totals exist only after release. The median needs MongoDB 7 or newer; check the Atlas version.

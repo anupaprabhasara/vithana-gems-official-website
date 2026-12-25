@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { fontVariables } from "@/fonts";
+import { shareDefaults } from "@/lib/seo";
+import { siteOrigin } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://vithanagems.com"),
+  metadataBase: new URL(siteOrigin),
   title: { default: "Vithana Gems", template: "%s | Vithana Gems" },
   description:
     "Gemstones from Sri Lanka, for local and international buyers.",
+  openGraph: shareDefaults,
 };
 
 export const viewport: Viewport = {
