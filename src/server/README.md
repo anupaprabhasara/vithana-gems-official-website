@@ -7,6 +7,7 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `admin/gem-views.ts` reads gems for the administrator's screens, and `admin/categories.ts` manages categories.
 - `action-result.ts` turns refusals into messages for server actions and refreshes public pages.
 - `gems.ts` answers visitors and must not import from `admin/`.
+- `currency.ts` finds the currency of the visitor who is asking. Never call it in a cached function.
 - `public-gem.ts` is the only way gem data may reach a visitor. Never pass a model record to a component.
 - `models/` stores null for an unknown value, prices in minor units, and carats and millimetres in thousandths.
 - `operations.ts` holds what every write shares: input parsing, transactions and refusals that are safe to show.

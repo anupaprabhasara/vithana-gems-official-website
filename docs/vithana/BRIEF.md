@@ -74,6 +74,7 @@ Held in one validated object, `src/lib/settings.ts`.
 
 - `src/app` routes, `src/components` shared UI, `src/lib` code safe for browser and server, `src/server` server-only code. Server modules start with `import "server-only";`.
 - Public pages go in `src/app/(site)`, which supplies the header and footer. A page is linked only once it is listed in `liveNavigation` in `src/lib/site.ts`; add it in the part that builds it.
+- Read the currency through `savedCurrency` on the server and `useCurrency` in the browser, inside a Suspense boundary. Call `await io();` before a public database read in a page. A page whose address may not exist needs its 404 from `src/proxy.ts`.
 - Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
 - Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action, route handler and upload grant there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Storefront code never imports from these folders.

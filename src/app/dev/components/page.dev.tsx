@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { SiteShell } from "@/components/site/site-shell";
 import { plannedNavigation } from "@/lib/site";
 import { Preview } from "./preview";
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
 export default function ComponentPreviewPage() {
   return (
     <SiteShell navigation={plannedNavigation}>
-      <Preview />
+      <Suspense>
+        <Preview />
+      </Suspense>
     </SiteShell>
   );
 }

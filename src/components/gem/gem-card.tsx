@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { gemHref } from "@/lib/catalogue";
 import { formatCarats, type PublicGem } from "@/lib/gem";
-import { sitePages } from "@/lib/site";
 import { GalleryFrame } from "./gallery-frame";
 import { Price } from "./price";
 import { StatusLabel } from "./status-label";
@@ -14,13 +14,15 @@ const sizes = "(min-width: 64rem) 25rem, (min-width: 30rem) 50vw, 100vw";
 export function GemCard({
   gem,
   headingLevel: Heading = "h2",
+  eager,
 }: {
   gem: PublicGem;
   headingLevel?: "h2" | "h3";
+  eager?: boolean;
 }) {
   return (
     <article className="group relative flex min-w-0 flex-col">
-      <GalleryFrame photo={gem.cover} sizes={sizes} />
+      <GalleryFrame photo={gem.cover} sizes={sizes} eager={eager} />
       <div className="mt-4 flex flex-wrap justify-between gap-x-4 text-slate">
         <span>{gem.reference}</span>
         <StatusLabel stock={gem.stock} />
@@ -28,7 +30,7 @@ export function GemCard({
       <Heading className="mt-1 text-2xl leading-tight font-semibold wrap-anywhere">
         {/* The link covers the card, giving one large target and one tab stop. */}
         <Link
-          href={`${sitePages.gems.href}/${gem.slug}`}
+          href={gemHref(gem.slug)}
           className="decoration-gold decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0"
         >
           {gem.name}

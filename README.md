@@ -39,6 +39,10 @@ These commands ignore `.env` files and always use the local address. Seed and re
 
 To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:indexes --from-env`. It adds missing indexes and never drops any. An address without a database name uses `vithana`.
 
+## Catalogue
+
+Visitors browse at `/gems`, and each stone has its own page. With the local database running and seeded, open http://localhost:3000/gems. Add `?currency=LKR` or `?currency=USD` to any address to share it in that currency. A visitor's own choice is kept in a cookie named `currency`.
+
 ## Administrator sign-in
 
 The private area is at `/admin`. Until all three Clerk values are set it refuses everyone, and the rest of the site works as usual. Setup, recovery and key rotation: `docs/vithana/ADMIN-ACCESS.md`.

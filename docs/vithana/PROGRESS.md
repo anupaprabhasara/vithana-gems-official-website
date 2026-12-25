@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 06 built and verified locally on 2026-12-25. Photographs and reports work with files on this computer; neither Vercel Blob store has been contacted. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. Gems and categories are managed at `/admin/gems` and `/admin/categories`. The public site is still a small home page. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
+**Current state:** Parts 01 to 07 built and verified locally on 2026-12-25. Photographs and reports work with files on this computer; neither Vercel Blob store has been contacted. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. Gems and categories are managed at `/admin/gems` and `/admin/categories`. Visitors can browse `/gems` and each stone in USD or LKR; they cannot ask for a quotation yet. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
 
-**Next step:** Part 07, public catalogue and currencies (`/vithana next`).
+**Next step:** Part 08, quotation and contact forms (`/vithana next`).
 
 ## Checklist
 
@@ -12,7 +12,7 @@
 - [x] 04 Secure the single administrator account: **verified** locally; real sign-in is a pending external check
 - [x] 05 Implement photography and certificate management: **verified** locally; both Blob stores are a pending external check
 - [x] 06 Build the seller's inventory tools: **verified** locally
-- [ ] 07 Connect the public catalogue and currencies
+- [x] 07 Connect the public catalogue and currencies: **verified** locally
 - [ ] 08 Build quotation and contact forms
 - [ ] 09 Deliver confirmation emails and recover failures
 - [ ] 10 Complete the enquiry inbox and first sales demo
@@ -39,7 +39,7 @@
 - TypeScript 6.0.3, not 7: `typescript-eslint` supports versions below 6.1 only.
 - ESLint 10, as selected by the official scaffold. Three bundled plugins (import, jsx-a11y, react) have not declared ESLint 10 support, so pnpm prints a peer warning. Lint runs without errors.
 - Cache Components and Partial Prefetching are on, following the scaffold defaults.
-- Visitors see only the wordmark in the header for now. Links, search and currency appear when `liveNavigation` in `src/lib/site.ts` turns them on.
+- Header links and search appear when `liveNavigation` in `src/lib/site.ts` turns them on. The catalogue and currency are on; search waits for Part 13.
 - The component preview is a development-only route, so its browser tests run against `next dev`; the rest run against the production build.
 - Mongoose 9.13.6. Local and test MongoDB is 8.0.16, run by `mongodb-memory-server-core` as a one-member replica set.
 - Prices are whole minor units (cents); carats and millimetres are whole thousandths. Input with too many decimals or with commas is refused, never rounded.
@@ -63,18 +63,27 @@
 - A duplicate copies details and prices, but no photographs, report or evidence.
 - The editor sends only edited fields. After a conflict it shows before, saved and own values, and saves nothing until the administrator chooses.
 - Browsers without the Navigation API do not ask before the Back button discards work; links, reload and closing the tab always ask.
+- Currency: a valid `?currency=` wins, then the visitor's `currency` cookie (one year, holds only the code), then the store default. The server reads it for each request, and the choice is never part of a page prepared in advance.
+- Changing currency updates amounts and price order in one step, and removes `minPrice`, `maxPrice` and `page` from the address. Another open tab follows when it is next used.
+- With Cache Components, Next.js sends status 200 before a page looks anything up. `src/proxy.ts` therefore answers missing gems (404) and retired addresses (308) for page loads, at the cost of one small database read.
+- Public gem reads are not cached, so availability is always current.
+- When sold prices are hidden, sold stones come last in price order, because their place would give the price away.
+- The catalogue uses page numbers with a fixed `_id` tie-break. Part 13 asks for a cursor.
 
 ## Notes for later parts
 
 - Admin upload grants and handlers go under `src/app/api/admin`; outside `/admin` and `/api/admin` the guard cannot read a session and fails.
 - Open the site locally as `localhost`, not `127.0.0.1`: Clerk's proxy step loops on the latter.
 
-- Part 07 and later: tag every cached public read with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
-- Part 07: `GemFacts` in `src/components/gem` lists every attribute and is used by the admin preview. Retired category slugs are kept as redirects with scope `category`.
+- If a public read is ever cached: tag it with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
+- `GemDetail` in `src/components/gem` draws a stone for visitors and for the admin preview. Its children follow the price; Part 08 puts the quotation action there.
+- Part 08: clear a typed offer when `currency` from `useCurrency` changes, and say so. Every component that calls `useCurrency` needs a Suspense boundary.
+- Part 13: use `minPrice` and `maxPrice` for price limits, which a change of currency already clears with a notice. Put `currency` in any address that has limits. Wrap price-ordered or price-filtered results in `InPriceOrder`.
+- Part 13: retired category slugs are kept as redirects with scope `category`; nothing follows them yet.
+- Part 14: `findAvailableGems` offers up to three stones, the same category first. Replace its ranking there.
+- Parts 16 and 21: mention the `currency` cookie in the privacy page.
 - Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
-- Part 14: link a report to `/api/gems/[slug]/report` when `PublicGem.report` is not null.
 - Part 17: import files belong in the private store.
-- Part 07: turn on `gems` and `currency` in `liveNavigation`. `CurrencyProvider` holds the choice in memory only; saving it and reading the store default are still to do.
 - Part 13: turn on `search` in `liveNavigation`; the form already opens `/gems?q=`.
 - Part 15: the header links to Wishlist and Compare have no counts yet.
 - Part 13: filters on origin, treatment and classification must follow the same evidence rule as `toPublicGem`, or they would reveal unproven claims.
@@ -179,6 +188,25 @@ The tests cover the full create, edit, publish, reserve, release and sell cycle,
 `pnpm db:seed` now restores 32 made-up stones in 5 categories with drawn, labelled pictures. The command itself was not run against the owner's local database; the same function seeded the test databases.
 
 Changed paths: `src/lib/{gem,gem-form,gem-input,money,admin}.ts`, `src/server/{action-result,catalogue-cache,indexes}.ts`, `src/server/models/{gem,inventory-event}.ts`, `src/server/admin/{gems,gem-views,categories,media}.ts`, `src/app/admin/(signed-in)/{gems,categories,media}/`, `src/components/admin/`, `src/components/gem/{gem-facts,status-label}.tsx`, `src/components/ui/{form,icon}.tsx`, `scripts/{db,fixtures}.ts`, `playwright.config.ts`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
+
+## Part 07 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit tests | 57 passed |
+| Integration tests | 76 passed |
+| `next build` | Pass |
+| Browser tests | 133 passed and 1 skipped (the Safari skip link, as in Part 03) |
+
+The commands behind the `pnpm` scripts were run directly, in a temporary copy without `.env`, because `pnpm dev` was open here. The browser run also held two temporary screenshot tests, since removed. Home, list, available and reserved pages were inspected on desktop and phone sizes.
+
+The browser tests cover VG-001, both currencies, a shared LKR address, reload, Back, two tabs, visitors with different choices, a browser without cookies, 404 and 308 answers, reserved and sold stones, and a missing database. Every drawn frame was checked during a currency change for mixed amounts or a wrong order. Hidden sold prices and independent price edits are covered by integration tests, not in a browser.
+
+If the database is unreachable, a gem or catalogue page shows "Try again" but answers with status 200.
+
+Changed paths: `src/lib/{currency,catalogue,site}.ts`, `src/server/{currency,gems}.ts`, `src/proxy.ts`, `src/app/(site)/`, `src/app/admin/(signed-in)/gems/[id]/preview/page.tsx`, `src/app/dev/components/page.dev.tsx`, `src/components/currency.tsx`, `src/components/gem/`, `src/components/site/site-shell.tsx`, `playwright.config.ts`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
 
 ## Pending external checks
 

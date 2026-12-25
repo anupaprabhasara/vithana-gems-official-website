@@ -14,10 +14,11 @@ const adminServer =
 const siteURL = "http://127.0.0.1:3100";
 const previewURL = `${DEVELOPMENT_URL}/dev/components`;
 const previewTests = "**/preview.spec.ts";
-const adminTests = "**/admin.spec.ts";
+// Both need the production build with a database.
+const adminTests = ["**/admin.spec.ts", "**/catalogue.spec.ts"];
 // Both need local files, which exist only in development.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, adminTests, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];

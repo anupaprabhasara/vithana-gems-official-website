@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { defaultStoreSettings } from "@/lib/settings";
 import { liveNavigation, type SiteNavigation } from "@/lib/site";
+import { savedCurrency } from "@/server/currency";
 import { CurrencyProvider } from "../currency";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
@@ -14,7 +14,8 @@ export function SiteShell({
   children: ReactNode;
 }) {
   return (
-    <CurrencyProvider initial={defaultStoreSettings.defaultCurrency}>
+    // Not awaited, so the page around it can be prepared in advance.
+    <CurrencyProvider saved={savedCurrency()}>
       <a
         href="#main"
         className="surface-white sr-only z-10 focus:not-sr-only focus:absolute focus:m-3 focus:p-3"

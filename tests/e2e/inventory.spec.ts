@@ -36,8 +36,14 @@ const field = (page: Page, label: string | RegExp) => page.getByLabel(label).fir
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save changes" });
 const listing = (page: Page) => page.getByRole("region", { name: "Listing", exact: true });
 
-test("a gem is created, edited, published, reserved, released and sold", async ({ page }, info) => {
+test("a gem is created, edited, published, reserved, released and sold", async ({
+  page,
+  request,
+}, info) => {
   const { cycle } = owned[info.project.name];
+  // What a visitor receives, who has no session.
+  const address = `/gems/browser-test-stone-${cycle.toLowerCase()}`;
+  const visit = (path: string) => request.get(path, { maxRedirects: 0 });
   page.on("dialog", (dialog) => dialog.accept());
   await page.goto("/admin/gems/new");
   await ready(page);
@@ -83,6 +89,7 @@ test("a gem is created, edited, published, reserved, released and sold", async (
   await card.getByLabel("Description").fill("A blue stand-in");
   await card.getByRole("button", { name: "Approve" }).click();
 
+  expect((await visit(address)).status()).toBe(404);
   const publish = page.getByRole("button", { name: "Publish", exact: true });
   await expect(publish).toBeEnabled();
   await publish.click();
@@ -98,6 +105,7 @@ test("a gem is created, edited, published, reserved, released and sold", async (
     "Availability: Available to Sold",
   );
 
+  expect(await (await visit(address)).text()).toContain("This gemstone has been sold");
   await availability.getByText("Correct a mistaken sale").click();
   await availability.getByLabel("What went wrong").fill("Wrong stone");
   await availability.getByRole("button", { name: "Correct availability" }).click();
@@ -112,8 +120,23 @@ test("a gem is created, edited, published, reserved, released and sold", async (
   await expect(page.getByText("1.25 ct")).toBeVisible();
   await page.getByRole("link", { name: "Back to editing" }).click();
 
+  // The old address keeps working for visitors, with the currency it names.
+  await ready(page);
+  await field(page, "Web address").fill(`renamed-${cycle.toLowerCase()}`);
+  await saveButton(page).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  const moved = await visit(`${address}?currency=LKR`);
+  expect(moved.status()).toBe(308);
+  const target = moved.headers().location;
+  expect(target).toMatch(new RegExp(`/gems/renamed-${cycle.toLowerCase()}\\?currency=LKR$`));
+  const renamed = await visit(target);
+  expect(renamed.status()).toBe(200);
+  expect(await renamed.text()).toContain("LKR 310,000.00");
+
   await listing(page).getByRole("button", { name: "Unpublish" }).click();
   await expect(listing(page)).toContainText("private draft");
+  expect((await visit(address)).status()).toBe(404);
+  expect((await visit(target)).status()).toBe(404);
   await listing(page).getByRole("button", { name: "Archive" }).click();
   await expect(listing(page)).toContainText("archived");
   await expect(field(page, "Name")).toBeDisabled();

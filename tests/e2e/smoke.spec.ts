@@ -77,3 +77,12 @@ test("the admin area stays shut when sign-in is not set up", async ({ page }) =>
   await expect(page.getByText("Sign-in is not available")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
 });
+
+test("the catalogue offers another try when the database is away", async ({ page }) => {
+  for (const address of ["/gems", "/gems/any-stone"]) {
+    await page.goto(address);
+    await expect(page.getByRole("alert").filter({ hasText: "could not load" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByRole("banner")).toBeVisible();
+  }
+});

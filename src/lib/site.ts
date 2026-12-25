@@ -31,9 +31,9 @@ export type SiteNavigation = {
  * and turn on search and currency once they have an effect.
  */
 export const liveNavigation: SiteNavigation = {
-  pages: ["home"],
+  pages: ["home", "gems"],
   search: false,
-  currency: false,
+  currency: true,
 };
 
 /** The finished site, for the development preview. */

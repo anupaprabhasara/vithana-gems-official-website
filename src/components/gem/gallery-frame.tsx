@@ -8,9 +8,12 @@ import type { PublicPhoto } from "@/lib/gem";
 export function GalleryFrame({
   photo,
   sizes,
+  eager = false,
 }: {
   photo: PublicPhoto | null;
   sizes: string;
+  /** In view when the page opens, so worth loading at once. */
+  eager?: boolean;
 }) {
   return (
     <div className="relative aspect-square w-full overflow-hidden bg-mist">
@@ -20,6 +23,7 @@ export function GalleryFrame({
           alt={photo.alt}
           fill
           sizes={sizes}
+          loading={eager ? "eager" : "lazy"}
           className="object-contain"
         />
       ) : (
