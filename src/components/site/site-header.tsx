@@ -17,7 +17,9 @@ export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
     navigation.pages.some((page) => page !== "home");
 
   return (
-    <header className="surface-navy border-b border-gold/60">
+    // Stays on screen, unless the screen is very low. On wide screens only the row
+    // of links stays (the row above is 5rem), until the keyboard enters the header.
+    <header className="surface-navy top-0 z-10 border-b border-gold/60 [@media(min-height:30rem)]:sticky lg:-top-20 lg:has-focus-visible:top-0">
       <div className="shell grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 py-3 lg:gap-x-8 lg:pt-6">
         <div>
           {hasMenu && (

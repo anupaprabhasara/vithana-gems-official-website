@@ -20,7 +20,9 @@ Texts are plain text. Build a page from sections: text, heading, list, photograp
 | Order and wording of the links in the header and footer | Content, Navigation and footer |
 | Banners on the home page | Content, Home page banners |
 | Which stones the home page shows, and their order | Content, Featured stones |
-| Introduction on the home, catalogue or contact page | Content, the page itself |
+| Headline, photograph, opening text and story on the home page | Content, Home page (see below) |
+| Introduction on the catalogue or contact page | Content, the page itself |
+| Categories on the home page, and their order | Categories |
 | Questions and answers, and their order | Content, FAQ |
 | Privacy, terms, shipping and other policies | Content, the page itself |
 | Title, description and image for search engines and shared links | The last part of each page |
@@ -28,7 +30,16 @@ Texts are plain text. Build a page from sections: text, heading, list, photograp
 
 Until you publish the home, catalogue or contact page, the navigation or the brand details, visitors see a short standard version. Withdrawing brings that version back. Policies and other pages start empty and unpublished. Publish them only once their text is approved.
 
+## The home page
+
+The title is the headline. The first **photograph** stands beside it, and a first **text** stands under it, so keep that text short. Every section after those appears further down as your story. Use a sharp, square photograph with true colours; the whole picture is shown, never cropped. Without one, the first featured stone is shown, with its name and price.
+
+The rest looks after itself. Categories appear once they hold a published stone. Featured and newest stones leave when they are reserved, sold or unpublished. A banner stays until you hide or withdraw it, but its link disappears when the stone it leads to is no longer listed. Banners cannot be scheduled. An empty part of the page is left out.
+
 ## Testimonials
+
+The first testimonial shown on the published Testimonials page also appears on the home page.
+
 
 Only you can add them. There is no form for visitors. Before one can be shown, record how you know it is genuine and when the buyer agreed, and tick that they allowed their words. Showing a name or place needs its own tick. Both notes stay private. Untick **Show to visitors** and publish to hide one. The history keeps earlier versions, including names and notes.
 

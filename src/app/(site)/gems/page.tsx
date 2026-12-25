@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageContent } from "@/components/content/page-content";
 import { ClearedLimitsNotice, InPriceOrder } from "@/components/currency";
@@ -19,7 +20,12 @@ import {
 import { sitePages } from "@/lib/site";
 import { getStandardPage, toMetadata } from "@/server/content";
 import { savedCurrency } from "@/server/currency";
-import { listPublicGems } from "@/server/gems";
+import {
+  findRenamedCategory,
+  listPublicCategories,
+  listPublicGems,
+  type PublicCategory,
+} from "@/server/gems";
 
 export const generateMetadata = async (): Promise<Metadata> =>
   toMetadata("gems", await getStandardPage("gems"));
@@ -57,7 +63,38 @@ async function Results({
   const { page, sort } = query;
   const currency = query.currency ?? (await savedCurrency());
   await io();
-  const { gems, total, pages } = await listPublicGems({ page, sort, currency });
+  const categories = await listPublicCategories();
+  const category = categories.find(({ slug }) => slug === query.category);
+  if (query.category && !category) {
+    const renamed = await findRenamedCategory(query.category);
+    if (renamed && renamed !== query.category) {
+      permanentRedirect(catalogueHref({ ...query, category: renamed }));
+    }
+    return (
+      <>
+        <CategoryLinks query={query} categories={categories} />
+        <EmptyState
+          title="Nothing is listed in this category"
+          action={
+            <Link
+              href={catalogueHref({ ...query, category: null, page: 1 })}
+              className={buttonStyles.secondary}
+            >
+              Show all gemstones
+            </Link>
+          }
+        >
+          <p>It may have been removed or be empty at the moment.</p>
+        </EmptyState>
+      </>
+    );
+  }
+  const { gems, total, pages } = await listPublicGems({
+    category: category?.id,
+    page,
+    sort,
+    currency,
+  });
 
   if (total === 0) {
     return (
@@ -83,7 +120,7 @@ async function Results({
           </Link>
         }
       >
-        <p>The catalogue has {pages === 1 ? "one page" : `${pages} pages`} at the moment.</p>
+        <p>{category ? "This category" : "The catalogue"} has {pages === 1 ? "one page" : `${pages} pages`} at the moment.</p>
       </EmptyState>
     );
   }
@@ -99,6 +136,10 @@ async function Results({
   return (
     <div className="flex flex-col gap-8">
       <ClearedLimitsNotice />
+      <CategoryLinks query={query} categories={categories} />
+      {category?.description && (
+        <p className="max-w-prose text-lg wrap-anywhere">{category.description}</p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-line pb-3">
         <p className="text-slate">
           Showing {first} to {first + gems.length - 1} of {total}
@@ -111,6 +152,37 @@ async function Results({
   );
 }
 
+const choiceStyles =
+  "inline-flex min-h-11 items-center border-b-2 border-transparent wrap-anywhere hover:border-line aria-[current]:border-gold aria-[current]:font-semibold";
+
+function CategoryLinks({
+  query,
+  categories,
+}: {
+  query: CatalogueQuery;
+  categories: PublicCategory[];
+}) {
+  if (categories.length === 0) return null;
+  const choices = [{ slug: null, name: "All" }, ...categories];
+  return (
+    <nav aria-label="Categories">
+      <ul className="flex flex-wrap gap-x-6">
+        {choices.map(({ slug, name }) => (
+          <li key={slug} className="min-w-0">
+            <Link
+              href={catalogueHref({ ...query, category: slug, page: 1 })}
+              aria-current={slug === query.category ? "true" : undefined}
+              className={choiceStyles}
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function SortLinks({ query }: { query: CatalogueQuery }) {
   return (
     <nav aria-label="Sort by">
@@ -120,7 +192,7 @@ function SortLinks({ query }: { query: CatalogueQuery }) {
             <Link
               href={catalogueHref({ ...query, sort, page: 1 })}
               aria-current={sort === query.sort ? "true" : undefined}
-              className="inline-flex min-h-11 items-center border-b-2 border-transparent hover:border-line aria-[current]:border-gold aria-[current]:font-semibold"
+              className={choiceStyles}
             >
               {gemSortLabels[sort]}
             </Link>

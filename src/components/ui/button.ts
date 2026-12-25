@@ -5,6 +5,8 @@ const base =
 export const buttonStyles = {
   primary: `${base} bg-navy text-white hover:bg-navy/85`,
   secondary: `${base} border border-navy text-navy hover:bg-mist`,
+  /** Sits on navy. */
+  onNavy: `${base} bg-white text-navy hover:bg-white/85`,
 };
 
 export const textLinkStyles =

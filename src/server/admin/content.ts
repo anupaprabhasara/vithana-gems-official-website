@@ -21,7 +21,7 @@ import {
 import type { PublicGem } from "@/lib/gem";
 import { liveNavigation, siteLinks, type SiteLinks } from "@/lib/site";
 import { sriLankanTime } from "@/lib/time";
-import { loadContentPhotos } from "../content";
+import { loadContentPhotos, loadLinkCheck } from "../content";
 import { connectDatabase } from "../database";
 import { findFeaturedGems } from "../gems";
 import { Asset } from "../models/asset";
@@ -199,12 +199,12 @@ export async function previewContent(
     values = parseContent(key, old.values);
   }
   if ("blocks" in values) {
-    const photos = await loadContentPhotos(values);
-    return { kind: "page", page: toPublicPage(values as PageValues, photos, liveNavigation) };
+    const [photos, works] = [await loadContentPhotos(values), await loadLinkCheck(values)];
+    return { kind: "page", page: toPublicPage(values as PageValues, photos, works) };
   }
   if ("banners" in values) {
-    const photos = await loadContentPhotos(values);
-    return { kind: "banners", banners: toPublicBanners(values, photos, liveNavigation) };
+    const [photos, works] = [await loadContentPhotos(values), await loadLinkCheck(values)];
+    return { kind: "banners", banners: toPublicBanners(values, photos, works) };
   }
   if ("references" in values) {
     return { kind: "featured", gems: await findFeaturedGems(values.references) };

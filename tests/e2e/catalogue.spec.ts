@@ -20,7 +20,7 @@ const isSorted = (list: string[]) => {
 
 test("a visitor browses from the home page to a stone", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Browse gemstones" }).click();
+  await page.getByRole("link", { name: "Explore gemstones" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gemstones");
   await expect(page.getByRole("article")).toHaveCount(24);
   await expect(page.getByText("Showing 1 to 24 of 30")).toBeVisible();

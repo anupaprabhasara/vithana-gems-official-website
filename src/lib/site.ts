@@ -100,6 +100,14 @@ export function siteLinks(
   };
 }
 
+/** The stone that a link of ours leads to, or null for any other link. */
+export function linkedGem(href: string): string | null {
+  if (!href.startsWith("/")) return null;
+  const { pathname } = new URL(href, "https://site.invalid");
+  const start = `${sitePages.gems.href}/`;
+  return pathname.startsWith(start) ? pathname.slice(start.length) : null;
+}
+
 /** False for a link to one of our own pages that visitors cannot open yet. */
 export function linkWorks(href: string, navigation: SiteNavigation): boolean {
   if (!href.startsWith("/")) return true;

@@ -7,7 +7,15 @@ import { getGemEditor } from "@/server/admin/gem-views";
 import { setPublication, updateGem } from "@/server/admin/gems";
 import { listAssets, withdrawAsset } from "@/server/admin/media";
 import { getSettingsEditor, updateSettings } from "@/server/admin/settings";
-import { getBanners, getFeatured, getStandardPage, readPublished } from "@/server/content";
+import {
+  getBanners,
+  getFeatured,
+  getGuides,
+  getHome,
+  getStandardPage,
+  readPublished,
+} from "@/server/content";
+import { plannedNavigation } from "@/lib/site";
 import { requestQuotation } from "@/server/enquiries";
 import { findPublicGem, listPublicGems } from "@/server/gems";
 import { Asset } from "@/server/models/asset";
@@ -305,4 +313,98 @@ test("the product range limits new publications and keeps existing ones", async 
   // Going back takes nothing away.
   await choose({ launchInventory: "individual-cut-and-polished" });
   expect(await findPublicGem("demo-reserved")).toMatchObject({ kind: "gem" });
+});
+
+test("a link to a stone is left out while the stone is not listed", async () => {
+  const link = (href: string) => ({
+    heading: href,
+    text: "",
+    photo: "",
+    linkLabel: "Look",
+    href,
+    visible: true,
+  });
+  const stone = "/gems/demo-blue-sapphire?currency=LKR";
+  await save("banners", 0, { banners: [link(stone), link("/gems/missing"), link("/gems")] });
+  await publish("banners", 1);
+  const works = async () => (await getBanners()).map((banner) => banner.link !== null);
+  expect(await works()).toEqual([true, false, true]);
+  // A sold stone keeps its page.
+  await Gem.updateOne({ reference: "VG-001" }, { stock: "sold" });
+  expect(await works()).toEqual([true, false, true]);
+  await Gem.updateOne({ reference: "VG-001" }, { publication: "archived" });
+  expect(await works()).toEqual([false, false, true]);
+});
+
+test("the home page shows each available stone once and adapts to what is left", async () => {
+  const references = (gems: { reference: string }[]) => gems.map(({ reference }) => reference);
+  const home = await getHome();
+  expect(home.lead?.reference).toBe("VG-001");
+  expect(home.featured).toEqual([]);
+  expect(references(home.newest)).toEqual(["VG-003", "VG-002"]);
+  expect(home.categories.map(({ name }) => name)).toEqual(["Demo Sapphires", "Demo Garnets"]);
+  expect(home).toMatchObject({ banners: [], guides: [], testimonial: null });
+
+  await Gem.updateOne({ reference: "VG-001" }, { stock: "sold" });
+  const later = await getHome();
+  expect(later.lead?.reference).toBe("VG-003");
+  expect(references(later.newest)).toEqual(["VG-002"]);
+
+  await Gem.updateMany({}, { stock: "sold" });
+  expect(await getHome()).toMatchObject({ lead: null, featured: [], newest: [] });
+  await Gem.updateMany({}, { publication: "draft" });
+  expect(await getHome()).toMatchObject({ lead: null, categories: [] });
+});
+
+test("the owner's photograph takes the place of a stone", async () => {
+  const photo = String((await Asset.findOne({ kind: "photo", state: "approved" }).lean())!._id);
+  await save("home", 0, {
+    ...startingContent.home,
+    blocks: [{ type: "photo", photo, caption: "" }],
+  });
+  await publish("home", 1);
+  const home = await getHome();
+  expect(home.lead).toBeNull();
+  expect(references(home.featured)).toEqual(["VG-001"]);
+  await Asset.updateOne({ _id: photo }, { state: "withdrawn" });
+  expect((await getHome()).page.blocks).toEqual([]);
+  expect((await getHome()).lead).not.toBeNull();
+
+  function references(gems: { reference: string }[]) {
+    return gems.map(({ reference }) => reference);
+  }
+});
+
+test("guides and a testimonial appear once they are published and allowed", async () => {
+  await save("buyingGuide", 0, { ...page("How to choose", "Text"), seoDescription: "In short." });
+  expect(await getGuides(plannedNavigation)).toEqual([]);
+  await publish("buyingGuide", 1);
+  expect(await getGuides(plannedNavigation)).toEqual([
+    { href: "/buying-guide", title: "How to choose", text: "In short." },
+  ]);
+  // Its address does not work yet, so visitors are not sent there.
+  expect(await getGuides()).toEqual([]);
+
+  const entry: Testimonial = {
+    quote: "Test words",
+    name: "Test Buyer",
+    place: "Test Town",
+    visible: true,
+    mayQuote: true,
+    mayName: true,
+    verification: "PRIVATE",
+    permission: "PRIVATE",
+  };
+  const testimonials = [
+    { ...entry, quote: "HIDDEN", visible: false },
+    entry,
+  ];
+  await save("testimonials", 0, { ...startingContent.testimonials, testimonials });
+  expect((await getHome()).testimonial).toBeNull();
+  await publish("testimonials", 1);
+  expect((await getHome()).testimonial).toEqual({
+    quote: "Test words",
+    name: "Test Buyer",
+    place: "Test Town",
+  });
 });

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { splitHome } from "@/components/home/opening";
 import {
   contentKeys,
   contentProblems,
@@ -8,7 +9,6 @@ import {
   type Block,
   type Testimonial,
 } from "@/lib/content";
-import { liveNavigation } from "@/lib/site";
 import { toPublicBrand, toPublicPage } from "@/server/public-content";
 
 const page = (change: object = {}) => ({ ...startingContent.about, ...change });
@@ -159,11 +159,30 @@ test("visitors never receive hidden entries or private notes", () => {
       { ...entry, quote: "Unnamed", mayName: false },
     ),
     new Map(),
-    liveNavigation,
+    () => true,
   );
   expect(testimonials).toEqual([
     { quote: entry.quote, name: "Test Buyer", place: "Test Town" },
     { quote: "Unnamed", name: "", place: "" },
   ]);
   expect(JSON.stringify(testimonials)).not.toMatch(/PRIVATE|HIDDEN|NOT-ALLOWED/);
+});
+
+test("the first photograph and text open the home page, the rest is the story", () => {
+  const photo = { url: "/photos/a.jpg", alt: "", width: null, height: null };
+  const picture = { type: "photo" as const, photo, caption: "" };
+  const second = { ...picture, caption: "Second" };
+  const words = (text: string) => ({ type: "paragraph" as const, text });
+  const heading = { type: "heading" as const, text: "Story" };
+  expect(splitHome({ blocks: [] })).toEqual({ photo: null, text: "", story: [] });
+  expect(splitHome({ blocks: [picture, words("One"), heading, second] })).toEqual({
+    photo: picture,
+    text: "One",
+    story: [heading, second],
+  });
+  expect(splitHome({ blocks: [heading, words("Two")] })).toEqual({
+    photo: null,
+    text: "",
+    story: [heading, words("Two")],
+  });
 });

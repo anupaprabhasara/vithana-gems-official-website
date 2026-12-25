@@ -49,6 +49,7 @@ Royal luxury: deep navy, restrained gold and white. The values live in `src/app/
 - **Space:** Tailwind's 4-pixel scale. The `shell` class sets the page width and side margins. The full navigation starts at 1024 pixels; below that a menu takes over.
 - **Shape:** square corners, thin rules, no shadows or gradients. The small lozenge marks status and notices, always beside words.
 - **Photos:** square frames that hold their space. The whole stone is shown, never cropped.
+- **Home page:** words and photograph stand side by side and never overlap. Categories are an index of names, featured stones are cards and newest stones are rows, so sections do not repeat. The header stays on screen; on wide screens only its row of links does.
 - **Controls:** at least 44 pixels high. The focus ring is navy on white and gold on navy, through `surface-white` and `surface-navy`.
 - **Motion:** short colour changes only, and none when the visitor asks for reduced motion.
 - **Wording:** a missing fact is stated ("Weight not specified"), never guessed.

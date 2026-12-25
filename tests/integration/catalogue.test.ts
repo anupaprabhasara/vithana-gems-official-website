@@ -6,9 +6,13 @@ import { updateGem } from "@/server/admin/gems";
 import {
   findAvailableGems,
   findPublicGem,
+  findRenamedCategory,
+  listPublicCategories,
   listPublicGems,
   locatePublicGem,
 } from "@/server/gems";
+import { updateCategory } from "@/server/admin/categories";
+import { Category } from "@/server/models/category";
 import { Gem } from "@/server/models/gem";
 import { StoreSettingsModel } from "@/server/models/store-settings";
 import { resetDatabase, seedDemoCatalogue } from "../../scripts/fixtures";
@@ -126,4 +130,59 @@ test("only other available stones are offered, similar ones first", async () => 
 
   const without = await findAvailableGems({ slug: "demo-blue-sapphire", category: null }, 50);
   expect(without.map((gem) => gem.reference)).not.toContain("VG-001");
+});
+
+test("categories count published stones only, and empty or hidden ones are left out", async () => {
+  const shown = async () =>
+    (await listPublicCategories()).map(({ slug, gems }) => [slug, gems]);
+  const all = await shown();
+  expect(all.map(([slug]) => slug)).toEqual([
+    "demo-sapphires",
+    "demo-garnets",
+    "demo-spinels",
+    "demo-beryls",
+    "demo-moonstones",
+  ]);
+  expect(all.reduce((sum, [, gems]) => sum + Number(gems), 0)).toBe(30);
+
+  const [, garnets] = await listPublicCategories();
+  await Category.updateOne({ slug: "demo-moonstones" }, { order: -1 });
+  await Gem.updateMany({ category: garnets.id }, { publication: "draft" });
+  await Category.updateOne({ slug: "demo-beryls" }, { active: false });
+  expect((await shown()).map(([slug]) => slug)).toEqual([
+    "demo-moonstones",
+    "demo-sapphires",
+    "demo-spinels",
+  ]);
+});
+
+test("a category holds its own stones in every order", async () => {
+  const [, garnets] = await listPublicCategories();
+  await hideSoldPrices();
+  for (const sort of ["newest", "price-asc", "price-desc"] as const) {
+    const { gems, total, pages } = await listPublicGems({
+      category: garnets.id,
+      sort,
+      currency: "LKR",
+      page: 1,
+    });
+    expect({ total, pages }).toEqual({ total: garnets.gems, pages: 1 });
+    expect(gems).toHaveLength(garnets.gems);
+    expect(new Set(gems.map((gem) => gem.category?.slug))).toEqual(new Set(["demo-garnets"]));
+    if (sort !== "newest") expect(gems.at(-1)).toMatchObject({ stock: "sold", prices: null });
+  }
+});
+
+test("an old category address leads to the new one", async () => {
+  const [{ id, name }] = await listPublicCategories();
+  const { revision } = (await Category.findById(id).lean())!;
+  await updateCategory(id, revision, {
+    name,
+    slug: "demo-blue-stones",
+    description: null,
+    active: true,
+    otherProducts: false,
+  });
+  expect(await findRenamedCategory("demo-sapphires")).toBe("demo-blue-stones");
+  expect(await findRenamedCategory("never-used")).toBeNull();
 });

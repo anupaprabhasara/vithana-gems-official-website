@@ -415,6 +415,16 @@ export function contentPhotos(values: AnyContent): { id: string; field: string }
   return found.filter(({ id }) => id !== "");
 }
 
+/** Every address the content links to, apart from the navigation. */
+export function contentLinks(values: AnyContent): string[] {
+  const found: string[] = [];
+  if ("blocks" in values) {
+    for (const section of values.blocks) if (section.type === "link") found.push(section.href);
+  }
+  if ("banners" in values) for (const entry of values.banners) found.push(entry.href);
+  return found.filter((href) => href !== "");
+}
+
 export type ContentState = "unpublished" | "published" | "changed" | "withdrawn";
 export const contentStateLabels: Record<ContentState, string> = {
   unpublished: "Never published",

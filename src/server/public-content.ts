@@ -9,9 +9,11 @@ import type {
   Testimonial,
 } from "@/lib/content";
 import type { PublicPhoto } from "@/lib/gem";
-import { linkWorks, type SiteNavigation } from "@/lib/site";
 
 export type PublicPhotos = ReadonlyMap<string, PublicPhoto>;
+
+/** False for an address that visitors cannot open. See `loadLinkCheck`. */
+export type LinkCheck = (href: string) => boolean;
 
 export type PublicBlock =
   | Exclude<Block, { type: "photo" }>
@@ -35,7 +37,7 @@ export type PublicPage = {
 export function toPublicPage(
   values: PageValues,
   photos: PublicPhotos,
-  navigation: SiteNavigation,
+  works: LinkCheck,
 ): PublicPage {
   return {
     title: values.title,
@@ -44,7 +46,7 @@ export function toPublicPage(
         const photo = photos.get(block.photo);
         return photo ? [{ type: "photo", photo, caption: block.caption }] : [];
       }
-      if (block.type === "link" && !linkWorks(block.href, navigation)) return [];
+      if (block.type === "link" && !works(block.href)) return [];
       return [block];
     }),
     questions: (values.questions ?? [])
@@ -72,7 +74,7 @@ export type PublicBanner = Pick<Banner, "heading" | "text"> & {
 export function toPublicBanners(
   { banners }: ContentValues["banners"],
   photos: PublicPhotos,
-  navigation: SiteNavigation,
+  works: LinkCheck,
 ): PublicBanner[] {
   return banners
     .filter(({ visible }) => visible)
@@ -80,7 +82,7 @@ export function toPublicBanners(
       heading,
       text,
       photo: photos.get(photo) ?? null,
-      link: href && linkWorks(href, navigation) ? { label: linkLabel, href } : null,
+      link: href && works(href) ? { label: linkLabel, href } : null,
     }));
 }
 

@@ -53,10 +53,13 @@ const newest = { publishedAt: -1, _id: -1 } as const;
 
 /** One page of the catalogue. Every order ends in _id, so pages never overlap. */
 export async function listPublicGems({
+  category = null,
   page,
   sort,
   currency,
 }: {
+  /** The id of a category from `listPublicCategories`. */
+  category?: string | null;
   page: number;
   sort: GemSort;
   currency: Currency;
@@ -64,7 +67,9 @@ export async function listPublicGems({
   await connectDatabase();
   const { soldPriceDisplay } = await getServerSettings();
   // The groups follow one another as a single list.
-  const groups = catalogueOrder(sort, currency, soldPriceDisplay === "hide");
+  const groups = catalogueOrder(sort, currency, soldPriceDisplay === "hide").map(
+    ({ filter, order }) => ({ filter: category ? { ...filter, category } : filter, order }),
+  );
   const counts = await Promise.all(
     groups.map(({ filter }) => Gem.countDocuments(filter)),
   );
@@ -103,6 +108,56 @@ function catalogueOrder(
     { filter: { ...published, stock: { $in: ["available", "reserved"] } }, order },
     { filter: { ...published, stock: "sold" }, order: newest },
   ];
+}
+
+export type PublicCategory = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  /** Published stones in it, of every availability. */
+  gems: number;
+};
+
+/** Categories with something to see, in the owner's order. */
+export async function listPublicCategories(): Promise<PublicCategory[]> {
+  await connectDatabase();
+  const [categories, counts] = await Promise.all([
+    Category.find({ active: true }).sort({ order: 1, _id: 1 }).lean(),
+    Gem.aggregate<{ _id: unknown; count: number }>([
+      { $match: published },
+      { $group: { _id: "$category", count: { $sum: 1 } } },
+    ]),
+  ]);
+  const used = new Map(counts.map(({ _id, count }) => [String(_id), count]));
+  return categories.flatMap(({ _id, slug, name, description }) => {
+    const gems = used.get(String(_id)) ?? 0;
+    return gems ? [{ id: String(_id), slug, name, description, gems }] : [];
+  });
+}
+
+/** The present address of a renamed category, or null. */
+export async function findRenamedCategory(slug: string): Promise<string | null> {
+  await connectDatabase();
+  const redirect = await Redirect.findOne({ scope: "category", from: slug }).lean();
+  const target =
+    redirect && (await Category.findOne({ _id: redirect.target, active: true }).lean());
+  return target?.slug ?? null;
+}
+
+/** Which of these addresses still lead to a listing, directly or by a redirect. */
+export async function findListedSlugs(slugs: string[]): Promise<Set<string>> {
+  const found = await Promise.all(
+    [...new Set(slugs)].map(async (slug) => ((await locatePublicGem(slug)) ? [slug] : [])),
+  );
+  return new Set(found.flat());
+}
+
+/** The latest available stones. */
+export async function findNewestGems(limit: number): Promise<PublicGem[]> {
+  await connectDatabase();
+  const available = { ...published, stock: "available" } as const;
+  return toPublicGems(await Gem.find(available).sort(newest).limit(limit).lean());
 }
 
 /** Newest available stones, those of the same category first. */

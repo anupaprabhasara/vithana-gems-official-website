@@ -23,7 +23,7 @@ test("changing currency clears amounts and the page, and keeps other filters", (
 });
 
 test("catalogue addresses are read safely and written without defaults", () => {
-  const first = { page: 1, sort: "newest", currency: null };
+  const first = { category: null, page: 1, sort: "newest", currency: null };
   expect(parseCatalogueQuery({})).toEqual(first);
   expect(
     parseCatalogueQuery({ page: "-1", sort: "priceUsdMinor", currency: "EUR" }),
@@ -32,7 +32,15 @@ test("catalogue addresses are read safely and written without defaults", () => {
     expect(parseCatalogueQuery({ page }).page, page).toBe(1);
   }
   const query = parseCatalogueQuery({ page: ["2", "3"], sort: "price-desc", currency: "LKR" });
-  expect(query).toEqual({ page: 2, sort: "price-desc", currency: "LKR" });
+  expect(query).toEqual({ category: null, page: 2, sort: "price-desc", currency: "LKR" });
   expect(catalogueHref(query)).toBe("/gems?sort=price-desc&currency=LKR&page=2");
   expect(catalogueHref(parseCatalogueQuery({}))).toBe("/gems");
+
+  const { category } = parseCatalogueQuery({ category: "blue-sapphires" });
+  expect(catalogueHref({ ...query, category })).toBe(
+    "/gems?category=blue-sapphires&sort=price-desc&currency=LKR&page=2",
+  );
+  for (const wrong of ["", "Blue", "a b", "$ne", "a--b", "a".repeat(121)]) {
+    expect(parseCatalogueQuery({ category: wrong }).category, wrong).toBeNull();
+  }
 });

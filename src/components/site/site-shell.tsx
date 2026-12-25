@@ -18,7 +18,7 @@ export function SiteShell({
     <CurrencyProvider saved={savedCurrency()}>
       <a
         href="#main"
-        className="surface-white sr-only z-10 focus:not-sr-only focus:absolute focus:m-3 focus:p-3"
+        className="surface-white sr-only z-20 focus:not-sr-only focus:absolute focus:m-3 focus:p-3"
       >
         Skip to main content
       </a>

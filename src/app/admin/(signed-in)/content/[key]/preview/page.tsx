@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { Banners, PageContent } from "@/components/content/page-content";
 import { CurrencyProvider } from "@/components/currency";
 import { GemCard, gemGridStyles } from "@/components/gem/gem-card";
+import { HomeOpening, splitHome } from "@/components/home/opening";
+import { Story } from "@/components/home/sections";
 import { BrandDetails, FooterLinks } from "@/components/site/site-footer";
 import { textLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
@@ -40,20 +42,29 @@ export default async function ContentPreviewPage({
         </Notice>
       </div>
       <section aria-label="Preview" className="mt-8">
-        <Shown preview={preview} />
+        <Shown preview={preview} isHome={key === "home"} />
       </section>
     </>
   );
 }
 
-function Shown({ preview }: { preview: ContentPreview }) {
+function Shown({ preview, isHome }: { preview: ContentPreview; isHome: boolean }) {
   switch (preview.kind) {
     case "page": {
       const { page } = preview;
       return (
         <>
-          <h2 className="mb-6 text-5xl leading-none font-medium">{page.title}</h2>
-          <PageContent page={page} />
+          {isHome ? (
+            <>
+              <HomeOpening page={page} lead={null} headingLevel="h2" />
+              <Story blocks={splitHome(page).story} />
+            </>
+          ) : (
+            <>
+              <h2 className="mb-6 text-5xl leading-none font-medium">{page.title}</h2>
+              <PageContent page={page} />
+            </>
+          )}
           <dl className="mt-12 border-t border-line pt-4 text-slate">
             <dt className="font-semibold">Search title</dt>
             <dd>{page.seoTitle || "The title of the page"}</dd>

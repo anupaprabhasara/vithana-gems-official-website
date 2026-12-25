@@ -86,6 +86,25 @@ export function Blocks({ blocks }: { blocks: PublicBlock[] }) {
   );
 }
 
+export function TestimonialQuote({
+  testimonial: { quote, name, place },
+}: {
+  testimonial: PublicPage["testimonials"][number];
+}) {
+  return (
+    <figure className="max-w-prose border-l-2 border-gold pl-6">
+      <blockquote className="flex flex-col gap-4 font-serif text-2xl">
+        <Prose text={quote} />
+      </blockquote>
+      {(name || place) && (
+        <figcaption className="mt-3 text-slate">
+          {[name, place].filter(Boolean).join(", ")}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
 export function PageContent({ page }: { page: PublicPage }) {
   return (
     <div className="flex flex-col gap-12">
@@ -106,18 +125,9 @@ export function PageContent({ page }: { page: PublicPage }) {
       )}
       {page.testimonials.length > 0 && (
         <ul aria-label="Testimonials" className="flex max-w-prose flex-col gap-10">
-          {page.testimonials.map(({ quote, name, place }, index) => (
+          {page.testimonials.map((testimonial, index) => (
             <li key={index}>
-              <figure className="border-l-2 border-gold pl-6">
-                <blockquote className="flex flex-col gap-4 font-serif text-2xl">
-                  <Prose text={quote} />
-                </blockquote>
-                {(name || place) && (
-                  <figcaption className="mt-3 text-slate">
-                    {[name, place].filter(Boolean).join(", ")}
-                  </figcaption>
-                )}
-              </figure>
+              <TestimonialQuote testimonial={testimonial} />
             </li>
           ))}
         </ul>

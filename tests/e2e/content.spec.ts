@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { ADMIN_URL } from "../setup/admin";
+import { ADMIN_URL, servers } from "../setup/admin";
 import { signIn } from "./sign-in";
 import { expect, stayLocal, test } from "./test";
 
@@ -150,6 +150,55 @@ test("navigation, footer and banners change for visitors", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("Test banner")).toHaveCount(0);
+});
+
+test("the home page follows its banners and the stock", async ({ page, request }) => {
+  const change = (reference: string, change: object) =>
+    request.post(`${servers.built.control}/change-gem`, { data: { reference, ...change } });
+  // Earlier tests have sold some of the featured stones.
+  for (const gem of ["VG-008", "VG-017", "VG-026"]) await change(gem, { stock: "available" });
+  const banner = page.getByRole("list", { name: "Highlights" });
+  await open(page, "/admin/content/banners");
+  await page.getByRole("button", { name: "Remove" }).first().click();
+  await page.getByRole("button", { name: "Add banner" }).click();
+  await page.getByLabel("Heading", { exact: true }).fill("One stone");
+  await page.getByLabel("Words of the link").fill("See the stone");
+  await page.getByLabel("Where it leads").fill("/gems/demo-tied-price");
+  await saveDraft(page);
+  await publish(page);
+
+  await page.goto("/");
+  await banner.getByRole("link", { name: "See the stone" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Demo Tied Price");
+  await change("VG-002", { publication: "draft" });
+  await page.goto("/");
+  await expect(banner).toContainText("One stone");
+  await expect(banner.getByRole("link")).toHaveCount(0);
+  await change("VG-002", { publication: "published" });
+
+  const featured = page.getByRole("region", { name: "Featured gemstones" });
+  const card = featured.getByRole("article").first();
+  const reference = /VG-\d+/.exec((await card.textContent())!)![0];
+  await change(reference, { stock: "sold" });
+  await page.reload();
+  await expect(featured.getByRole("article").first()).toBeVisible();
+  await expect(featured).not.toContainText(reference);
+  // The stone beside the headline gives way as well.
+  const lead = page.getByRole("main").getByText(/^Shown here:/);
+  const shown = /VG-\d+/.exec((await lead.textContent())!)![0];
+  await change(shown, { stock: "reserved" });
+  await page.reload();
+  await expect(lead).toBeVisible();
+  await expect(lead).not.toContainText(shown);
+  await change(reference, { stock: "available" });
+  await change(shown, { stock: "available" });
+
+  await open(page, "/admin/content/banners");
+  await page.getByRole("button", { name: "Withdraw" }).click();
+  await expect(page.getByText("Withdrawn.", { exact: true })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(banner).toHaveCount(0);
 });
 
 test("each setting changes what visitors see", async ({ page, browser }) => {

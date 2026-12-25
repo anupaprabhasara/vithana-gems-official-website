@@ -27,7 +27,7 @@ export function GalleryFrame({
           className="object-contain"
         />
       ) : (
-        <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-slate">
+        <p className="absolute inset-0 flex items-center justify-center p-2 text-center text-slate">
           Photograph not available
         </p>
       )}

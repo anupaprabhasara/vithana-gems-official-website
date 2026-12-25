@@ -23,6 +23,8 @@
 @layer base {
   html {
     --focus: var(--color-navy);
+    /* Keeps focused controls clear of the header that stays on screen. */
+    scroll-padding-top: 5rem;
   }
 
   /* Gold is too pale to be seen on white, so focus follows the surface. */
