@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { disconnectDatabase } from "@/server/database";
 import { createIndexes } from "@/server/indexes";
-import { resetDatabase, seedDemoData } from "./fixtures";
+import { resetDatabase, seedDemoCatalogue } from "./fixtures";
 import { LOCAL_URI, startReplicaSet } from "./local-database";
 
 const [command, option] = process.argv.slice(2);
@@ -36,7 +36,7 @@ async function main() {
     }
     case "seed":
       selectLocalDatabase();
-      console.log(`Restored ${await seedDemoData()} demo gems.`);
+      console.log(`Restored ${await seedDemoCatalogue()} demo gems.`);
       return disconnectDatabase();
     case "reset":
       selectLocalDatabase();

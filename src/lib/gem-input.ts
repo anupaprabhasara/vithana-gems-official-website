@@ -77,7 +77,7 @@ const price = decimal(
 /** Private proof behind a claim: what was checked, and optionally the file. */
 const evidence = z
   .strictObject({
-    note: z.string().trim().min(1).max(2000),
+    note: z.string().trim().min(1, "Describe what was checked.").max(2000),
     asset: objectIdSchema.nullable(),
   })
   .nullable();

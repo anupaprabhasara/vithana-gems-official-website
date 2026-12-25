@@ -3,10 +3,18 @@ import { connectDatabase } from "./database";
 import { Asset } from "./models/asset";
 import { Category } from "./models/category";
 import { Gem } from "./models/gem";
+import { InventoryEvent } from "./models/inventory-event";
 import { Redirect } from "./models/redirect";
 import { StoreSettingsModel } from "./models/store-settings";
 
-export const models = [Category, Gem, Asset, Redirect, StoreSettingsModel];
+export const models = [
+  Category,
+  Gem,
+  Asset,
+  Redirect,
+  StoreSettingsModel,
+  InventoryEvent,
+];
 
 /**
  * Creates missing collections and indexes. It never drops or replaces an index;

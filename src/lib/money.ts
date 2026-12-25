@@ -8,6 +8,9 @@ const MINOR_PLACES = 2;
 
 export const parseMoney = (text: string) => parseDecimal(text, MINOR_PLACES);
 
+/** "850.00", as it is typed into a form. */
+export const moneyText = (minor: number) => formatDecimal(minor, MINOR_PLACES);
+
 /** "USD 850.00". Identical on server and browser, whatever the locale. */
 export function formatMoney(minor: number, currency: Currency): string {
   const [whole, cents] = formatDecimal(minor, MINOR_PLACES).split(".");

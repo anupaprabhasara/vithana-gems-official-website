@@ -7,11 +7,43 @@ export type PublicationState = (typeof publicationStates)[number];
 export const stockStates = ["available", "reserved", "sold"] as const;
 export type StockState = (typeof stockStates)[number];
 
+export const publicationLabels: Record<PublicationState, string> = {
+  draft: "Draft",
+  published: "Published",
+  archived: "Archived",
+};
+export const stockLabels: Record<StockState, string> = {
+  available: "Available",
+  reserved: "Reserved",
+  sold: "Sold",
+};
+
+/** Ordinary changes. Leaving "sold" needs an explicit correction instead. */
+export const stockMoves: Record<StockState, readonly StockState[]> = {
+  available: ["reserved", "sold"],
+  reserved: ["available", "sold"],
+  sold: [],
+};
+export const publicationMoves: Record<PublicationState, readonly PublicationState[]> = {
+  draft: ["published", "archived"],
+  published: ["draft", "archived"],
+  archived: ["draft"],
+};
+
 export const transparencies = ["transparent", "translucent", "opaque"] as const;
 export type Transparency = (typeof transparencies)[number];
+export const transparencyLabels: Record<Transparency, string> = {
+  transparent: "Transparent",
+  translucent: "Translucent",
+  opaque: "Opaque",
+};
 
 export const classifications = ["natural", "synthetic"] as const;
 export type Classification = (typeof classifications)[number];
+export const classificationLabels: Record<Classification, string> = {
+  natural: "Natural",
+  synthetic: "Synthetic",
+};
 
 export const treatments = [
   "none",
@@ -24,6 +56,16 @@ export const treatments = [
   "other",
 ] as const;
 export type Treatment = (typeof treatments)[number];
+export const treatmentLabels: Record<Treatment, string> = {
+  none: "Untreated",
+  heated: "Heated",
+  oiled: "Oiled",
+  irradiated: "Irradiated",
+  diffused: "Diffused",
+  filled: "Filled",
+  coated: "Coated",
+  other: "Other treatment",
+};
 
 /** Carats and millimetres are both stored in thousandths. */
 export const MEASURE_PLACES = 3;
@@ -33,7 +75,8 @@ export const formatCarats = (milli: number) => `${formatMeasure(milli)} ct`;
 export const formatMillimetres = (micron: number) =>
   `${formatMeasure(micron)} mm`;
 
-function formatMeasure(units: number): string {
+/** "1.52", as it is typed into a form. */
+export function formatMeasure(units: number): string {
   return formatDecimal(units, MEASURE_PLACES).replace(/0$/, "");
 }
 

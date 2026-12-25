@@ -4,6 +4,8 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `database.ts` opens the shared connection. Call `connectDatabase()` before each operation.
 - `admin/` holds everything only the administrator may do. Each exported operation starts with `await requireAdmin();`. `access.ts` decides, and `session.ts` is the only guard code that knows the sign-in provider.
 - `admin/gems.ts` holds the inventory rules. Change gems through it, not through the model.
+- `admin/gem-views.ts` reads gems for the administrator's screens, and `admin/categories.ts` manages categories.
+- `action-result.ts` turns refusals into messages for server actions and refreshes public pages.
 - `gems.ts` answers visitors and must not import from `admin/`.
 - `public-gem.ts` is the only way gem data may reach a visitor. Never pass a model record to a component.
 - `models/` stores null for an unknown value, prices in minor units, and carats and millimetres in thousandths.

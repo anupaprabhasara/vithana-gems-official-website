@@ -1,14 +1,28 @@
 import "server-only";
-import type { ClientSession } from "mongoose";
+import type { ClientSession, HydratedDocument } from "mongoose";
+import { z } from "zod";
+import {
+  publicationMoves,
+  publicationStates,
+  stockMoves,
+  stockStates,
+  type PublicationState,
+} from "@/lib/gem";
+import { suggestSlug } from "@/lib/gem-form";
 import {
   createGemSchema,
   objectIdSchema,
+  referenceSchema,
   toGemFields,
   updateGemSchema,
 } from "@/lib/gem-input";
+import { moneyText } from "@/lib/money";
+import { connectDatabase } from "../database";
 import { assetIds, loadRelations, type Relational } from "../gems";
 import { Asset } from "../models/asset";
+import { Category } from "../models/category";
 import { Gem, type GemRecord } from "../models/gem";
+import { InventoryEvent, trackedChanges } from "../models/inventory-event";
 import { Redirect } from "../models/redirect";
 import {
   inTransaction,
@@ -32,7 +46,13 @@ export function publicationProblems(
   { category, assets }: GemRelations,
 ): Problem[] {
   const cover = assets.find((asset) => String(asset._id) === String(gem.cover));
+  const name = gem.name.trim();
   const checks: [boolean, string, string][] = [
+    [
+      /\p{L}{3}/u.test(name) && name.toUpperCase() !== gem.reference,
+      "name",
+      "Enter a name that describes the stone.",
+    ],
     [category?.active === true, "category", "Choose an active category."],
     [
       cover?.kind === "photo" && cover.state === "approved",
@@ -51,13 +71,55 @@ export function publicationProblems(
 export async function createGem(input: unknown): Promise<GemRecord> {
   await requireAdmin();
   const { reference, ...rest } = parse(createGemSchema, input);
+  return addDraft({ ...toGemFields(rest), reference });
+}
+
+/** What another stone may share. Photographs, reports and proof belong to one. */
+const copiedFields = [
+  "category",
+  "name",
+  "description",
+  "type",
+  "caratMilli",
+  "lengthMicron",
+  "widthMicron",
+  "depthMicron",
+  "colour",
+  "shape",
+  "cut",
+  "clarity",
+  "transparency",
+  "origin",
+  "treatment",
+  "treatmentNote",
+  "classification",
+  "priceUsdMinor",
+  "priceLkrMinor",
+] as const satisfies (keyof GemRecord)[];
+
+/** Starts a new draft from an existing gem, under its own reference. */
+export async function duplicateGem(id: string, newReference: unknown): Promise<GemRecord> {
+  await requireAdmin();
+  const gemId = parse(objectIdSchema, id);
+  const { reference } = parse(z.strictObject({ reference: referenceSchema }), {
+    reference: newReference,
+  });
+  await connectDatabase();
+  const source = await Gem.findById(gemId).lean();
+  if (!source) throw noSuchGem();
+  const copy = Object.fromEntries(copiedFields.map((field) => [field, source[field]]));
+  return addDraft({ ...copy, reference, slug: suggestSlug(source.name, reference) });
+}
+
+function addDraft(fields: Record<string, unknown>): Promise<GemRecord> {
   return inTransaction(async (session) => {
-    const fields = toGemFields(rest);
-    const gem = new Gem({ ...fields, reference });
+    const gem = new Gem(fields);
     await checkSlug(gem.slug, null, session);
     checkRelations(gem, await loadRelations(gem, session), new Set());
     await claimAssets(gem, new Set(), session);
+    if (gem.category) await claimCategory(gem.category, session);
     await gem.save({ session });
+    await recordChanges(null, gem, null, session);
     return gem.toObject();
   });
 }
@@ -72,11 +134,85 @@ export async function updateGem(
   input: unknown,
 ): Promise<GemRecord> {
   await requireAdmin();
-  const gemId = parse(objectIdSchema, id);
   const fields = toGemFields(parse(updateGemSchema, input));
+  return revise(id, revision, (gem, before) => {
+    gem.set(fields);
+    // Evidence proves one specific value. A new value needs new evidence.
+    for (const [evidence, claims] of claimsByEvidence) {
+      const changed = claims.some((claim) => gem[claim] !== before[claim]);
+      if (changed && !fields[evidence]) gem.set(evidence, null);
+    }
+  });
+}
+
+/** Publishes, unpublishes, archives or restores. Nothing is ever deleted. */
+export async function setPublication(
+  id: string,
+  revision: number,
+  to: PublicationState,
+): Promise<GemRecord> {
+  await requireAdmin();
+  const next = parse(z.enum(publicationStates), to);
+  return revise(id, revision, (gem) => {
+    if (!publicationMoves[gem.publication].includes(next)) {
+      throw refuse(
+        "invalid",
+        "publication",
+        gem.publication === "archived"
+          ? "Restore this listing as a draft first."
+          : `This listing is already ${gem.publication}.`,
+      );
+    }
+    gem.publication = next;
+    if (next === "published") gem.publishedAt ??= new Date();
+  });
+}
+
+const stockChangeSchema = z.strictObject({
+  to: z.enum(stockStates),
+  /** Needed only to undo a sale that was recorded by mistake. */
+  correction: z
+    .strictObject({
+      reason: z.string().trim().min(3, "Say why the sale was a mistake.").max(300),
+      confirmed: z.literal(true, "Confirm that this stone was not sold."),
+    })
+    .nullable(),
+});
+
+export async function changeStock(
+  id: string,
+  revision: number,
+  input: unknown,
+): Promise<GemRecord> {
+  await requireAdmin();
+  const { to, correction } = parse(stockChangeSchema, input);
+  return revise(
+    id,
+    revision,
+    (gem) => {
+      if (gem.stock === to) {
+        throw refuse("invalid", "stock", `This stone is already ${to}.`);
+      }
+      if (gem.stock === "sold" ? !correction : !stockMoves[gem.stock].includes(to)) {
+        throw refuse("invalid", "stock", "A sold stone can only be changed as a correction.");
+      }
+      gem.stock = to;
+    },
+    correction?.reason ?? null,
+  );
+}
+
+/** The one way to change a saved gem. Every rule is checked again each time. */
+function revise(
+  id: string,
+  revision: number,
+  apply: (gem: HydratedDocument<GemRecord>, before: GemRecord) => void,
+  reason: string | null = null,
+): Promise<GemRecord> {
+  const gemId = parse(objectIdSchema, id);
   return inTransaction(async (session) => {
     const gem = await Gem.findById(gemId).session(session);
-    if (!gem) throw refuse("not-found", "id", "This gem no longer exists.");
+    if (!gem) throw noSuchGem();
     if (gem.revision !== revision) {
       throw refuse(
         "conflict",
@@ -85,20 +221,24 @@ export async function updateGem(
       );
     }
     const before = gem.toObject();
-    gem.set(fields);
-
-    // Evidence proves one specific value. A new value needs new evidence.
-    for (const [evidence, claims] of claimsByEvidence) {
-      const changed = claims.some((claim) => gem[claim] !== before[claim]);
-      if (changed && !fields[evidence]) gem.set(evidence, null);
+    apply(gem, before);
+    if (before.publication === "archived" && gem.publication === "archived") {
+      throw refuse("invalid", "publication", "Restore this listing before changing it.");
     }
 
+    const publishing =
+      gem.publication === "published" && before.publication !== "published";
     const relations = await loadRelations(gem, session);
     const held = assetSet(before);
     checkRelations(gem, relations, held);
-    // A cover change is claimed too, because a published cover is protected.
-    if (String(gem.cover) !== String(before.cover)) held.delete(String(gem.cover));
+    // A published cover is protected, so claim it when either part is new.
+    if (publishing || String(gem.cover) !== String(before.cover)) {
+      held.delete(String(gem.cover));
+    }
     await claimAssets(gem, held, session);
+    if (gem.category && (publishing || String(gem.category) !== String(before.category))) {
+      await claimCategory(gem.category, session);
+    }
     if (gem.publication === "published") {
       const problems = publicationProblems(gem.toObject(), relations);
       if (problems.length) throw new InventoryError("invalid", problems);
@@ -120,8 +260,49 @@ export async function updateGem(
     // fails the revision check above.
     gem.revision += 1;
     await gem.save({ session });
+    await recordChanges(before, gem, reason, session);
     return gem.toObject();
   });
+}
+
+const noSuchGem = () => refuse("not-found", "id", "This gem no longer exists.");
+
+/** Keeps a private history of price, stock and publication changes. */
+async function recordChanges(
+  before: GemRecord | null,
+  after: GemRecord,
+  reason: string | null,
+  session: ClientSession,
+) {
+  const money = (minor: number | null) => (minor === null ? null : moneyText(minor));
+  const read = (gem: GemRecord) => ({
+    usd: money(gem.priceUsdMinor),
+    lkr: money(gem.priceLkrMinor),
+    stock: gem.stock,
+    publication: gem.publication,
+  });
+  const now = read(after);
+  // A new draft starts with no prices and nothing else worth recording.
+  const old = before ? read(before) : { ...now, usd: null, lkr: null };
+  const events = trackedChanges
+    .filter((change) => old[change] !== now[change])
+    .map((change) => ({
+      gem: after._id,
+      change,
+      from: old[change],
+      to: now[change],
+      reason: change === "stock" ? reason : null,
+    }));
+  if (events.length) await InventoryEvent.create(events, { session, ordered: true });
+}
+
+/** Makes deleting or hiding this category at the same moment conflict. */
+async function claimCategory(category: GemRecord["_id"], session: ClientSession) {
+  await Category.updateOne(
+    { _id: category },
+    { $set: { updatedAt: new Date() } },
+    { session, timestamps: false },
+  );
 }
 
 const assetSet = (gem: Relational) => {
@@ -131,8 +312,7 @@ const assetSet = (gem: Relational) => {
 
 /**
  * Marks newly used files, so that withdrawing or cleaning one up at the same
- * moment conflicts with this transaction instead of slipping past it. Call it
- * for the cover as well before publishing a gem.
+ * moment conflicts with this transaction instead of slipping past it.
  */
 async function claimAssets(
   gem: Relational,

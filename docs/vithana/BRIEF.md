@@ -78,6 +78,7 @@ Held in one validated object, `src/lib/settings.ts`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
 - Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action, route handler and upload grant there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Storefront code never imports from these folders.
 - Never put administrator data in a `use cache` function. List a section in `src/lib/admin.ts` in the part that builds its page.
+- Server actions that change inventory return `attempt(...)` from `src/server/action-result.ts`, which also refreshes public pages. Forms that can lose work call `useUnsavedWarning`.
 - Files go through `src/server/media` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
 - Validate external input with Zod. Import from `src` using `@/`.
 - Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production.

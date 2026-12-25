@@ -25,7 +25,7 @@ A real MongoDB runs on your computer. The first start downloads it (about 77 MB)
 ```bash
 pnpm db:start     # keep this terminal open; Ctrl+C stops it and keeps the data
 pnpm db:indexes   # once, in a second terminal
-pnpm db:seed      # adds or restores the demo gems, and also creates the indexes
+pnpm db:seed      # adds or restores 32 demo gems, and also creates the indexes
 pnpm db:reset     # empties the local database
 ```
 
@@ -42,6 +42,10 @@ To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:inde
 ## Administrator sign-in
 
 The private area is at `/admin`. Until all three Clerk values are set it refuses everyone, and the rest of the site works as usual. Setup, recovery and key rotation: `docs/vithana/ADMIN-ACCESS.md`.
+
+## Gems and categories
+
+The administrator adds, edits, publishes and archives gems at `/admin/gems`, and arranges categories at `/admin/categories`. New gems are private drafts. Publishing needs a name, an active category, an approved cover and both prices.
 
 ## Photographs and reports
 

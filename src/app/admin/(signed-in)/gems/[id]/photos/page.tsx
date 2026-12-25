@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AssetList } from "@/components/admin/media/asset-list";
-import { GalleryEditor, ReportEditor } from "@/components/admin/media/gallery-editor";
+import { ReportEditor } from "@/components/admin/media/gallery-editor";
+import { GemPhotographs, StorageMissing } from "@/components/admin/media/gem-media";
 import { textLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { requireAdminPage } from "@/server/admin/access";
@@ -21,9 +21,14 @@ export default async function GemPhotosPage({
   if (!media) notFound();
   return (
     <>
-      <Link href="/admin/media" className={textLinkStyles}>
-        Back to media
-      </Link>
+      <p className="flex flex-wrap gap-x-6 gap-y-2">
+        <Link href="/admin/media" className={textLinkStyles}>
+          Back to media
+        </Link>
+        <Link href={`/admin/gems/${media.id}`} className={textLinkStyles}>
+          Edit this gem
+        </Link>
+      </p>
       <h1 className="mt-4 text-4xl font-medium wrap-anywhere sm:text-5xl">{media.name}</h1>
       <p className="mt-2 text-slate">
         {media.reference}, {media.publication}
@@ -34,9 +39,7 @@ export default async function GemPhotosPage({
         </div>
       ) : !mediaAvailable() ? (
         <div className="mt-8">
-          <Notice tone="error" title="File storage is not set up">
-            The steps are in docs/vithana/MEDIA.md.
-          </Notice>
+          <StorageMissing />
         </div>
       ) : (
         <>
@@ -44,16 +47,8 @@ export default async function GemPhotosPage({
             <h2 id="photos" className="mb-4 text-2xl font-semibold">
               Photographs
             </h2>
-            <GalleryEditor media={media} />
+            <GemPhotographs media={media} />
           </section>
-          {media.waiting.length > 0 && (
-            <section aria-labelledby="waiting" className="mt-12">
-              <h2 id="waiting" className="text-2xl font-semibold">
-                Not in the listing yet
-              </h2>
-              <AssetList assets={media.waiting} />
-            </section>
-          )}
           <section aria-labelledby="report" className="mt-12">
             <h2 id="report" className="mb-4 text-2xl font-semibold">
               Laboratory report

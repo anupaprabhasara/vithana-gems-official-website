@@ -1,6 +1,7 @@
 import mongoose, { type Model } from "mongoose";
 import { categoryInputSchema, createGemSchema, toGemFields } from "@/lib/gem-input";
 import type { PublicationState, StockState } from "@/lib/gem";
+import { suggestSlug } from "@/lib/gem-form";
 import { connectDatabase } from "@/server/database";
 import { createIndexes } from "@/server/indexes";
 import { inspectFile } from "@/server/media/inspect";
@@ -20,9 +21,17 @@ const id = (group: number, item: number) =>
 
 const sapphires = id(1, 1);
 const garnets = id(1, 2);
+const spinels = id(1, 3);
+const beryls = id(1, 4);
+const moonstones = id(1, 5);
 const categories = [
   { _id: sapphires, slug: "demo-sapphires", name: "Demo Sapphires" },
   { _id: garnets, slug: "demo-garnets", name: "Demo Garnets" },
+];
+const moreCategories = [
+  { _id: spinels, slug: "demo-spinels", name: "Demo Spinels" },
+  { _id: beryls, slug: "demo-beryls", name: "Demo Beryls" },
+  { _id: moonstones, slug: "demo-moonstones", name: "Demo Moonstones" },
 ];
 
 type Fixture = {
@@ -153,8 +162,84 @@ const gems: Fixture[] = [
   },
 ];
 
-/** Restores the named demo records. Other records are left alone. */
-export async function seedDemoData(): Promise<number> {
+type Row = [
+  category: string,
+  type: string,
+  colour: string,
+  picture: string,
+  shape: string,
+  carats: string | null,
+  usd: string,
+  lkr: string,
+];
+// Made-up values. The two prices are chosen separately and follow no rate.
+const rows: Row[] = [
+  [sapphires, "Sapphire", "Blue", "#27579d", "Cushion", "2.11", "790", "248000"],
+  [sapphires, "Sapphire", "Pink", "#c45c8d", "Oval", "1.04", "420", "131000"],
+  [sapphires, "Sapphire", "Yellow", "#d3ab32", "Round", "1.75", "365", "114500"],
+  [sapphires, "Sapphire", "Teal", "#2b7f86", "Pear", "1.38", "540.50", "169000"],
+  [sapphires, "Sapphire", "Violet", "#6d58a8", "Oval", "0.92", "275", "86000"],
+  [sapphires, "Sapphire", "Colourless", "#aeb8c4", "Round", "1.20", "210", "65500"],
+  [sapphires, "Star sapphire", "Grey blue", "#6f86a5", "Cabochon", "4.60", "480", "150000"],
+  [garnets, "Garnet", "Red", "#8b2430", "Round", "1.33", "95", "29500"],
+  [garnets, "Garnet", "Orange", "#c7612b", "Oval", "2.48", "230", "72000"],
+  [garnets, "Garnet", "Purple", "#7c3560", "Cushion", "3.05", "310", "95000"],
+  [garnets, "Garnet", "Green", "#4d8a43", "Round", "0.71", "355", "111000"],
+  [garnets, "Garnet", "Brownish orange", "#a55a2c", "Octagon", null, "140", "43500"],
+  [spinels, "Spinel", "Red", "#a92c3f", "Cushion", "1.08", "690", "216000"],
+  [spinels, "Spinel", "Pink", "#cf7596", "Oval", "1.61", "515", "161000"],
+  [spinels, "Spinel", "Blue", "#3a5c8c", "Round", "1.95", "445", "139500"],
+  [spinels, "Spinel", "Lavender", "#9484b5", "Pear", "2.20", "310", "95000"],
+  [spinels, "Spinel", "Black", "#2a2c31", "Round", "3.40", "75", "23500"],
+  [beryls, "Aquamarine", "Light blue", "#7fb3cc", "Octagon", "2.87", "390", "122000"],
+  [beryls, "Emerald", "Green", "#23754f", "Octagon", "0.84", "620", "194500"],
+  [beryls, "Heliodor", "Yellow", "#d8bc4a", "Oval", "3.12", "185", "58000"],
+  [beryls, "Morganite", "Peach", "#e0a58c", "Cushion", "2.45", "260", "81500"],
+  [moonstones, "Moonstone", "Blue sheen", "#a9bdd6", "Cabochon", "5.25", "160", "50000"],
+  [moonstones, "Moonstone", "White", "#cfd4da", "Cabochon", "3.80", "85", "26500"],
+  [moonstones, "Moonstone", "Peach", "#d9b59b", "Cabochon", null, "70", "22000"],
+  [moonstones, "Moonstone", "Grey", "#8d949e", "Cabochon", "6.10", "110", "34500"],
+];
+
+/** Published, available stones that fill the list to more than one page. */
+const moreGems = rows.map(
+  ([category, type, colour, picture, shape, carats, priceUsd, priceLkr], index): Fixture => {
+    const reference = `VG-${String(gems.length + index + 1).padStart(3, "0")}`;
+    const name = `Demo ${colour} ${type}`;
+    return {
+      pictures: [picture],
+      // Every eighth stone has a report. The rest have none.
+      report: index % 8 === 0,
+      gem: {
+        reference,
+        slug: suggestSlug(name, reference),
+        name,
+        category,
+        type,
+        colour,
+        shape,
+        carats,
+        featured: index % 9 === 0,
+        ...(index % 8 === 0 && {
+          lab: "Demo Laboratory",
+          reportNumber: `DEMO-${reference.slice(3)}`,
+        }),
+        priceUsd,
+        priceLkr,
+      },
+    };
+  },
+);
+
+/** Restores the seven core records that the tests build on. */
+export const seedDemoData = () => seed(categories, gems);
+
+/** The core records and enough others to browse: 32 stones in 5 categories. */
+export const seedDemoCatalogue = () =>
+  seed([...categories, ...moreCategories], [...gems, ...moreGems]);
+
+/** Restores the given demo records. Other records are left alone. */
+async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise<number> {
   await openDisposableDatabase();
   await createIndexes();
 

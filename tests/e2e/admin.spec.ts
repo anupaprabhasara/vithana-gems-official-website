@@ -14,7 +14,7 @@ test("the administrator sees live stock counts", async ({ context, page }) => {
   await page.goto("/admin");
   await expect(page).toHaveTitle("Overview | Vithana Gems admin");
   for (const [label, count] of [
-    ["Available", "3"],
+    ["Available", "28"],
     ["Reserved", "1"],
     ["Sold", "1"],
     ["Drafts", "1"],

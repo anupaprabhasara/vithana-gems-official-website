@@ -1,5 +1,6 @@
 const paths = {
   menu: "M3 7h18M3 12h18M3 17h18",
+  down: "M6 9.5l6 6 6-6",
   close: "M5 5l14 14M19 5L5 19",
   search: "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5L21 21",
   wishlist:

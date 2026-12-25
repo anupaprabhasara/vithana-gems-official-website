@@ -7,6 +7,7 @@ import type { GemMedia } from "@/server/admin/media";
 import { buttonStyles } from "../../ui/button";
 import { AssetReview, AssetThumbnail } from "./asset-review";
 import { Uploader } from "./uploader";
+import { useUnsavedWarning } from "../use-unsaved-warning";
 import { useTask } from "./use-task";
 
 /** Order and cover are edited here and saved together. */
@@ -27,6 +28,7 @@ export function GalleryEditor({ media }: { media: GemMedia }) {
   const wanted = edit ? edit.cover : media.cover;
   const cover = wanted && order.includes(wanted) ? wanted : null;
   const changed = cover !== media.cover || order.join() !== saved.join();
+  useUnsavedWarning(changed);
   const photo = (id: string) => media.photos.find((item) => item.id === id) as AssetView;
   const place = (id: string) => `photograph ${order.indexOf(id) + 1}`;
 

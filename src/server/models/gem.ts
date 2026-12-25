@@ -150,6 +150,8 @@ schema.index({ publication: 1, priceUsdMinor: 1, _id: 1 });
 schema.index({ publication: 1, priceLkrMinor: 1, _id: 1 });
 schema.index({ publication: 1, caratMilli: 1, _id: 1 });
 schema.index({ category: 1, publication: 1, publishedAt: -1, _id: -1 });
+// The administrator's list.
+schema.index({ updatedAt: -1, _id: -1 });
 
 export const Gem =
   (mongoose.models.Gem as Model<GemRecord>) ??

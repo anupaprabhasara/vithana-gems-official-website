@@ -1,35 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
 import type { UploadGrant, UploadRequest } from "@/lib/media";
+import { attempt, type Result } from "@/server/action-result";
 import { requireAdmin } from "@/server/admin/access";
 import { updateGem } from "@/server/admin/gems";
 import * as media from "@/server/admin/media";
 import type { Completion } from "@/server/media/complete";
-import { StorageUnavailableError } from "@/server/media/storage";
-import { InventoryError } from "@/server/operations";
-
-export type Result<T = null> =
-  | { ok: true; value: T }
-  | { ok: false; message: string };
-
-/** Turns a refusal into a message. Any other failure stays in the server log. */
-async function attempt<T>(
-  work: () => Promise<T>,
-  redraw = true,
-): Promise<Result<T>> {
-  try {
-    return { ok: true, value: await work() };
-  } catch (error) {
-    if (error instanceof InventoryError || error instanceof StorageUnavailableError) {
-      return { ok: false, message: error.message };
-    }
-    console.error("A media operation failed.", error);
-    return { ok: false, message: "Something went wrong. Please try again." };
-  } finally {
-    if (redraw) refresh();
-  }
-}
 
 export async function requestUpload(
   input: UploadRequest,

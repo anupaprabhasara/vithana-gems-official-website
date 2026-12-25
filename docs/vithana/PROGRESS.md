@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 05 built and verified locally on 2026-12-25. Photographs and reports work with files on this computer; neither Vercel Blob store has been contacted. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. The public site is still a small home page. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
+**Current state:** Parts 01 to 06 built and verified locally on 2026-12-25. Photographs and reports work with files on this computer; neither Vercel Blob store has been contacted. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. Gems and categories are managed at `/admin/gems` and `/admin/categories`. The public site is still a small home page. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
 
-**Next step:** Part 06, inventory tools (`/vithana next`).
+**Next step:** Part 07, public catalogue and currencies (`/vithana next`).
 
 ## Checklist
 
@@ -11,7 +11,7 @@
 - [x] 03 Design the storefront and navigation: **verified**
 - [x] 04 Secure the single administrator account: **verified** locally; real sign-in is a pending external check
 - [x] 05 Implement photography and certificate management: **verified** locally; both Blob stores are a pending external check
-- [ ] 06 Build the seller's inventory tools
+- [x] 06 Build the seller's inventory tools: **verified** locally
 - [ ] 07 Connect the public catalogue and currencies
 - [ ] 08 Build quotation and contact forms
 - [ ] 09 Deliver confirmation emails and recover failures
@@ -56,18 +56,24 @@
 - Files are not scanned for viruses, and the screens say so.
 - Local media needs `next dev` or a script, and a database on this computer. Its routes are named `*.dev.ts`, so production builds do not contain them.
 - The administrator guard also calls `io()`. Without it, Next.js logged prerender errors for database reads on `/admin`, which Part 04 had not noticed.
+- Gems are never deleted, only archived. An archived gem is locked until it is restored as a draft.
+- Every change to a saved gem goes through `revise` in `src/server/admin/gems.ts`, which repeats all rules. Prices, stock and publication are logged in `inventoryevents` in the same transaction.
+- Leaving Sold needs a reason and a confirmation. Stock and publication cannot be set by an ordinary edit.
+- A category in use cannot be deleted, and one with published listings cannot be hidden.
+- A duplicate copies details and prices, but no photographs, report or evidence.
+- The editor sends only edited fields. After a conflict it shows before, saved and own values, and saves nothing until the administrator chooses.
+- Browsers without the Navigation API do not ask before the Back button discards work; links, reload and closing the tab always ask.
 
 ## Notes for later parts
 
 - Admin upload grants and handlers go under `src/app/api/admin`; outside `/admin` and `/api/admin` the guard cannot read a session and fails.
 - Open the site locally as `localhost`, not `127.0.0.1`: Clerk's proxy step loops on the latter.
 
-- Part 06: `/admin/gems/[id]/photos` and its components in `src/components/admin/media` are ready to link from or place in the gem editor. Evidence files (kind `document`) can be uploaded, but choosing one for a claim needs the editor.
-- Part 06: publishing must also mark the cover as claimed (`claimAssets` in `src/server/admin/gems.ts`), so that it cannot be withdrawn at the same moment.
-- Part 07 and later: once public pages are cached, approving, withdrawing, describing or replacing a file must refresh them. The actions are in `src/app/admin/(signed-in)/media/actions.ts`.
+- Part 07 and later: tag every cached public read with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
+- Part 07: `GemFacts` in `src/components/gem` lists every attribute and is used by the admin preview. Retired category slugs are kept as redirects with scope `category`.
+- Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
 - Part 14: link a report to `/api/gems/[slug]/report` when `PublicGem.report` is not null.
 - Part 17: import files belong in the private store.
-- Part 06: publish, archive and stock changes have no service yet. `publicationProblems` in `src/server/admin/gems.ts` is the shared publication check. VG-001 to VG-007 are already seeded.
 - Part 07: turn on `gems` and `currency` in `liveNavigation`. `CurrencyProvider` holds the choice in memory only; saving it and reading the store default are still to do.
 - Part 13: turn on `search` in `liveNavigation`; the form already opens `/gems?q=`.
 - Part 15: the header links to Wishlist and Compare have no counts yet.
@@ -154,6 +160,25 @@ The Blob adapter was tested with the real library, real upload permissions and r
 An administrator file address opened without a session answers 500, not 403. It reveals nothing.
 
 Changed paths: `src/lib/{media,admin}.ts`, `src/server/{media/,admin/,models/asset.ts,env.ts,operations.ts,reports.ts}`, `src/app/api/`, `src/app/dev/media/`, `src/app/admin/(signed-in)/{media,gems}/`, `src/components/admin/media/`, `scripts/{fixtures,stand-ins}.ts`, `next.config.ts`, `playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `.env.example`, `tests/`, `README.md`, `docs/vithana/`.
+
+## Part 06 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit tests | 54 passed |
+| Integration tests | 70 passed |
+| `next build` | Pass |
+| Browser tests | 103 passed and 1 skipped (the Safari skip link, as in Part 03) |
+
+The commands behind the `pnpm` scripts were run directly, in temporary copies without `.env`, because `pnpm dev` was open here. The final browser run was split into two groups with 3 and 2 workers. An earlier run with 4 workers each overloaded the computer, and two inventory tests timed out; they passed before and after, and now allow more time for the first compile.
+
+The tests cover the full create, edit, publish, reserve, release and sell cycle, refused publication, stale saves, simultaneous changes, archived visibility, duplicates and categories. Screenshots of the list, editor, preview and category screens were inspected. They led to a fix for selects that Safari drew lower than 44 pixels. The Back button warning has no automated test.
+
+`pnpm db:seed` now restores 32 made-up stones in 5 categories with drawn, labelled pictures. The command itself was not run against the owner's local database; the same function seeded the test databases.
+
+Changed paths: `src/lib/{gem,gem-form,gem-input,money,admin}.ts`, `src/server/{action-result,catalogue-cache,indexes}.ts`, `src/server/models/{gem,inventory-event}.ts`, `src/server/admin/{gems,gem-views,categories,media}.ts`, `src/app/admin/(signed-in)/{gems,categories,media}/`, `src/components/admin/`, `src/components/gem/{gem-facts,status-label}.tsx`, `src/components/ui/{form,icon}.tsx`, `scripts/{db,fixtures}.ts`, `playwright.config.ts`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
 
 ## Pending external checks
 

@@ -443,6 +443,26 @@ export async function readAssetFile(
   return { body, contentType, extension: extensions[contentType as FileType] };
 }
 
+/** Private files that can prove a claim, and any that this gem already uses. */
+export async function listEvidenceFiles(
+  gem: string | null,
+): Promise<{ id: string; name: string }[]> {
+  await requireAdmin();
+  await connectDatabase();
+  const current = gem ? await Gem.findById(parse(objectIdSchema, gem)).lean() : null;
+  const held = evidenceFields.map((field) => current?.[field]?.asset).filter((id) => id != null);
+  const usable = { kind: "document", state: { $in: ["quarantined", "approved"] } } as const;
+  const [files, used] = await Promise.all([
+    Asset.find(usable).sort({ createdAt: -1, _id: -1 }).limit(100).lean(),
+    Asset.find({ _id: { $in: held } }).lean(),
+  ]);
+  const all = new Map([...used, ...files].map((file) => [String(file._id), file]));
+  return [...all].map(([id, file]) => ({
+    id,
+    name: `${file.fileName ?? "Unnamed file"}, ${file.createdAt.toISOString().slice(0, 10)}`,
+  }));
+}
+
 /** Unused files that may be deleted. Nothing is deleted without a review. */
 export async function listCleanup(): Promise<AssetView[]> {
   await requireAdmin();

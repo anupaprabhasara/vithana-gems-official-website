@@ -5,7 +5,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { disconnectDatabase } from "@/server/database";
-import { seedDemoData } from "../../scripts/fixtures";
+import { seedDemoCatalogue } from "../../scripts/fixtures";
 import { startReplicaSet } from "../../scripts/local-database";
 import { ADMIN_ID, PUBLISHABLE_KEY, servers } from "./admin";
 
@@ -55,7 +55,7 @@ address.pathname = "/vithana_test";
 process.env.MONGODB_URI = address.href;
 const files = mkdtempSync(path.join(os.tmpdir(), "vithana-media-"));
 process.env.LOCAL_MEDIA_DIR = files;
-await seedDemoData();
+await seedDemoCatalogue();
 await disconnectDatabase();
 
 const app = spawn(

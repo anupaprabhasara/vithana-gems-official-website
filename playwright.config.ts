@@ -15,8 +15,9 @@ const siteURL = "http://127.0.0.1:3100";
 const previewURL = `${DEVELOPMENT_URL}/dev/components`;
 const previewTests = "**/preview.spec.ts";
 const adminTests = "**/admin.spec.ts";
-const mediaTests = "**/media.spec.ts";
-const ownServer = [previewTests, adminTests, mediaTests];
+// Both need local files, which exist only in development.
+const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
+const ownServer = [previewTests, adminTests, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -48,7 +49,6 @@ export default defineConfig({
       use: { ...mobile, baseURL: ADMIN_URL },
       testMatch: adminTests,
     },
-    // Local files exist only in development.
     {
       name: "media-chromium",
       use: { ...desktop, baseURL: DEVELOPMENT_URL },
