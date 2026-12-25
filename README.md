@@ -39,6 +39,10 @@ These commands ignore `.env` files and always use the local address. Seed and re
 
 To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:indexes --from-env`. It adds missing indexes and never drops any. An address without a database name uses `vithana`.
 
+## Administrator sign-in
+
+The private area is at `/admin`. Until all three Clerk values are set it refuses everyone, and the rest of the site works as usual. Setup, recovery and key rotation: `docs/vithana/ADMIN-ACCESS.md`.
+
 ## Environment files
 
 When a later part needs a service, copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.local`. Never put real values in `.env.example`.

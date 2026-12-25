@@ -1,15 +1,15 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 03 verified on 2026-12-25. The site has its final look, header and footer around a small home page. The shared components can be seen at `/dev/components` during development. No page reads the database yet. Atlas and other services have not been contacted. No real content yet.
+**Current state:** Parts 01 to 04 built and verified locally on 2026-12-25. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. The public site is still a small home page. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
 
-**Next step:** Part 04, administrator sign-in (`/vithana next`).
+**Next step:** Part 05, photography and certificates (`/vithana next`).
 
 ## Checklist
 
 - [x] 01 Create the full-stack project: **verified**
 - [x] 02 Build the database and business rules: **verified**
 - [x] 03 Design the storefront and navigation: **verified**
-- [ ] 04 Secure the single administrator account
+- [x] 04 Secure the single administrator account: **verified** locally; real sign-in is a pending external check
 - [ ] 05 Implement photography and certificate management
 - [ ] 06 Build the seller's inventory tools
 - [ ] 07 Connect the public catalogue and currencies
@@ -47,11 +47,18 @@
 - A lab and report number are public only while an approved certificate file is attached.
 - Retired gem slugs point to the gem itself, so redirects cannot chain or loop, and no other gem can take them.
 - `revision` on each record guards against overwriting someone else's edit.
+- Clerk 7.15.3 (`@clerk/nextjs`), only on `/admin` and `/api/admin`. Its telemetry is off.
+- The guard requires the configured user ID and a verified second factor in the session itself, so a changed Clerk setting cannot let in a password alone. Impersonated sessions are refused.
+- Every refusal leads to `/admin/sign-in`, which explains it. The redirect may be streamed with status 200; the response holds no private data.
+- `createGem` and `updateGem` moved to `src/server/admin/gems.ts` and now require the administrator.
 
 ## Notes for later parts
 
+- Admin upload grants and handlers go under `src/app/api/admin`; outside `/admin` and `/api/admin` the guard cannot read a session and fails.
+- Open the site locally as `localhost`, not `127.0.0.1`: Clerk's proxy step loops on the latter.
+
 - Part 05: demo photos are approved records without a public address, so public galleries are empty until local media exists.
-- Part 06: publish, archive and stock changes have no service yet. `publicationProblems` in `src/server/gems.ts` is the shared publication check. VG-001 to VG-007 are already seeded.
+- Part 06: publish, archive and stock changes have no service yet. `publicationProblems` in `src/server/admin/gems.ts` is the shared publication check. VG-001 to VG-007 are already seeded.
 - Part 07: turn on `gems` and `currency` in `liveNavigation`. `CurrencyProvider` holds the choice in memory only; saving it and reading the store default are still to do.
 - Part 13: turn on `search` in `liveNavigation`; the form already opens `/gems?q=`.
 - Part 15: the header links to Wishlist and Compare have no counts yet.
@@ -105,7 +112,27 @@ Screenshots at 375, 768 and 1440 pixels were inspected, along with the open menu
 
 Changed paths: `src/app/`, `src/components/`, `src/fonts/`, `src/lib/site.ts`, `next.config.ts`, `playwright.config.ts`, `tests/e2e/`, `tests/unit/site.test.ts`, `README.md`, `docs/vithana/`.
 
+## Part 04 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint` | Pass, no warnings |
+| `pnpm typecheck` | Pass |
+| `pnpm test:unit` | 44 passed |
+| `pnpm test:integration` | 26 passed |
+| `pnpm test:e2e` | Production build passed, then 69 passed and 1 skipped (the Safari skip link, as in Part 03) |
+
+The browser tests ran in a temporary copy of the project, because `pnpm dev` was open here. They use the production build and Clerk's real token checks against a local key server: no session, wrong user, no second factor, unfinished MFA setup, expired, foreign origin, forged signature, forged headers, missing configuration and authorised access. Clerk's own network service and form were not part of them.
+
+With the development keys in `.env`, the real sign-in form loaded without browser errors. Nobody signed in.
+
+Changed paths: `src/server/admin/`, `src/server/{gems,env}.ts`, `src/server/README.md`, `src/proxy.ts`, `src/app/admin/`, `src/components/admin/`, `src/lib/admin.ts`, `next.config.ts`, `playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `.env.example`, `tests/`, `README.md`, `docs/vithana/`.
+
 ## Pending external checks
+
+- Clerk development instance, as seen on 2026-12-25: sign-up is public, no second factor is enabled and MFA is not required. The owner must change these and set `CLERK_ADMIN_USER_ID`; see `docs/vithana/ADMIN-ACCESS.md`.
+- Clerk, after that: sign in with a password and authenticator code, sign in with a backup code, sign out, and confirm that a second account is refused. Check too whether the first sign-in after MFA setup needs a repeat.
+- Clerk production instance and keys, and a paid plan for MFA there (Parts 23 to 25).
 
 - Atlas: connection, transactions and `pnpm db:indexes --from-env` are untested there. The `MONGODB_URI` in `.env` is a remote address without a database name, so the app would use `vithana`.
 

@@ -70,3 +70,10 @@ test("the prompt pack is not served", async ({ request }) => {
     expect((await request.get(path)).status()).toBe(404);
   }
 });
+
+test("the admin area stays shut when sign-in is not set up", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page).toHaveURL("/admin/sign-in");
+  await expect(page.getByText("Sign-in is not available")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
+});

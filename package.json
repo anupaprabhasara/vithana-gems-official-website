@@ -24,6 +24,7 @@
     "db:reset": "pnpm db reset"
   },
   "dependencies": {
+    "@clerk/nextjs": "7.15.3",
     "mongoose": "9.13.6",
     "next": "16.5.3",
     "react": "19.3.1",

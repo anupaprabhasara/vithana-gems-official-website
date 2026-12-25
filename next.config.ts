@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Clerk otherwise reports usage data from development.
+  env: { NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1" },
   // The prompt pack and internal notes must never reach deployed output.
   outputFileTracingExcludes: {
     "/*": ["./.claude/**/*", "./docs/**/*", "./tests/**/*"],

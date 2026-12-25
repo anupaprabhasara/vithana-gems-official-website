@@ -1,12 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
+import { ADMIN_URL, PUBLISHABLE_KEY } from "./tests/setup/admin";
 import { serviceEnvNames } from "./tests/setup/service-env";
 
 const next = "node node_modules/next/dist/bin/next";
+// Next.js fixes this public value while building. It is made up and names no
+// real account; the servers below still start without any key.
+const build = `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='${PUBLISHABLE_KEY}' ${next} build`;
 const start = `${next} start -H 127.0.0.1 -p 3100`;
 
 const siteURL = "http://127.0.0.1:3100";
 const previewURL = "http://127.0.0.1:3101/dev/components";
 const previewTests = "**/preview.spec.ts";
+const adminTests = "**/admin.spec.ts";
+const ownServer = [previewTests, adminTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -26,8 +32,18 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: siteURL, trace: "retain-on-failure" },
   projects: [
-    { name: "desktop-chromium", use: desktop, testIgnore: previewTests },
-    { name: "mobile-webkit", use: mobile, testIgnore: previewTests },
+    { name: "desktop-chromium", use: desktop, testIgnore: ownServer },
+    { name: "mobile-webkit", use: mobile, testIgnore: ownServer },
+    {
+      name: "admin-chromium",
+      use: { ...desktop, baseURL: ADMIN_URL },
+      testMatch: adminTests,
+    },
+    {
+      name: "admin-webkit",
+      use: { ...mobile, baseURL: ADMIN_URL },
+      testMatch: adminTests,
+    },
     // The component preview exists only in development.
     {
       name: "preview-chromium",
@@ -44,8 +60,15 @@ export default defineConfig({
     {
       ...server,
       // The build runs here too, so it also gets the blank values above.
-      command: process.env.E2E_BUILD ? `${next} build && ${start}` : start,
+      command: process.env.E2E_BUILD ? `${build} && ${start}` : start,
       url: siteURL,
+    },
+    {
+      ...server,
+      // The same build, with a local stand-in for the sign-in provider.
+      command: "node --import tsx --conditions=react-server tests/setup/admin-server.ts",
+      url: `${ADMIN_URL}/admin/sign-in`,
+      gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     },
     {
       ...server,

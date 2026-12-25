@@ -18,3 +18,15 @@ export function databaseUri(): string {
   }
   return result.data.MONGODB_URI;
 }
+
+const adminAuthSchema = z.object({
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_./),
+  CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_./),
+  CLERK_ADMIN_USER_ID: z.string().regex(/^user_[A-Za-z0-9]+$/),
+});
+
+/** The administrator's Clerk ID, or null unless sign-in is fully set up. */
+export function configuredAdminId(): string | null {
+  const result = adminAuthSchema.safeParse(process.env);
+  return result.success ? result.data.CLERK_ADMIN_USER_ID : null;
+}

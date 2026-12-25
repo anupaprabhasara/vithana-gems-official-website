@@ -1,11 +1,11 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import {
   createGem,
-  findPublicGem,
   InventoryError,
   publicationProblems,
   updateGem,
-} from "@/server/gems";
+} from "@/server/admin/gems";
+import { findPublicGem } from "@/server/gems";
 import { createIndexes } from "@/server/indexes";
 import { Asset } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
@@ -15,6 +15,9 @@ import { getServerSettings, toPublicSettings } from "@/server/settings";
 import { defaultStoreSettings } from "@/lib/settings";
 import { resetDatabase, seedDemoData } from "../../scripts/fixtures";
 import { setUpTestDatabase } from "../setup/database";
+
+// The rules are under test here; admin-access.test.ts covers the guard.
+vi.mock("@/server/admin/access", () => ({ requireAdmin: async () => {} }));
 
 setUpTestDatabase();
 beforeEach(async () => {
