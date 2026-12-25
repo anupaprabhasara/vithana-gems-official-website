@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 09 are built, and were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so the seller finds requests at `/admin/enquiries`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 10 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 10, the enquiry inbox and first sales demo (`/vithana next`).
+**Next step:** Part 11, site content (`/vithana next`).
 
 ## Checklist
 
@@ -15,7 +15,7 @@
 - [x] 07 Connect the public catalogue and currencies: **verified** locally
 - [x] 08 Build quotation and contact forms: **verified** locally
 - [x] 09 Confirm requests without email: **verified** locally
-- [ ] 10 Complete the enquiry inbox and first sales demo
+- [x] 10 Complete the enquiry inbox and first sales demo: **verified** locally
 - [ ] 11 Give the seller control over site content
 - [ ] 12 Create the premium home page
 - [ ] 13 Finish search, filtering and sorting
@@ -78,16 +78,20 @@
 - Hourly limits: 20 requests from one network address and 10 for one email address. Counts are in MongoDB under a hash and are deleted after the hour. Part 21 should review the numbers.
 - A filled spam trap is refused openly instead of pretending success, because automatic form fillers can trigger it for real people.
 - Phone numbers need a country code. Offers may contain correct thousands commas.
-- `/admin/enquiries` is a plain list and detail page until Part 10.
+- An enquiry may move to any later status and back to correct a mistake, but never to New. The history keeps every step. Won, Lost and Closed clear the follow-up date; a new one may be set.
+- The first-answer time is set once, by Contacted, Quoted, Won or Replied. Lost and Closed alone do not count as an answer.
+- Won never sells the stone. A second, confirmed button does, through the ordinary `changeStock`.
+- Notes are only added, so they need no revision. Status and follow-up changes do.
+- Inbox search covers references, gems and subjects, not names or emails, because a search stands in the address and hosts log addresses.
+- `getAdminAccess` calls `io()` first. Before, the session check logged prerender errors on admin pages, and a handler without parameters failed the build.
 
 ## Notes for later parts
 
-- Part 10: replace the plain views in `src/server/admin/enquiries.ts` and `src/app/admin/(signed-in)/enquiries`. Without email the seller must notice requests here, so show the number of new ones on every admin page.
 - Admin route handlers go under `src/app/api/admin`, where the proxy marks answers as private.
 - If a public read is ever cached: tag it with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
 - `GemDetail` in `src/components/gem` draws a stone for visitors and for the admin preview. Its children follow the price.
 - Every component that calls `useCurrency` needs a Suspense boundary.
-- Existing databases need `pnpm db:indexes` once, for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
+- Existing databases need `pnpm db:indexes` again since Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
 - Part 21: decide how long enquiries are kept.
 - Part 13: use `minPrice` and `maxPrice` for price limits, which a change of currency already clears with a notice. Put `currency` in any address that has limits. Wrap price-ordered or price-filtered results in `InPriceOrder`.
 - Part 13: retired category slugs are kept as redirects with scope `category`; nothing follows them yet.
@@ -289,6 +293,22 @@ All checks ran in a temporary copy without `.env`. The real library was tested w
 
 Changed paths: `src/server/media/{storage,blob-files,database-files}.ts`, `src/server/{env,admin/media}.ts`, `src/lib/media.ts`, `src/components/admin/media/{send-file,uploader}.ts*`, the upload, photo and report routes, `package.json`, `pnpm-lock.yaml`, `.env.example`, `tests/`, the prompt pack, `AGENTS.md`, `README.md`, `docs/vithana/`.
 
+## Part 10 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit and integration tests | 199 passed |
+| `next build` | Pass |
+| Browser tests | 154 passed and 1 skipped (the Safari skip link), in one run |
+
+All checks ran in a temporary copy without `.env`, because `pnpm dev` was open here. `tests/e2e/demo.spec.ts` plays the first sale against the production build and a temporary database: VG-001 published at USD 850 and LKR 265,000, an offer of LKR 250,000 sent twice from a phone-sized WebKit, one record, one reference and one new item, a new LKR price with the old amounts intact, Contacted, Won, Sold, the page still visible without its form, a new request refused with 409, and a general message.
+
+An earlier full run had one failure, the demo itself: the test noted an address before the page had changed. The first build failed on the new count handler, and the logs showed prerender errors from the Part 04 session check. Moving `io()` fixed both; the final run logged none. Screenshots of the overview, list and enquiry were inspected.
+
+Changed paths: `src/lib/{enquiry,inbox,time}.ts`, `src/server/admin/{access,enquiries,inbox}.ts`, `src/server/models/enquiry.ts`, `src/server/README.md`, `src/app/admin/(signed-in)/{page.tsx,enquiries/}`, `src/app/api/admin/enquiries/new/`, `src/components/admin/{admin-shell.tsx,enquiries/}`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/PROGRESS.md`.
+
 ## Pending external checks
 
 
@@ -296,6 +316,8 @@ Changed paths: `src/server/media/{storage,blob-files,database-files}.ts`, `src/s
 - Sign-in: on 2026-12-25 the new credentials worked on the development site with Atlas, in and out, with a calculated code. The owner still has to try a real authenticator app.
 - Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
 - Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
+- Atlas, Part 10: run `pnpm db:indexes --from-env` again for the two inbox indexes. The inbox works without them, only slower.
+- Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
 
 ## Prerequisites to note
