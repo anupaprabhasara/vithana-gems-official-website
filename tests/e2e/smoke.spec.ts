@@ -1,3 +1,4 @@
+import { linkable, liveNavigation } from "@/lib/site";
 import { expect, test } from "./test";
 
 test("home page loads in English without browser errors", async ({ page }) => {
@@ -12,10 +13,13 @@ test("home page loads in English without browser errors", async ({ page }) => {
   await expect(page).toHaveTitle("Vithana Gems");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Vithana Gems" }),
+    page.getByRole("heading", { level: 1, name: "Gemstones from Sri Lanka" }),
   ).toBeVisible();
   // Proves the stylesheet was built and applied.
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 24, 54)");
+  await expect(page.getByRole("banner")).toHaveCSS(
+    "background-color",
+    "rgb(11, 29, 54)",
+  );
   expect(errors).toEqual([]);
 });
 
@@ -24,6 +28,38 @@ test("unknown addresses return a helpful 404", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await page.getByRole("link", { name: "Return to the home page" }).click();
   await expect(page).toHaveURL("/");
+});
+
+test("every page and link offered to visitors works", async ({
+  page,
+  request,
+}) => {
+  const addresses = new Set<string>();
+  for (const { href } of linkable(liveNavigation.pages, liveNavigation)) {
+    expect((await page.goto(href))?.status(), href).toBe(200);
+    for (const link of await page.locator("a[href^='/']").all()) {
+      addresses.add((await link.getAttribute("href"))!);
+    }
+  }
+  expect(addresses).toContain("/");
+  for (const address of addresses) {
+    expect((await request.get(address)).status(), address).toBe(200);
+  }
+});
+
+test("the skip link moves past the header", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Safari does not tab to links by default");
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to main content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+});
+
+test("the component preview is not in production", async ({ request }) => {
+  expect((await request.get("/dev/components")).status()).toBe(404);
 });
 
 test("the prompt pack is not served", async ({ request }) => {

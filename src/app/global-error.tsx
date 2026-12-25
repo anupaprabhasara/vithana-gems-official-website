@@ -1,7 +1,8 @@
 "use client";
 
 import "./globals.css";
-import ErrorPage from "./error";
+import { fontVariables } from "@/fonts";
+import ErrorPage from "./(site)/error";
 
 /** Replaces the root layout when the layout itself fails. */
 export default function GlobalError(props: {
@@ -9,10 +10,12 @@ export default function GlobalError(props: {
   retry: () => void;
 }) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh bg-navy text-white antialiased">
+    <html lang="en" className={fontVariables}>
+      <body className="surface-white font-sans antialiased">
         <title>Something went wrong | Vithana Gems</title>
-        <ErrorPage {...props} />
+        <main>
+          <ErrorPage {...props} />
+        </main>
       </body>
     </html>
   );

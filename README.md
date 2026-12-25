@@ -14,6 +14,10 @@ pnpm dev
 
 Open http://localhost:3000. To avoid installing pnpm globally, replace `pnpm` with `npx pnpm@12.30.1`.
 
+## Component preview
+
+With `pnpm dev` running, open http://localhost:3000/dev/components to see the shared components with one made-up stone. It does not exist in production.
+
 ## Local database
 
 A real MongoDB runs on your computer. The first start downloads it (about 77 MB); Docker is not needed.
@@ -51,6 +55,6 @@ When a later part needs a service, copy `.env.example` to `.env.local` and fill 
 | `pnpm test:e2e:built` | Browser tests against the existing build |
 | `pnpm build` | Production build |
 
-Run `pnpm exec playwright install chromium webkit` once before the browser tests. Tests blank the service variables listed in `.env.example`; unit and integration tests also refuse connections beyond this computer.
+Run `pnpm exec playwright install chromium webkit` once before the browser tests, and stop `pnpm dev` first, because the preview tests start their own development server. Tests blank the service variables listed in `.env.example`; unit and integration tests also refuse connections beyond this computer.
 
 Scope: `docs/vithana/BRIEF.md`. Progress: `docs/vithana/PROGRESS.md`.

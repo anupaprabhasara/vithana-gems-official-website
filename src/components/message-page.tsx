@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Centred single-message layout shared by the home, error and 404 pages. */
+/** Single-message layout shared by the home, error and 404 pages. */
 export function MessagePage({
   title,
   children,
@@ -9,13 +9,11 @@ export function MessagePage({
   children: ReactNode;
 }) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center gap-6 px-6 py-16 text-lg"
-    >
-      <h1 className="font-serif text-4xl text-gold sm:text-6xl">{title}</h1>
+    <div className="shell flex flex-col items-start gap-5 py-20 text-lg lg:py-32">
+      <h1 className="max-w-3xl text-5xl leading-none font-medium sm:text-7xl">
+        {title}
+      </h1>
       {children}
-    </main>
+    </div>
   );
 }

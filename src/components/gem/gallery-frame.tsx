@@ -1,0 +1,32 @@
+import Image from "next/image";
+import type { PublicPhoto } from "@/lib/gem";
+
+/**
+ * A square that holds its space before the photo arrives. The whole stone is
+ * always shown: photos are fitted, never cropped.
+ */
+export function GalleryFrame({
+  photo,
+  sizes,
+}: {
+  photo: PublicPhoto | null;
+  sizes: string;
+}) {
+  return (
+    <div className="relative aspect-square w-full overflow-hidden bg-mist">
+      {photo ? (
+        <Image
+          src={photo.url}
+          alt={photo.alt}
+          fill
+          sizes={sizes}
+          className="object-contain"
+        />
+      ) : (
+        <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-slate">
+          Photograph not available
+        </p>
+      )}
+    </div>
+  );
+}

@@ -42,7 +42,16 @@ The administrator manages content, stock, enquiries, email follow-up, reports, s
 
 ## Visual direction
 
-Royal luxury: deep navy, restrained gold and white.
+Royal luxury: deep navy, restrained gold and white. The values live in `src/app/globals.css`; see everything together at `/dev/components` under `pnpm dev`.
+
+- **Colour:** navy `#0B1D36` for text, buttons, header and footer. White page. Gold `#C4A15A` only for hairlines, markers, underlines and accents on navy, never as text on white. Slate for secondary text, mist behind photos, red only for errors.
+- **Type:** Cormorant Garamond for headings and the wordmark, Source Sans 3 for everything else, including prices. Both are self-hosted under the SIL Open Font License in `src/fonts`. The wordmark is text until a logo is approved.
+- **Space:** Tailwind's 4-pixel scale. The `shell` class sets the page width and side margins. The full navigation starts at 1024 pixels; below that a menu takes over.
+- **Shape:** square corners, thin rules, no shadows or gradients. The small lozenge marks status and notices, always beside words.
+- **Photos:** square frames that hold their space. The whole stone is shown, never cropped.
+- **Controls:** at least 44 pixels high. The focus ring is navy on white and gold on navy, through `surface-white` and `surface-navy`.
+- **Motion:** short colour changes only, and none when the visitor asks for reduced motion.
+- **Wording:** a missing fact is stated ("Weight not specified"), never guessed.
 
 ## Stack
 
@@ -64,6 +73,8 @@ Held in one validated object, `src/lib/settings.ts`.
 ## Conventions
 
 - `src/app` routes, `src/components` shared UI, `src/lib` code safe for browser and server, `src/server` server-only code. Server modules start with `import "server-only";`.
+- Public pages go in `src/app/(site)`, which supplies the header and footer. A page is linked only once it is listed in `liveNavigation` in `src/lib/site.ts`; add it in the part that builds it.
+- Routes named `*.dev.tsx` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
 - Validate external input with Zod. Import from `src` using `@/`.
 - Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production.

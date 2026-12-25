@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { fontVariables } from "@/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,18 +9,16 @@ export const metadata: Metadata = {
     "Gemstones from Sri Lanka, for local and international buyers.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#0b1d36",
+  // Lets the navy header reach the screen edges on phones with a notch.
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh bg-navy text-white antialiased">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:m-4 focus:bg-white focus:p-3 focus:text-navy"
-        >
-          Skip to main content
-        </a>
-        {children}
-      </body>
+    <html lang="en" className={fontVariables}>
+      <body className="surface-white font-sans antialiased">{children}</body>
     </html>
   );
 }

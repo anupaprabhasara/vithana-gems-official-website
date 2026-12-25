@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -19,4 +20,9 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default function config(phase: string): NextConfig {
+  if (phase !== PHASE_DEVELOPMENT_SERVER) return nextConfig;
+  // Routes named *.dev.tsx exist only under `next dev`. A production build
+  // does not recognise them, so their code and demo data are never compiled.
+  return { ...nextConfig, pageExtensions: ["dev.tsx", "tsx", "ts"] };
+}
