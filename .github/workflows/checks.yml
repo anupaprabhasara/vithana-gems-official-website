@@ -1,0 +1,68 @@
+name: Checks
+
+# Every job makes its own temporary database with made-up data. No secret is used,
+# and nothing is deployed. How to repeat each job on a computer: docs/vithana/QA.md
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+  MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.local/mongodb-binaries
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    # MongoDB 8.0 is not built for the newer Ubuntu that "latest" means.
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Code and unit tests
+            minutes: 10
+            run: pnpm lint && pnpm typecheck && pnpm test:unit
+          - name: Integration tests
+            minutes: 20
+            run: pnpm test:integration
+          - name: Build and browser tests
+            minutes: 60
+            run: pnpm exec playwright install --with-deps chromium firefox webkit && pnpm test:e2e
+          - name: 10,000 stones
+            minutes: 20
+            run: pnpm build && pnpm test:load
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .local/mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ hashFiles('scripts/local-database.ts') }}
+      # The version in package.json, so there is one place to change it.
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
+      # Anybody can open these. Only pictures are kept, with made-up data and passwords as
+      # dots. Traces and page texts would also hold cookies, headers and typed passwords.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failures-${{ strategy.job-index }}
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 7

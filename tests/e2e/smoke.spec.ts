@@ -37,9 +37,11 @@ test("every page and link offered to visitors works", async ({
   const addresses = new Set<string>();
   for (const { href } of standardPages.map((page) => sitePages[page])) {
     expect((await page.goto(href))?.status(), href).toBe(200);
-    for (const link of await page.locator("a[href^='/']").all()) {
-      addresses.add((await link.getAttribute("href"))!);
-    }
+    // Read together, because a link may go while the page is still arriving.
+    const links = await page
+      .locator("a[href^='/']")
+      .evaluateAll((items) => items.map((item) => item.getAttribute("href")!));
+    for (const link of links) addresses.add(link);
   }
   expect(addresses).toContain("/");
   // Nothing is known to be published here, so nothing is promised.

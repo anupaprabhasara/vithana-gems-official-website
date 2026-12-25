@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { servers } from "../setup/admin";
-import { choose, ready } from "./storefront";
+import { choose, ownStone, ready } from "./storefront";
 import { expect, test } from "./test";
 
 // Runs against the production build. Each test has a browser of its own.
@@ -161,8 +161,12 @@ test("a comparison lines up what is known, missing and sold", async ({ page }) =
 });
 
 test("a stone withdrawn or sold meanwhile is shown as it is now", async ({ page }, info) => {
-  // Each browser has a stone of its own, because they share one database.
-  const reference = info.project.name.endsWith("webkit") ? "VG-023" : "VG-022";
+  const reference = ownStone(info, {
+    chromium: "VG-022",
+    webkit: "VG-023",
+    firefox: "VG-017",
+    android: "VG-015",
+  });
   await start(page, { wishlist: [reference, "VG-006"] });
   try {
     await control({ reference, stock: "sold" });
@@ -178,6 +182,16 @@ test("a stone withdrawn or sold meanwhile is shown as it is now", async ({ page 
   } finally {
     await control({ reference, stock: "available", publication: "published" });
   }
+});
+
+test("the wishlist follows the currency", async ({ page }) => {
+  await start(page, { wishlist: ["VG-001", "VG-005"] });
+  await open(page, "/wishlist");
+  await expect(card(page, "VG-001")).toContainText("USD 850.00");
+  await choose(page, "LKR");
+  await expect(card(page, "VG-001")).toContainText("LKR 265,000.00");
+  await expect(card(page, "VG-005")).toContainText("LKR 31,000.50");
+  await expect(page.getByRole("main").getByText("USD")).toHaveCount(0);
 });
 
 test("two tabs keep the same lists", async ({ page, context }) => {

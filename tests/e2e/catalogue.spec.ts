@@ -154,7 +154,8 @@ test("a shared address sets the currency from the first byte", async ({ page, re
   expect(html).not.toContain("USD 850.00");
 
   await page.goto(address);
-  await ready(page);
+  // The page keeps the choice just after it has come alive.
+  await expect.poll(() => page.evaluate(() => document.cookie)).toContain("currency=LKR");
   await page.goto("/gems");
   await expect(page.getByRole("article")).toHaveCount(24);
   expect((await amounts(page)).every((text) => text.startsWith("LKR"))).toBe(true);

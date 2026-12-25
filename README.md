@@ -103,8 +103,11 @@ Copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.
 | `pnpm test:integration` | `tests/integration` only, with its own temporary MongoDB |
 | `pnpm test:e2e` | Production build, then browser tests in `tests/e2e` |
 | `pnpm test:e2e:built` | Browser tests against the existing build |
+| `pnpm test:load` | Search and pages with 1,000 and 10,000 stones, against the existing build |
 | `pnpm build` | Production build |
 
-Run `pnpm exec playwright install chromium webkit` once before the browser tests, and stop `pnpm dev` first, because the preview tests start their own development server. Tests blank the service variables listed in `.env.example`; unit and integration tests also refuse connections beyond this computer.
+Run `pnpm exec playwright install chromium firefox webkit` once before the browser tests, and stop `pnpm dev` first, because the preview tests start their own development server. Tests blank the service variables listed in `.env.example`; unit and integration tests also refuse connections beyond this computer.
+
+GitHub runs the same checks for each push to `main` and each pull request (`.github/workflows/checks.yml`). What is covered, the results and the release checklist: `docs/vithana/QA.md`.
 
 Scope: `docs/vithana/BRIEF.md`. Progress: `docs/vithana/PROGRESS.md`.

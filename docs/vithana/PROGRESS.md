@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 21 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 22 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). All tests run in Chromium, Firefox and WebKit from a clean copy, and a GitHub workflow is ready but has never run (`QA.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 22, end-to-end tests and continuous integration (`/vithana next`).
+**Next step:** Part 23, real content and configuration (`/vithana next`).
 
 ## Checklist
 
@@ -27,7 +27,7 @@
 - [x] 19 Set up SEO and link sharing: **verified** locally; search tools and real link previews wait for release
 - [x] 20 Refine responsive design, motion and accessibility: **verified** locally; real devices, screen readers and field speed wait
 - [x] 21 Review security, privacy and recovery: **verified** locally; a backup of the real services, the host's network addresses and the retention period wait
-- [ ] 22 Automate end-to-end tests and continuous integration
+- [x] 22 Automate end-to-end tests and continuous integration: **verified** locally; the GitHub workflow waits for the first push
 - [ ] 23 Prepare real content and configuration
 - [ ] 24 Prepare a release candidate and client preview
 - [ ] 25 Launch the approved production release
@@ -152,6 +152,9 @@
 - Earlier versions of the testimonials can be deleted all together. Imported files and reviews hold stones only and are kept, because undoing needs them. Daily totals are kept.
 - The hourly limits stay as they were (20 and 10 for forms, 10 and 20 for sign-in). A limit for all visitors together was left out, because one person could then close the form or the sign-in for everyone.
 - Backups are our own small script, because some database plans have none and none covers the files. A restore refuses any database that holds records.
+- Part 22: no test is retried, and none may be flaky. Browsers that share a database get a stone each through `ownStone`.
+- The GitHub repository is public, so its workflow uses no secret and keeps no browser traces, only pictures of failed tests for seven days.
+- The large-stock test fails on wrong pages, scans without an index and too many connections, never on time, because time depends on the computer.
 
 ## Notes for later parts
 
@@ -605,6 +608,26 @@ Not tested: the real Atlas, Blob store or host, an outside review, and Safari on
 
 Changed paths: `next.config.ts`, `src/proxy.ts`, `src/lib/{admin,privacy,settings,starting-pages}.ts`, `src/server/{log,action-result,enquiry-request,indexes,settings}.ts`, `src/server/admin/{privacy,enquiries,inbox,settings}.ts`, `src/server/models/{enquiry,privacy-event,store-settings}.ts`, `src/app/admin/`, `src/app/api/{counts,admin/imports}/route.ts`, `src/components/admin/privacy-controls.tsx`, `scripts/{backup,db,local-database}.ts`, `package.json`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
+## Part 22 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint`, `pnpm typecheck` | Pass, no warnings |
+| `pnpm test:unit` | 124 passed |
+| `pnpm test:integration` | 188 passed |
+| `pnpm test:e2e` | 536 passed, 10 skipped, 0 failed: the last results of all 546 tests, run in groups with servers of their own after the last corrections |
+| `pnpm test:load` | Pass with 1,000 and 10,000 stones; at most 7 database connections |
+
+All of this ran in clean copies installed from the lockfile, without `.env.local`, because `pnpm dev` was open here. What each test covers, the commands and the measurements are in `docs/vithana/QA.md`.
+
+Failures on the way: a rehearsal of the workflow failed in three places (the link test in Firefox, the zoom test in Chromium and Android). In the final runs, one of three full browser passes failed: a shared address with a currency, on Android, after which 190 tests did not run. In each case the test looked a moment too early. For the last one a probe with a processor six times slower found the currency cookie still missing in 9 of 16 tries when the test moved on; it came within 0.1 s. The tests now wait for the finished state itself, without fixed pauses or retries. No file under `src` was changed.
+
+The next full run had one more failure: the inventory test in WebKit did not see "Sold" within 5 seconds, as in the Part 09 evidence. Its picture was overwritten before it was studied, so the cause is likely, not proven. The test did not fail again in 13 repeats. In 120 timed changes of stock none was lost, but on the development server they took up to 3.4 seconds. The checks of these two test files may now take 20 seconds, as the ones for compiling already could; a change that never appears still fails.
+
+Not tested: the workflow on GitHub, real devices, Atlas, Blob and a host.
+
+Changed paths: `.github/workflows/checks.yml`, `playwright.config.ts`, `package.json`, `tests/load/catalogue.ts`, `tests/unit/log.test.ts`, `tests/e2e/{catalogue,enquiries,gem-detail,layout,saved,smoke}.spec.ts`, `tests/e2e/storefront.ts`, `README.md`, `docs/vithana/{BRIEF,PROGRESS,QA}.md`.
+
 ## Pending external checks
 
 
@@ -626,6 +649,7 @@ Changed paths: `next.config.ts`, `src/proxy.ts`, `src/lib/{admin,privacy,setting
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
+- GitHub: the workflow `Checks` has never run. Look at its first result after the owner allows a push. It is fixed to Ubuntu 24.04 because of the MongoDB version.
 
 ## Prerequisites to note
 

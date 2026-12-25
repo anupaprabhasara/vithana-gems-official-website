@@ -2,21 +2,27 @@ import type { Page, TestInfo } from "@playwright/test";
 import { suggestSlug } from "@/lib/gem-form";
 import { ADMIN_URL, servers } from "../setup/admin";
 import { signIn } from "./sign-in";
-import { choose, ready } from "./storefront";
+import { choose, ownStone, ready } from "./storefront";
 import { expect, test } from "./test";
 
-// Runs against the production build. Each test that changes a stone has its
-// own one in each browser, because the browsers share one database.
+// Runs against the production build.
 const stones = {
-  changed: ["VG-025", "Demo Light blue Aquamarine"],
-  sold: ["VG-026", "Demo Green Emerald"],
-  changedWebkit: ["VG-027", "Demo Yellow Heliodor"],
-  soldWebkit: ["VG-028", "Demo Peach Morganite"],
-} as const;
+  changed: {
+    chromium: ["VG-025", "Demo Light blue Aquamarine"],
+    webkit: ["VG-027", "Demo Yellow Heliodor"],
+    firefox: ["VG-018", "Demo Green Garnet"],
+    android: ["VG-020", "Demo Red Spinel"],
+  },
+  sold: {
+    chromium: ["VG-026", "Demo Green Emerald"],
+    webkit: ["VG-028", "Demo Peach Morganite"],
+    firefox: ["VG-019", "Demo Brownish orange Garnet"],
+    android: ["VG-021", "Demo Pink Spinel"],
+  },
+};
 
 function stoneFor(kind: "changed" | "sold", info: TestInfo) {
-  const [reference, name] =
-    stones[info.project.name.endsWith("webkit") ? (`${kind}Webkit` as const) : kind];
+  const [reference, name] = ownStone(info, stones[kind]);
   return { reference, address: `/gems/${suggestSlug(name, reference)}` };
 }
 

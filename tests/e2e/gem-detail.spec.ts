@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { suggestSlug } from "@/lib/gem-form";
 import { servers } from "../setup/admin";
-import { choose, ready } from "./storefront";
+import { choose, ownStone, ready } from "./storefront";
 import { expect, test } from "./test";
 
 // Runs against the production build. VG-001 has three photographs and a report,
@@ -142,7 +142,8 @@ test("the full screen zooms, pans and closes by keyboard", async ({ page }) => {
   await expect(opener).toBeFocused();
   expect(await scrollY(page)).toBe(place);
   // The page shows what was looked at last.
-  await expect(photographs(page).getByText("Photograph 2 of 3")).toBeVisible();
+  // The closed full screen may still be in the document for a moment, unseen.
+  await expect(photographs(page).getByText("Photograph 2 of 3").filter({ visible: true })).toHaveCount(1);
 });
 
 test("a mouse zooms into a point and drags the photograph", async ({ page, isMobile }) => {
@@ -227,10 +228,12 @@ test("similar stones follow, and a sold one offers no request", async ({ page })
 });
 
 test("a report withdrawn while the page is open is explained", async ({ page, context }, info) => {
-  // Each browser has a stone of its own, because they share one database.
-  const [reference, name] = info.project.name.endsWith("webkit")
-    ? ["VG-024", "Demo Black Spinel"]
-    : ["VG-016", "Demo Orange Garnet"];
+  const [reference, name] = ownStone(info, {
+    chromium: ["VG-016", "Demo Orange Garnet"],
+    webkit: ["VG-024", "Demo Black Spinel"],
+    firefox: ["VG-032", "Demo Grey Moonstone"],
+    android: ["VG-008", "Demo Blue Sapphire"],
+  });
   const address = `/gems/${suggestSlug(name, reference)}`;
   await openGem(page, address);
   const link = page.getByRole("link", { name: /laboratory report/ });

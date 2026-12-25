@@ -101,9 +101,10 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - Reports never call a listed or offered price revenue. A rate without a denominator is "No data", never 0.
 - Spreadsheet columns are fixed in `src/lib/transfer.ts`; never rename one. A new gem field needs a column there and in `toCells` in `src/server/admin/transfers.ts`, unless it is private. The owner's guide is `docs/vithana/SPREADSHEETS.md`.
 - Validate external input with Zod. Import from `src` using `@/`.
-- Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production.
+- Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production. A test that changes a stone takes one for each browser through `ownStone` in `tests/e2e/storefront.ts`. A new feature needs a line in the release checklist in `docs/vithana/QA.md`.
 - Add each new environment variable, with an empty value, to `.env.example`; tests blank every name listed there. Real values go only in `.env.local` or the hosting settings.
 - Read the guides in `node_modules/next/dist/docs/` before using a Next.js API. Cache Components is on. Error boundaries receive `retry`.
 - `.claude/` is the prompt pack. Never edit it during a build or serve it.
+- The repository on GitHub is public, and so are the logs and files of its workflow. Never let a workflow use a secret or keep traces of browser tests.
 - Never invent gemstones, prices, testimonials, contact details, certificates or policies. Record what is missing in PROGRESS.md.
 - Do not push, deploy, change DNS, buy services or touch production data without explicit owner authorisation.

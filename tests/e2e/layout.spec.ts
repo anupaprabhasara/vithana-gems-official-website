@@ -202,8 +202,8 @@ test("a slow answer is announced where it was asked for", async ({ page, isMobil
   await expect(page.locator("[data-pending]")).toHaveCount(0);
 });
 
-test("nothing moves by itself while a stone's page loads", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Safari does not measure layout shifts");
+test("nothing moves by itself while a stone's page loads", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium measures layout shifts");
   await page.addInitScript(() => {
     const state = window as unknown as { shift: number };
     state.shift = 0;
