@@ -7,12 +7,14 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | Suite | Passed | Failed | Skipped | Command |
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
-| Unit | 124 | 0 | 0 | `pnpm test:unit` |
-| Integration, with a replica set of its own | 188 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 536 | 0 | 10 | `pnpm test:e2e` |
+| Unit | 131 | 0 | 0 | `pnpm test:unit` |
+| Integration, with a replica set of its own | 192 | 0 | 0 | `pnpm test:integration` |
+| Production build and browsers | 539 | 0 | 10 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
-**Blocked: 1.** The GitHub workflow has never run, because nothing has been pushed.
+The browser line gives the last result of each test. In the full run of Part 23 two inventory tests ran out of time on a busy computer; both passed when their group was repeated (`PROGRESS.md`). The large stock was last measured in Part 22.
+
+**Open: 1.** The GitHub workflow has started, but had no complete result yet on 2026-12-25.
 
 The ten skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), and layout shifts, which only Chromium measures (2).
 
