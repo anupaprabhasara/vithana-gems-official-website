@@ -205,6 +205,10 @@ export const categoryHref = (category: string) =>
 
 export const gemHref = (slug: string) => `${sitePages.gems.href}/${slug}`;
 
+/** Opens the stone's page with the quotation form already open. */
+export const QUOTATION_KEY = "request";
+export const quotationHref = (slug: string) => `${gemHref(slug)}?${QUOTATION_KEY}=quotation`;
+
 /** What can be taken away from a query on its own. */
 export type FilterKey = "q" | "category" | "price" | "carats" | "report" | ListFilter;
 

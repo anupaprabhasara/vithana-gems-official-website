@@ -85,6 +85,12 @@ export async function findRenamedCategory(slug: string): Promise<string | null> 
   return target?.slug ?? null;
 }
 
+/** These stones as visitors may see them now. Any that is not listed is left out. */
+export async function findGemsByReference(references: string[]): Promise<PublicGem[]> {
+  await connectDatabase();
+  return toPublicGems(await Gem.find({ ...published, reference: { $in: references } }).lean());
+}
+
 /** Which of these addresses still lead to a listing, directly or by a redirect. */
 export async function findListedSlugs(slugs: string[]): Promise<Set<string>> {
   const found = await Promise.all(

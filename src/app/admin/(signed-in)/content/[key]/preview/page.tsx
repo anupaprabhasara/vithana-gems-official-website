@@ -84,7 +84,7 @@ function Shown({ preview, isHome }: { preview: ContentPreview; isHome: boolean }
           <Suspense>
             <div className={gemGridStyles}>
               {preview.gems.map((gem) => (
-                <GemCard key={gem.reference} gem={gem} headingLevel="h3" />
+                <GemCard key={gem.reference} gem={gem} headingLevel="h3" controls={null} />
               ))}
             </div>
           </Suspense>

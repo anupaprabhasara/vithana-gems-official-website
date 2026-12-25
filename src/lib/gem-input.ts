@@ -3,6 +3,8 @@ import { parseDecimal } from "./decimal";
 import {
   classifications,
   MEASURE_PLACES,
+  REFERENCE_LENGTH,
+  REFERENCE_PATTERN,
   transparencies,
   treatments,
 } from "./gem";
@@ -28,9 +30,9 @@ export const referenceSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .max(40)
+  .max(REFERENCE_LENGTH)
   .regex(
-    /^[A-Z0-9]+(-[A-Z0-9]+)*$/,
+    REFERENCE_PATTERN,
     "Use letters, numbers and single hyphens, for example VG-001",
   );
 

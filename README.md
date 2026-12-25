@@ -45,6 +45,10 @@ Visitors browse at `/gems`, and each stone has its own page. With the local data
 
 The header search finds a stone by its full ID, by words in its name or by its category. Filters, order and price limits are part of the address, so a filtered list can be bookmarked and shared.
 
+## Wishlist and comparison
+
+Visitors save stones at `/wishlist` and compare up to four at `/compare`, without an account. Both lists stay in the visitor's browser and hold only stone IDs. Photographs, prices and availability are read afresh from `/api/gems` each time.
+
 ## Quotation requests and messages
 
 Visitors ask for a quotation on the page of an available stone and send general messages at `/contact`. Both forms need the database. Each request is saved, and the page shows the visitor a reference. The site sends no email. Every admin page shows the number of new requests beside "Enquiries", and the overview starts with new requests and follow-ups that are due. After updating the project, run `pnpm db:indexes` (or `pnpm db:seed`) once, because these records rely on new indexes.

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { savedPages, sitePages, type SiteNavigation } from "@/lib/site";
 import { getShellContent } from "@/server/content";
+import { SavedCount } from "../saved/saved-count";
 import { CurrencySelector } from "../currency";
 import { Icon, type IconName } from "../ui/icon";
 import { MobileMenu } from "./mobile-menu";
@@ -49,12 +50,17 @@ export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
               key={page}
               href={sitePages[page].href}
               // Small phones have room for one; Compare stays in the menu.
-              className={`${page === "compare" ? "hidden sm:flex" : "flex"} min-h-11 min-w-11 items-center justify-center gap-2 hover:text-gold aria-[current]:text-gold`}
+              className={`${page === "compare" ? "hidden sm:flex" : "flex"} relative min-h-11 min-w-11 items-center justify-center gap-2 hover:text-gold xl:gap-4 aria-[current]:text-gold`}
             >
               <Icon name={page} />
               <span className="sr-only xl:not-sr-only">
                 {sitePages[page].label}
               </span>
+              {/* On the corner of the icon, so nothing moves when it appears. */}
+              <SavedCount
+                list={page}
+                className="absolute top-0.5 left-6 min-w-4.5 bg-gold px-1 text-center text-sm leading-4.5 font-semibold text-navy xl:left-3.5"
+              />
             </NavLink>
           ))}
         </div>
@@ -92,15 +98,19 @@ async function HeaderLinks({ navigation }: { navigation: SiteNavigation }) {
 
 async function MenuLinks({ navigation }: { navigation: SiteNavigation }) {
   const { menu } = (await getShellContent(navigation)).links;
+  const listAt = (href: string) => savedPages.find((page) => sitePages[page].href === href);
   return (
     <ul>
       {menu.map(({ href, label }) => (
         <li key={href} className="border-b border-white/20">
           <NavLink
             href={href}
-            className="flex min-h-13 items-center font-serif text-2xl hover:text-gold aria-[current]:text-gold"
+            className="flex min-h-13 items-center gap-3 font-serif text-2xl hover:text-gold aria-[current]:text-gold"
           >
             {label}
+            {listAt(href) && (
+              <SavedCount list={listAt(href)!} className="font-sans text-lg text-gold" />
+            )}
           </NavLink>
         </li>
       ))}

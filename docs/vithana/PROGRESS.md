@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 14 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 15 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 15, guest wishlists and comparison (`/vithana next`).
+**Next step:** Part 16, the company and buyer information pages (`/vithana next`).
 
 ## Checklist
 
@@ -20,7 +20,7 @@
 - [x] 12 Create the premium home page: **verified** locally
 - [x] 13 Finish search, filtering and sorting: **verified** locally
 - [x] 14 Polish gem detail, zoom and recommendations: **verified** locally
-- [ ] 15 Add guest wishlists and comparison
+- [x] 15 Add guest wishlists and comparison: **verified** locally
 - [ ] 16 Complete the company and buyer information pages
 - [ ] 17 Build safe spreadsheet catalogue transfers
 - [ ] 18 Build dashboard reporting and follow-up views
@@ -110,6 +110,12 @@
 - On small screens the request button waits at the bottom of the screen and has its own place after the facts, so there is one button and nothing stays covered. On very low screens it stays in its place.
 - A report that cannot be opened answers 404 or 503 with a small readable page, because it opens in a tab of its own.
 - No index was added for the filters. On 5,000 synthetic stones every page came straight from an existing index; counts read all published stones in about 20 to 65 ms. Look again if stock ever passes some 20,000.
+- The wishlist (up to 60 stones) and the comparison (up to 4) are in the browser's local storage under `vithana-wishlist` and `vithana-compare`, with a version and stone IDs only. Damaged entries are dropped. If storage is refused, the lists last until a reload, and the page says so.
+- Every change starts from what is stored at that moment, so two open tabs do not overwrite each other.
+- `/api/gems?references=` gives the current public form of up to 60 stones. A draft, an archived stone and an unknown ID all look the same: not listed.
+- One removal can be undone. Clearing the wishlist asks first; clearing the comparison does not.
+- `?request=quotation` on a stone's page opens the form at once. The comparison links to it for available stones.
+- On small phones the header has no room for Compare. A link appears beside the stone just chosen, and Compare is in the menu and on the wishlist page.
 
 ## Notes for later parts
 
@@ -127,12 +133,11 @@
 - Any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
 - Part 19: filtered and searched addresses have no `noindex` or canonical address yet.
 - Part 20: on phones the five or six orders fill up to three rows above the results. Consider something shorter.
-- Part 15: the panel in `GemDetail` has room for the wishlist and compare buttons. On small screens only the element with `action-bar` stays on screen.
 - `findSimilarGems` ranks every available stone in the database for each page view. Look again if stock ever passes some 20,000.
-- Parts 16 and 21: mention the `currency` cookie in the privacy page.
+- Parts 16 and 21: mention the `currency` cookie and the two lists in the browser in the privacy page.
+- Part 19: `/wishlist` and `/compare` are personal, so consider `noindex`. `?request=quotation` already has the stone's canonical address.
 - Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
 - Part 17: keep import files private through `src/server/media/storage.ts`. Reading Excel needs one package, which the owner should approve; CSV needs none.
-- Part 15: the header links to Wishlist and Compare have no counts yet.
 
 ## Awaiting owner confirmation
 
@@ -411,6 +416,24 @@ Covered: buttons, arrow keys, Home, End and swipes; zoom by key, button, click a
 Not tested: swipes were simulated events, not a real finger; pinching, slow connections and real devices were not tried. No gallery of more than three photographs was tested. Real photographs were not available.
 
 Changed paths: `src/components/gem/{gallery-frame,gem-gallery,photo-viewer,use-swipe,gem-detail,gem-facts}`, `src/components/ui/{drawer,icon,keep-focus-inside}`, `src/components/enquiry/quotation-form.tsx`, `src/app/globals.css`, `src/app/(site)/gems/[slug]/page.tsx`, `src/app/api/gems/[slug]/report/route.ts`, `src/server/gems.ts`, `playwright.config.ts`, `tests/`, `docs/vithana/`.
+
+## Part 15 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit and integration tests | 251 passed |
+| `next build` | Pass |
+| Browser tests | 254 passed and 4 skipped, in two groups run at the same time (196 on the production build, 58 on the development server) |
+
+All checks ran in a temporary copy without `.env.local`, because `pnpm dev` was open here. The skipped tests are the same four as in Part 14. After that run the focus outline of the comparison was moved outside the table, and the 22 tests of the lists passed again on a new build.
+
+The first run of the new tests found that hidden words in the table made the whole page scroll sideways on phones, and that four stones did not quite fit a tablet. Both are fixed.
+
+Covered: saving, reload, removal and undo by keyboard, clearing, a fifth stone, two tabs, refused and damaged storage, a lost connection, sold, archived and draft stones, a hidden sold price (integration), both currencies, a quotation form opened from the comparison, and widths of 320, 390, 768 and 1440 pixels. Several screenshots were inspected. Real phones and screen readers were not tested.
+
+Changed paths: `src/lib/{saved,gem,gem-input,catalogue,site}.ts`, `src/server/gems.ts`, `src/app/api/gems/route.ts`, `src/app/(site)/{wishlist,compare,gems/[slug]}/page.tsx`, `src/app/admin/(signed-in)/content/[key]/preview/page.tsx`, `src/components/saved/`, `src/components/{gem,home,site,enquiry,ui}/`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
 ## Pending external checks
 

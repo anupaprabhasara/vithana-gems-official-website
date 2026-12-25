@@ -1,7 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "react";
+import { QUOTATION_KEY } from "@/lib/catalogue";
 import { countryNames } from "@/lib/countries";
 import {
   contactMethodLabels,
@@ -35,9 +36,12 @@ const methods = contactMethods.map((value) => ({ value, label: contactMethodLabe
 /**
  * The way to ask for a quotation. A stone that is reserved or sold offers none,
  * but a form already in use stays, so nothing typed disappears with the stone.
+ * An address made by `quotationHref` opens the form at once.
  */
 export function QuotationRequest(props: Props) {
   const [open, setOpen] = useState(false);
+  const asked = useSearchParams().get(QUOTATION_KEY) === "quotation";
+  if (asked && !open && props.gem.quotable) setOpen(true);
   if (open) return <QuotationForm {...props} />;
   if (!props.gem.quotable) return null;
   return (

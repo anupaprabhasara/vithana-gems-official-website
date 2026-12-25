@@ -6,6 +6,7 @@ import { QuotationRequest } from "@/components/enquiry/quotation-form";
 import { GemCard } from "@/components/gem/gem-card";
 import { GemDetail, GemDetailSkeleton } from "@/components/gem/gem-detail";
 import { Price } from "@/components/gem/price";
+import { SaveControls } from "@/components/saved/save-controls";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { Notice } from "@/components/ui/feedback";
 import { gemHref } from "@/lib/catalogue";
@@ -61,6 +62,7 @@ async function Listing({ params, searchParams }: Props) {
           gem={gem}
           price={<Price prices={gem.prices} />}
           reportHref={`/api/gems/${gem.slug}/report`}
+          controls={<SaveControls gem={gem} />}
           notice={!gem.quotable && <StockNotice gem={gem} />}
           action={
             // Always here, so that a form in use survives a change of stock.

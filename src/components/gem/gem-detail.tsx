@@ -15,6 +15,7 @@ export function GemDetail({
   price,
   reportHref,
   notice,
+  controls,
   action,
 }: {
   gem: PublicGem;
@@ -23,6 +24,8 @@ export function GemDetail({
   reportHref?: string;
   /** Why the stone cannot be quoted. Follows the price. */
   notice?: ReactNode;
+  /** Saving and comparing. */
+  controls?: ReactNode;
   /** What can be done with the stone now. */
   action?: ReactNode;
 }) {
@@ -53,6 +56,7 @@ export function GemDetail({
             View the laboratory report (opens a new tab)
           </a>
         )}
+        {controls && <div className="mt-3">{controls}</div>}
         {notice && <div className="mt-4">{notice}</div>}
       </div>
       {action && (

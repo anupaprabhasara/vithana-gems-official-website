@@ -1,6 +1,8 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { gemHref } from "@/lib/catalogue";
 import { formatCarats, type PublicGem } from "@/lib/gem";
+import { SaveControls } from "../saved/save-controls";
 import { GalleryFrame } from "./gallery-frame";
 import { Price } from "./price";
 import { StatusLabel } from "./status-label";
@@ -15,10 +17,13 @@ export function GemCard({
   gem,
   headingLevel: Heading = "h2",
   eager,
+  controls = <SaveControls gem={gem} />,
 }: {
   gem: PublicGem;
   headingLevel?: "h2" | "h3";
   eager?: boolean;
+  /** Buttons below the price. */
+  controls?: ReactNode;
 }) {
   return (
     <article className="group relative flex min-w-0 flex-col">
@@ -44,11 +49,13 @@ export function GemCard({
       <p className="mt-2 text-lg">
         <Price prices={gem.prices} />
       </p>
+      {/* Later in the document than the link, so it lies above it. */}
+      {controls && <div className="relative mt-1">{controls}</div>}
     </article>
   );
 }
 
-function GemCardSkeleton() {
+export function GemCardSkeleton() {
   return (
     <div className="flex flex-col motion-safe:animate-pulse">
       <div className="aspect-square bg-line" />
@@ -56,6 +63,7 @@ function GemCardSkeleton() {
       <div className="mt-1 h-7 w-4/5 bg-line" />
       <div className="mt-2 h-5 w-1/3 bg-line" />
       <div className="mt-3 h-6 w-1/2 bg-line" />
+      <div className="mt-3 h-7 w-3/4 bg-line" />
     </div>
   );
 }

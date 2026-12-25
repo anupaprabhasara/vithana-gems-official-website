@@ -9,11 +9,11 @@ import {
 
 type Fact = [label: string, value: string | number | null];
 
-/** Every attribute of a stone, in groups. A missing fact is stated, never left out. */
-export function GemFacts({ gem }: { gem: PublicGem }) {
+/** Every attribute of a stone, in groups. All stones have the same ones in the same order. */
+export function gemFacts(gem: PublicGem): { title: string; facts: Fact[] }[] {
   const size = (micron: number | null) => micron && formatMillimetres(micron);
   const treatment = gem.treatment && treatmentLabels[gem.treatment];
-  const groups: { title: string; facts: Fact[] }[] = [
+  return [
     {
       title: "The stone",
       facts: [
@@ -48,9 +48,17 @@ export function GemFacts({ gem }: { gem: PublicGem }) {
       ],
     },
   ];
+}
+
+/** A missing fact is stated, never left out. */
+export function FactValue({ value }: { value: Fact[1] }) {
+  return value ?? <span className="text-slate">Not specified</span>;
+}
+
+export function GemFacts({ gem }: { gem: PublicGem }) {
   return (
     <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
-      {groups.map(({ title, facts }) => (
+      {gemFacts(gem).map(({ title, facts }) => (
         <section key={title} aria-label={title} className="min-w-0">
           <h2 className="mb-2 text-2xl font-semibold">{title}</h2>
           <dl className="border-t border-line">
@@ -61,7 +69,7 @@ export function GemFacts({ gem }: { gem: PublicGem }) {
               >
                 <dt className="text-slate">{label}</dt>
                 <dd className="wrap-anywhere">
-                  {value ?? <span className="text-slate">Not specified</span>}
+                  <FactValue value={value} />
                 </dd>
               </div>
             ))}

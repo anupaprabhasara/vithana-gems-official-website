@@ -16,13 +16,13 @@ const paths = {
 export type IconName = keyof typeof paths;
 
 /** Decorative only: the control around it carries the name. */
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, filled = false }: { name: IconName; filled?: boolean }) {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
       className="size-5 flex-none"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth="1.5"
       strokeLinecap="round"

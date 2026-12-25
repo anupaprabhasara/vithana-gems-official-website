@@ -67,6 +67,14 @@ export const treatmentLabels: Record<Treatment, string> = {
   other: "Other treatment",
 };
 
+/** The form of a stone's permanent ID, for example VG-001. */
+export const REFERENCE_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*$/;
+export const REFERENCE_LENGTH = 40;
+export const isReference = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.length <= REFERENCE_LENGTH &&
+  REFERENCE_PATTERN.test(value);
+
 /** Carats and millimetres are both stored in thousandths. */
 export const MEASURE_PLACES = 3;
 

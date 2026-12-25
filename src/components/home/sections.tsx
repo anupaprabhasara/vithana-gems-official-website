@@ -9,6 +9,7 @@ import { Blocks, TestimonialQuote } from "../content/page-content";
 import { GalleryFrame } from "../gem/gallery-frame";
 import { GemCard, gemGridStyles } from "../gem/gem-card";
 import { Price } from "../gem/price";
+import { SaveControls } from "../saved/save-controls";
 import { textLinkStyles } from "../ui/button";
 
 // Every section leaves itself out when it has nothing to show.
@@ -117,6 +118,9 @@ export function Newest({ gems }: { gems: PublicGem[] }) {
                 <p className="mt-1">
                   <Price prices={gem.prices} />
                 </p>
+                <div className="relative">
+                  <SaveControls gem={gem} />
+                </div>
               </div>
             </li>
           ))}
