@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GemEditor } from "@/components/admin/gems/gem-editor";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles } from "@/components/ui/button";
 import { emptyGemForm } from "@/lib/gem-form";
 import { requireAdminPage } from "@/server/admin/access";
@@ -23,19 +24,21 @@ export default async function NewGemPage() {
         It is saved as a private draft. Leave anything you do not know blank: visitors then read
         “Not specified”.
       </p>
-      <GemEditor
-        loaded={{
-          id: null,
-          reference: "",
-          revision: 0,
-          publication: "draft",
-          stock: "available",
-          values: emptyGemForm,
-        }}
-        problems={[]}
-        categories={categories}
-        files={files}
-      />
+      <WhenReady>
+        <GemEditor
+          loaded={{
+            id: null,
+            reference: "",
+            revision: 0,
+            publication: "draft",
+            stock: "available",
+            values: emptyGemForm,
+          }}
+          problems={[]}
+          categories={categories}
+          files={files}
+        />
+      </WhenReady>
     </>
   );
 }

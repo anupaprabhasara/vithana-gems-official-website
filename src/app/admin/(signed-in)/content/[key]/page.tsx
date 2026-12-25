@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentEditor } from "@/components/admin/content/content-editor";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { contentTitles, isSuggestion, parseContentKey } from "@/lib/content";
@@ -56,7 +57,9 @@ export default async function ContentItemPage({ params }: PageProps<"/admin/cont
           </Notice>
         </div>
       )}
-      <ContentEditor key={key} contentKey={key} loaded={editor} />
+      <WhenReady>
+        <ContentEditor key={key} contentKey={key} loaded={editor} />
+      </WhenReady>
     </>
   );
 }

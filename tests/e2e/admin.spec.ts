@@ -156,3 +156,24 @@ test("the storefront stays anonymous", async ({ context, page }) => {
   expect(outside).toEqual([]);
   expect(await context.cookies()).toEqual([]);
 });
+
+test("no editor takes text before it can record it", async ({ page, context }) => {
+  await signIn(context);
+  await page.goto("/admin/gems?q=VG-012");
+  const gem = await page.getByRole("list", { name: "Gems" }).getByRole("link").getAttribute("href");
+  const addresses = [gem!, `${gem}/photos`, "/admin/gems/new", "/admin/categories", "/admin/content/home", "/admin/media", "/admin/settings"];
+  // As on a slow connection: the page is there, its scripts are not.
+  const scripts = /\/_next\/static\/.*\.js/;
+  await context.route(scripts, (route) => route.abort());
+  const slow = await context.newPage();
+  const fields = slow.getByRole("main").locator("input, select, textarea");
+  for (const address of addresses) {
+    await slow.goto(address);
+    await expect(fields.first(), address).toBeAttached();
+    expect(await fields.and(slow.locator(":enabled")).count(), address).toBe(0);
+  }
+  await context.unroute(scripts);
+  await slow.goto(gem!);
+  await slow.getByLabel(/^Price in USD/).first().fill("801.00");
+  await expect(slow.getByText("Not saved yet.", { exact: true })).toBeVisible();
+});

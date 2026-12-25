@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CategoryManager } from "@/components/admin/category-manager";
+import { WhenReady } from "@/components/admin/when-ready";
 import { requireAdminPage } from "@/server/admin/access";
 import { listCategories } from "@/server/admin/categories";
 
@@ -15,7 +16,9 @@ export default async function CategoriesPage() {
       <p className="mt-3 max-w-prose text-slate">
         Visitors see categories in this order. A hidden category cannot hold published listings.
       </p>
-      <CategoryManager categories={categories} />
+      <WhenReady>
+        <CategoryManager categories={categories} />
+      </WhenReady>
     </>
   );
 }

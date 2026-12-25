@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UploadForm } from "@/components/admin/transfers/upload-form";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/form";
 import { publicationLabels, publicationStates, stockLabels, stockStates } from "@/lib/gem";
@@ -97,7 +98,9 @@ export default async function ImportsPage() {
         <h2 id="upload" className="mb-4 text-2xl font-semibold">
           Upload changes
         </h2>
-        <UploadForm />
+        <WhenReady>
+          <UploadForm />
+        </WhenReady>
         <details className="mt-6">
           <summary className="min-h-11 cursor-pointer py-2 font-semibold">
             Columns and allowed values

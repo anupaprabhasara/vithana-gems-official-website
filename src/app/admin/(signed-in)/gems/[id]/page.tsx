@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { GemEditor } from "@/components/admin/gems/gem-editor";
 import { ReportEditor } from "@/components/admin/media/gallery-editor";
 import { GemPhotographs } from "@/components/admin/media/gem-media";
+import { WhenReady } from "@/components/admin/when-ready";
 import { StatusLabel } from "@/components/gem/status-label";
 import { actionLinkStyles } from "@/components/ui/button";
 import { publicationLabels } from "@/lib/gem";
@@ -36,14 +37,16 @@ export default async function EditGemPage({ params }: PageProps<"/admin/gems/[id
         <span>{publicationLabels[saved.publication]}</span>
         <StatusLabel stock={saved.stock} />
       </p>
-      <GemEditor
-        loaded={saved}
-        problems={problems}
-        categories={categories}
-        files={files}
-        photographs={editable ? <GemPhotographs media={media} /> : null}
-        report={editable ? <ReportEditor media={media} /> : null}
-      />
+      <WhenReady>
+        <GemEditor
+          loaded={saved}
+          problems={problems}
+          categories={categories}
+          files={files}
+          photographs={editable ? <GemPhotographs media={media} /> : null}
+          report={editable ? <ReportEditor media={media} /> : null}
+        />
+      </WhenReady>
       <section aria-labelledby="history" className="mt-12">
         <h2 id="history" className="text-2xl font-semibold">
           History

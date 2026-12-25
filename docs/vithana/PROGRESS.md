@@ -27,7 +27,7 @@
 - [x] 19 Set up SEO and link sharing: **verified** locally; search tools and real link previews wait for release
 - [x] 20 Refine responsive design, motion and accessibility: **verified** locally; real devices, screen readers and field speed wait
 - [x] 21 Review security, privacy and recovery: **verified** locally; a backup of the real services, the host's network addresses and the retention period wait
-- [x] 22 Automate end-to-end tests and continuous integration: **verified** locally; the GitHub workflow waits for the first push
+- [x] 22 Automate end-to-end tests and continuous integration: **verified** locally; the browser tests have not yet passed on GitHub
 - [x] 23 Prepare real content and configuration: **verified** locally; the host, the accounts and all real content wait for the owner
 - [ ] 24 Prepare a release candidate and client preview
 - [ ] 25 Launch the approved production release
@@ -629,7 +629,9 @@ Failures on the way: a rehearsal of the workflow failed in three places (the lin
 
 The next full run had one more failure: the inventory test in WebKit did not see "Sold" within 5 seconds, as in the Part 09 evidence. Its picture was overwritten before it was studied, so the cause is likely, not proven. The test did not fail again in 13 repeats. In 120 timed changes of stock none was lost, but on the development server they took up to 3.4 seconds. The checks of these two test files may now take 20 seconds, as the ones for compiling already could; a change that never appears still fails.
 
-Not tested: the workflow on GitHub, real devices, Atlas, Blob and a host.
+The first run on GitHub (commit `b7cda40`) passed the unit, integration and large-stock jobs. Its browser job had 533 passed, 10 skipped and 3 failed, all in WebKit. In two of them, text typed into the gem editor was missing. That led to a real fault: before its scripts were ready, an administrator page showed fields that did not record what was typed, so a price could be missing from what was saved. With scripts held back by 2.5 seconds this happened in 4 of 4 tries on the finished site; the contact form for visitors kept its text. `WhenReady` now keeps these forms closed until then. A new test failed on the earlier build, with 36 open fields, and passes in three browsers. After the change all browser tests passed: 539, with 10 skipped. The third failure is not explained: after the menu closed, the page stood 68 pixels higher than before. It has not happened on this computer.
+
+Not tested: real devices, Atlas, Blob and a host.
 
 Changed paths: `.github/workflows/checks.yml`, `playwright.config.ts`, `package.json`, `tests/load/catalogue.ts`, `tests/unit/log.test.ts`, `tests/e2e/{catalogue,enquiries,gem-detail,layout,saved,smoke}.spec.ts`, `tests/e2e/storefront.ts`, `README.md`, `docs/vithana/{BRIEF,PROGRESS,QA}.md`.
 
@@ -675,7 +677,7 @@ Changed paths: `scripts/{check-config,config-rules}.ts`, `src/server/content.ts`
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
-- GitHub: the workflow `Checks` first ran on 2026-12-25. The first run was cancelled and the second, for commit `34b9e9d`, was still running when this was written. Look at its result. It is fixed to Ubuntu 24.04 because of the MongoDB version.
+- GitHub: the browser job of the workflow `Checks` has not passed yet (Part 22 evidence). Later runs were cancelled by newer pushes. Look at the latest result, above all at "the page stays where it was behind the menu" in WebKit. The workflow is fixed to Ubuntu 24.04 because of the MongoDB version.
 
 ## Prerequisites to note
 

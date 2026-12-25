@@ -9,6 +9,7 @@ import {
   StoneControls,
 } from "@/components/admin/enquiries/enquiry-controls";
 import { ErasureForm } from "@/components/admin/privacy-controls";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import type { ContactMethod } from "@/lib/enquiry";
 import { requireAdminPage } from "@/server/admin/access";
@@ -93,7 +94,9 @@ export default async function EnquiryPage({
                 </p>
               </Section>
               <Section id="notes" title="Private notes">
-                <NoteForm reference={reference} />
+                <WhenReady>
+                  <NoteForm reference={reference} />
+                </WhenReady>
                 {enquiry.notes.length > 0 && (
                   <ul aria-label="Notes" className="mt-6 border-t border-line">
                     {enquiry.notes.map(({ at, text }, index) => (
@@ -106,18 +109,24 @@ export default async function EnquiryPage({
                 )}
               </Section>
               <Section id="personal" title="Personal details">
-                <ErasureForm reference={reference} />
+                <WhenReady>
+                  <ErasureForm reference={reference} />
+                </WhenReady>
               </Section>
             </>
           )}
         </div>
         <div className="min-w-0">
           <Section id="status" title="Status">
-            <StateControls {...{ reference, revision, kind, state }} />
+            <WhenReady>
+              <StateControls {...{ reference, revision, kind, state }} />
+            </WhenReady>
           </Section>
           {stone && (
             <Section id="stone" title="The stone today">
-              <StoneControls stone={stone} won={state === "won"} />
+              <WhenReady>
+                <StoneControls stone={stone} won={state === "won"} />
+              </WhenReady>
             </Section>
           )}
           {!enquiry.erasedAt && (
@@ -127,11 +136,13 @@ export default async function EnquiryPage({
                   ? `${enquiry.followUpText}${enquiry.followUpDue ? " (due)" : ""}`
                   : "None planned"}
               </p>
-              <FollowUpForm
-                {...{ reference, revision }}
-                followUpOn={enquiry.followUpOn}
-                today={enquiry.today}
-              />
+              <WhenReady>
+                <FollowUpForm
+                  {...{ reference, revision }}
+                  followUpOn={enquiry.followUpOn}
+                  today={enquiry.today}
+                />
+              </WhenReady>
             </Section>
           )}
           <Section id="history" title="History">

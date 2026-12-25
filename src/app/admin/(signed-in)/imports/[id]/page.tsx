@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TransferControls, UndoButton } from "@/components/admin/transfers/transfer-controls";
 import { TransferRows } from "@/components/admin/transfers/transfer-rows";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { sriLankanTime } from "@/lib/time";
@@ -88,7 +89,9 @@ export default async function TransferPage({
               "Some stones were left as they are. The reasons are below."}
           </Notice>
         )}
-        <TransferControls transfer={transfer} />
+        <WhenReady>
+          <TransferControls transfer={transfer} />
+        </WhenReady>
         {!undo && state === "done" && counts.applied > 0 && <UndoButton id={id} />}
       </div>
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReportEditor } from "@/components/admin/media/gallery-editor";
 import { GemPhotographs } from "@/components/admin/media/gem-media";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { requireAdminPage } from "@/server/admin/access";
@@ -42,13 +43,17 @@ export default async function GemPhotosPage({
             <h2 id="photos" className="mb-4 text-2xl font-semibold">
               Photographs
             </h2>
-            <GemPhotographs media={media} />
+            <WhenReady>
+              <GemPhotographs media={media} />
+            </WhenReady>
           </section>
           <section aria-labelledby="report" className="mt-12">
             <h2 id="report" className="mb-4 text-2xl font-semibold">
               Laboratory report
             </h2>
-            <ReportEditor media={media} />
+            <WhenReady>
+              <ReportEditor media={media} />
+            </WhenReady>
           </section>
         </>
       )}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SettingsEditor } from "@/components/admin/settings-form";
+import { WhenReady } from "@/components/admin/when-ready";
 import { requireAdminPage } from "@/server/admin/access";
 import { getSettingsEditor } from "@/server/admin/settings";
 
@@ -16,7 +17,9 @@ export default async function SettingsPage() {
         Each choice takes effect as soon as it is saved. Tick a choice once the owner has decided
         on it. The tick is a reminder for you and changes nothing on the site.
       </p>
-      <SettingsEditor saved={saved} />
+      <WhenReady>
+        <SettingsEditor saved={saved} />
+      </WhenReady>
     </>
   );
 }

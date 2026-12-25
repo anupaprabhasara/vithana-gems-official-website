@@ -14,7 +14,7 @@ What is tested automatically, how to repeat it, and what a person still has to c
 
 The browser line gives the last result of each test. In the full run of Part 23 two inventory tests ran out of time on a busy computer; both passed when their group was repeated (`PROGRESS.md`). The large stock was last measured in Part 22.
 
-**Open: 1.** The GitHub workflow has started, but had no complete result yet on 2026-12-25.
+**Open: 1.** On GitHub the browser tests have not passed yet. The first run had 3 failures in WebKit. Two led to a correction (below); the third, the place of the page after the menu closes, is not explained. The other three jobs passed.
 
 The ten skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), and layout shifts, which only Chromium measures (2).
 
@@ -141,6 +141,7 @@ The repository is public, so anybody can read the logs and the files of a failed
 - The layout shift test would have passed in Firefox without measuring anything. It now runs in Chromium only.
 - Three tests failed only when the computer was slow. One read links that were just being replaced. One found the text of the closed full screen a moment too long. One left a shared address before the browser had kept its currency, which takes up to 0.1 s after the page comes alive. All now wait for the finished state itself, without fixed pauses.
 - The inventory tests use the development server, which took up to 3.4 seconds for a change with six tests at once. One check gave up after 5 seconds, most likely for that reason. These checks may now take 20 seconds; a change that never appears still fails.
+- Administrator forms showed fields before they could record what was typed, so on a slow connection a price could be missing from what was saved. They now stay closed until then. Covered by e2e `admin` "no editor takes text".
 - The currency on the wishlist had no browser test.
 
 ## Not covered by any test

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AssetList, CleanupList } from "@/components/admin/media/asset-list";
 import { stateLabels } from "@/components/admin/media/labels";
 import { LibraryUploader } from "@/components/admin/media/uploader";
+import { WhenReady } from "@/components/admin/when-ready";
 import { actionLinkStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import type { AssetState } from "@/lib/media";
@@ -45,7 +46,9 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
         <h2 id="add" className="mb-4 text-2xl font-semibold">
           Add files
         </h2>
-        <LibraryUploader />
+        <WhenReady>
+          <LibraryUploader />
+        </WhenReady>
       </section>
 
       {gems.length > 0 && (
@@ -100,9 +103,13 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
               <p>{unused ? "There is nothing to clean up." : "Choose another list above."}</p>
             </EmptyState>
           ) : unused ? (
-            <CleanupList assets={unused} />
+            <WhenReady>
+              <CleanupList assets={unused} />
+            </WhenReady>
           ) : (
-            <AssetList key={`${state}-${page}`} assets={library!.assets} />
+            <WhenReady>
+              <AssetList key={`${state}-${page}`} assets={library!.assets} />
+            </WhenReady>
           )}
         </div>
         {library && library.pages > 1 && (
