@@ -11,5 +11,6 @@ export const adminSections: readonly { href: string; label: string }[] = [
   { href: "/admin/media", label: "Media" },
   { href: "/admin/imports", label: "Spreadsheets" },
   { href: "/admin/content", label: "Content" },
+  { href: "/admin/privacy", label: "Personal data" },
   { href: "/admin/settings", label: "Settings" },
 ];

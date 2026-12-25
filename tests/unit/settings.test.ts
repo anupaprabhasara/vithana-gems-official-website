@@ -7,6 +7,7 @@ test("provisional defaults match the brief", () => {
     defaultCurrency: "USD",
     phoneOrWhatsApp: "required",
     soldPriceDisplay: "show-last-listed",
+    enquiryRetention: "keep",
   });
 });
 

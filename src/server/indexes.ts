@@ -9,6 +9,7 @@ import { Enquiry } from "./models/enquiry";
 import { FileChunk } from "./models/file-chunk";
 import { Gem } from "./models/gem";
 import { InventoryEvent } from "./models/inventory-event";
+import { PrivacyEvent } from "./models/privacy-event";
 import { RateCount } from "./models/rate-count";
 import { Redirect } from "./models/redirect";
 import { StoreSettingsModel } from "./models/store-settings";
@@ -30,6 +31,7 @@ export const models = [
   Transfer,
   TransferRow,
   DailyCount,
+  PrivacyEvent,
 ];
 
 /**

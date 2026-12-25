@@ -40,4 +40,6 @@ There is no "forgot password" link. Whoever controls the hosting settings can al
 - **Lost or stolen computer:** do the same.
 - **New administrator:** do the same, and give the new values to that person only.
 
+Other keys, backups and outages: `RECOVERY.md`. What is protected and how: `SECURITY.md`.
+
 The hosting account can undo all of these protections. Give it its own strong password and second factor.

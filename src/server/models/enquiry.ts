@@ -66,6 +66,8 @@ export type EnquiryRecord = {
   followUpOn: string | null;
   /** Only added to. */
   notes: { text: string; at: Date }[];
+  /** When the personal details were removed. Only `admin/privacy.ts` does that. */
+  erasedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -123,6 +125,7 @@ const schema = new Schema<EnquiryRecord>(
     firstContactAt: { type: Date, default: null },
     followUpOn: { type: String, default: null, match: /^\d{4}-\d{2}-\d{2}$/ },
     notes: [new Schema({ text: fixed, at: moment }, entry)],
+    erasedAt: { type: Date, default: null },
   },
   schemaOptions,
 );

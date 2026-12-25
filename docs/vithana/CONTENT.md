@@ -15,7 +15,7 @@ State on 2026-12-25, from the code: nothing below has been supplied in the proje
 | `/faq` | Questions | Check the suggested draft; add questions that buyers really ask | Owner | Closed, suggested draft |
 | `/testimonials` | Quotes | Real feedback, with proof and permission. Optional | Owner and buyers | Closed, no draft |
 | `/shipping-returns` | Text | Countries served, carriers, insurance, costs, customs, times, inspection and return terms | Owner | Closed, no draft |
-| `/privacy` | Text | Who is responsible and how to reach them, how long requests are kept, who else sees them, where data is hosted, visitors' rights | Owner, with legal advice | Closed. The suggested draft covers only what the site itself does |
+| `/privacy` | Text | Who is responsible and how to reach them, how long requests are kept (the same period as in Settings), how to ask for removal, who else sees them, where data is hosted, visitors' rights | Owner, with legal advice | Closed. The suggested draft covers only what the site itself does |
 | `/terms` | Text | Name and form of the business, how a sale is agreed, payment, liability, governing law | Owner, with legal advice | Closed, no draft |
 | Gem pages | Photographs | Photographs of the real stones, and the right to publish them | Owner, photographer | No real stones yet |
 | Gem pages | Reports | Copies that the laboratory allows to be published, with private details covered | Owner | None |

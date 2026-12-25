@@ -22,7 +22,8 @@
     "db:start": "pnpm db start",
     "db:indexes": "pnpm db indexes",
     "db:seed": "pnpm db seed",
-    "db:reset": "pnpm db reset"
+    "db:reset": "pnpm db reset",
+    "db:backup": "tsx --env-file=.env.local --conditions=react-server scripts/db.ts backup --from-env"
   },
   "dependencies": {
     "@vercel/blob": "3.0.1",

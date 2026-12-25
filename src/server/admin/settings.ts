@@ -39,7 +39,7 @@ const inputSchema = z.strictObject({
   confirmed: z.strictObject(forEachSetting(() => z.boolean())),
 });
 
-/** Saves the four choices, and beside each whether the owner has confirmed it. */
+/** Saves the choices, and beside each whether the owner has confirmed it. */
 export async function updateSettings(revision: number, input: unknown): Promise<void> {
   await requireAdmin();
   const { values, confirmed } = parse(inputSchema, input);

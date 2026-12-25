@@ -1,6 +1,7 @@
 import { MAX_TRANSFER_BYTES } from "@/lib/transfer";
 import { requireAdmin } from "@/server/admin/access";
 import { createImport } from "@/server/admin/transfers";
+import { logFailure } from "@/server/log";
 import { InventoryError } from "@/server/operations";
 
 /** Seconds. Checking a thousand lines takes a while. */
@@ -30,9 +31,7 @@ export async function POST(request: Request) {
     return answer(200, { ok: true, id: await createImport(Buffer.concat(chunks), name) });
   } catch (error) {
     if (error instanceof InventoryError) return answer(422, { ok: false, message: error.message });
-    // The file may be quoted in an error, so only its kind is logged.
-    const { name, code } = error as { name?: string; code?: unknown };
-    console.error("A spreadsheet could not be checked.", { name, code });
+    logFailure("A spreadsheet could not be checked.", error);
     return answer(500, { ok: false, message: "The file could not be checked. Please try again." });
   }
 }

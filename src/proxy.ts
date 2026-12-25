@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE } from "@/lib/admin";
 import { gemHref } from "@/lib/catalogue";
 import { ownerPageAt, sitePages, type OwnerPage } from "@/lib/site";
 import { readPublished } from "@/server/content";
@@ -23,7 +24,7 @@ export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith(`${sitePages.gems.href}/`)) return answerGem(request);
   const page = ownerPageAt(pathname);
-  return page ? answerOwnerPage(request, page) : markPrivate();
+  return page ? answerOwnerPage(request, page) : answerAdmin(request);
 }
 
 /**
@@ -67,10 +68,15 @@ function notFound(request: NextRequest) {
 
 /**
  * Keeps admin answers out of caches and search engines. It does not decide
- * access: that is done beside the data, in src/server/admin/access.ts.
+ * access: that is done beside the data, in src/server/admin/access.ts. A request
+ * for data without any session only gets a plain refusal here, not an error.
  */
-function markPrivate() {
-  const response = NextResponse.next();
+function answerAdmin(request: NextRequest) {
+  const refused =
+    request.nextUrl.pathname.startsWith("/api/") && !request.cookies.has(SESSION_COOKIE);
+  const response = refused
+    ? new NextResponse("Please sign in", { status: 401 })
+    : NextResponse.next();
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;

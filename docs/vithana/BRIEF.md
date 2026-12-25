@@ -76,6 +76,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 | First currency shown | USD | LKR |
 | Phone or WhatsApp | Required | Optional when replying by email |
 | Sold gems | Last listed price visible | Hide the price, keep the listing |
+| Buyers' details | Kept until removed by hand | 12, 24 or 36 months after the last change |
 
 ## Conventions
 
@@ -92,8 +93,9 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - The wishlist and comparison live in the visitor's browser only. Read and change them through `src/components/saved/saved-gems.ts`; their stored form is in `src/lib/saved.ts`. Store stone IDs, never prices, details or contact data.
 - Site texts have one structure each in `src/lib/content.ts`: plain text, never markup. Links must pass `isSafeHref`. Public pages read them through `src/server/content.ts`, and a new private field must be left out in `src/server/public-content.ts`. The owner's guide is `docs/vithana/CONTENT-EDITING.md`.
 - Files are stored through `src/server/media/storage.ts` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
-- Visitors' requests go through `src/server/enquiries.ts` only. Their rules are in `src/lib/enquiry.ts`, shared by browser and server. Never log personal details, and never change a saved snapshot.
+- Visitors' requests go through `src/server/enquiries.ts` only. Their rules are in `src/lib/enquiry.ts`, shared by browser and server. Never log personal details, and never change a saved snapshot. Personal details are removed only through `src/server/admin/privacy.ts`, after a confirmation and never by a timer. A new field about a person must be emptied there too.
 - The page itself confirms a request with a reference. Never promise the visitor an email from the site.
+- Log a failure near private data with `logFailure` from `src/server/log.ts`, never the error itself. Security headers are in `next.config.ts`; a new outside address must be allowed there, and only where it is needed. See `docs/vithana/SECURITY.md` and `docs/vithana/RECOVERY.md`.
 - Visits are counted only through `/api/counts` and `src/server/measure.ts`, as daily totals without anything about the visitor. Never add a field to them that could describe a person. Live and test totals stay apart by `source`; the public addresses are `publicHosts` in `src/lib/site.ts`.
 - Metadata of a public page comes from `pageMetadata` in `src/lib/seo.ts`; personal and filtered pages use `unlisted`. Never put a price in metadata or structured data. A new public page belongs in `src/app/sitemap.ts`. See `docs/vithana/SEO.md`.
 - Reports never call a listed or offered price revenue. A rate without a denominator is "No data", never 0.

@@ -40,14 +40,22 @@ async function openSession(change: object) {
   return token;
 }
 
+const handedOut = new Set<number>();
 const controls = http.createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
   if (request.url === "/session") return response.end(await openSession(JSON.parse(body)));
-  // The authenticator app: /code/-1, /code/0 or /code/1 for a neighbouring step.
-  if (request.url?.startsWith("/code/")) {
-    const offset = Number(request.url.slice("/code/".length));
-    return response.end(totpCode(TEST_TOTP_SECRET, totpStep(Date.now()) + offset));
+  // The authenticator app. The browsers share one administrator and each code works
+  // only once, so nobody gets the same code twice.
+  if (request.url === "/code") {
+    let step: number | undefined;
+    while (step === undefined) {
+      const now = totpStep(Date.now());
+      step = [now, now + 1].find((candidate) => !handedOut.has(candidate));
+      if (step === undefined) await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    handedOut.add(step);
+    return response.end(totpCode(TEST_TOTP_SECRET, step));
   }
   // What the seller does elsewhere while a visitor has the page open.
   if (request.url === "/change-gem") {
@@ -81,6 +89,13 @@ const controls = http.createServer(async (request, response) => {
     await Redirect.deleteOne({ scope: "gem", from: slug });
     await Redirect.create({ scope: "gem", from: gem!.slug, target: gem!._id });
     await Gem.updateOne({ reference }, { $set: { slug }, $inc: { revision: 1 } });
+    return response.end();
+  }
+  // Pretends that a request has not changed for a while.
+  if (request.url === "/age-enquiry") {
+    const { reference, days } = JSON.parse(body);
+    const updatedAt = new Date(Date.now() - days * 86_400_000);
+    await Enquiry.collection.updateOne({ reference }, { $set: { updatedAt } });
     return response.end();
   }
   if (request.url?.startsWith("/enquiries/")) {

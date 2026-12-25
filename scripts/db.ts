@@ -1,14 +1,24 @@
+import path from "node:path";
 import mongoose from "mongoose";
 import { disconnectDatabase } from "@/server/database";
 import { createIndexes } from "@/server/indexes";
+import { restoreBackup, writeBackup } from "./backup";
 import { resetDatabase, seedDemoCatalogue } from "./fixtures";
-import { LOCAL_URI, startReplicaSet } from "./local-database";
+import { LOCAL_URI, REHEARSAL_URI, startReplicaSet } from "./local-database";
 
-const [command, option] = process.argv.slice(2);
+const [command, ...options] = process.argv.slice(2);
+const fromEnv = options.includes("--from-env");
+const folder = options.find((option) => !option.startsWith("--"));
 
-/** These commands never read .env files, so they cannot pick up Atlas. */
+/** Without --from-env no command can pick up Atlas. */
 function selectLocalDatabase() {
   process.env.MONGODB_URI = LOCAL_URI;
+}
+
+function report({ records, files, missing }: Awaited<ReturnType<typeof writeBackup>>) {
+  const total = records.reduce((sum, { count }) => sum + count, 0);
+  console.log(`${total} records in ${records.length} collections, ${files.length} files.`);
+  if (missing.length) console.log(`Not in the file store: ${missing.join(", ")}`);
 }
 
 async function main() {
@@ -25,7 +35,7 @@ async function main() {
       return;
     }
     case "indexes": {
-      if (option !== "--from-env") selectLocalDatabase();
+      if (!fromEnv) selectLocalDatabase();
       const unexpected = await createIndexes();
       const { host, name } = mongoose.connection;
       console.log(`Indexes are in place on ${host}/${name}.`);
@@ -34,17 +44,39 @@ async function main() {
       }
       return disconnectDatabase();
     }
+    case "backup": {
+      if (!fromEnv) selectLocalDatabase();
+      const target = path.resolve(
+        folder ?? `.local/backups/${new Date().toISOString().replace(/[:.]/g, "-")}`,
+      );
+      report(await writeBackup(target));
+      console.log(`Saved in ${target}\nIt holds personal details. Move it to encrypted storage.`);
+      return disconnectDatabase();
+    }
+    case "restore": {
+      if (!folder) throw new Error("Name the folder of the backup.");
+      if (!fromEnv) {
+        // A rehearsal, in a database of its own that is emptied first.
+        process.env.MONGODB_URI = REHEARSAL_URI;
+        await resetDatabase();
+      }
+      report(await restoreBackup(path.resolve(folder)));
+      const { host, name } = mongoose.connection;
+      console.log(`Restored into ${host}/${name}.`);
+      return disconnectDatabase();
+    }
     case "seed":
       selectLocalDatabase();
       console.log(`Restored ${await seedDemoCatalogue()} demo gems.`);
       return disconnectDatabase();
     case "reset":
       selectLocalDatabase();
+      if (options.includes("--rehearsal")) process.env.MONGODB_URI = REHEARSAL_URI;
       await resetDatabase();
       console.log("Local database emptied.");
       return disconnectDatabase();
     default:
-      throw new Error("Use one of: start, indexes, seed, reset");
+      throw new Error("Use one of: start, indexes, seed, reset, backup, restore");
   }
 }
 

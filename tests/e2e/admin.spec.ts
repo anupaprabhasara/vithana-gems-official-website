@@ -65,16 +65,9 @@ test("a visitor without a session is sent to sign in", async ({ page }) => {
 test("the administrator signs in with password and code, then out", async ({
   page,
   context,
-}, info) => {
+}) => {
   test.setTimeout(60_000);
-  // The browsers share one administrator, and each code works only once.
-  const offset = info.project.name.endsWith("webkit") ? -1 : 1;
-  const code = async () => {
-    // The previous code ends with the current half minute, so do not start late in it.
-    const left = 30_000 - (Date.now() % 30_000);
-    if (left < 8_000) await page.waitForTimeout(left);
-    return (await fetch(`${servers.built.control}/code/${offset}`)).text();
-  };
+  const code = async () => (await fetch(`${servers.built.control}/code`)).text();
   await context.setExtraHTTPHeaders({ "x-forwarded-for": `test-${crypto.randomUUID()}` });
   await page.goto("/admin/sign-in");
   const submit = async (password: string, digits: string) => {
@@ -87,7 +80,7 @@ test("the administrator signs in with password and code, then out", async ({
     await expect(page.getByLabel("Password")).toHaveValue("");
     await expect(page.getByRole("main").getByRole("alert")).toContainText("not correct");
   };
-  await submit("not the password", await code());
+  await submit("not the password", "123456");
   await refused();
   await submit(TEST_PASSWORD, "12345");
   await refused();

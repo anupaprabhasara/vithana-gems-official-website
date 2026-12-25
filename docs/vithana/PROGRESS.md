@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 20 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 21 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 21, security, privacy and recovery (`/vithana next`).
+**Next step:** Part 22, end-to-end tests and continuous integration (`/vithana next`).
 
 ## Checklist
 
@@ -26,7 +26,7 @@
 - [x] 18 Build dashboard reporting and follow-up views: **verified** locally
 - [x] 19 Set up SEO and link sharing: **verified** locally; search tools and real link previews wait for release
 - [x] 20 Refine responsive design, motion and accessibility: **verified** locally; real devices, screen readers and field speed wait
-- [ ] 21 Review security, privacy and recovery
+- [x] 21 Review security, privacy and recovery: **verified** locally; a backup of the real services, the host's network addresses and the retention period wait
 - [ ] 22 Automate end-to-end tests and continuous integration
 - [ ] 23 Prepare real content and configuration
 - [ ] 24 Prepare a release candidate and client preview
@@ -143,27 +143,32 @@
 - On screens below 1024 pixels the orders of the catalogue are behind one button beside the filters. It is a plain disclosure and works without a script. The number of stones and the active filters share one line, so a first filter does not push the stones down.
 - `axe-core` 4.14.1 (development only, MPL 2.0) was added for automatic accessibility tests. It was already installed as part of the linter and never reaches visitors.
 - Scroll padding, not scroll margins, keeps fields clear of the bars at the bottom, because in a text area the browser scrolls to the caret and ignores margins.
+- Security headers are fixed text in `next.config.ts`. A policy with nonces does not work with pages prepared in advance, so inline scripts stay allowed. Only `/admin` pages may send to Vercel Blob.
+- `next dev` no longer prints the arguments of server actions, because the sign-in password was among them.
+- `/api/admin` answers 401 when there is no session cookie at all. This decides nothing about access; a false cookie is still refused beside the data.
+- Personal details are blanked, not deleted with the whole request: stone, prices, status and dates stay for the reports. The status can still change afterwards; notes and follow-ups cannot be added.
+- Retention is a fifth setting (`enquiryRetention`, default: keep). It is only a trial run until the owner confirms it, and even then a person presses the button. There is no timer. It counts from the last change and leaves out requests with a follow-up still to come.
+- Removals are recorded in `privacyevents` with a reference and one of three fixed reasons, never free text.
+- Earlier versions of the testimonials can be deleted all together. Imported files and reviews hold stones only and are kept, because undoing needs them. Daily totals are kept.
+- The hourly limits stay as they were (20 and 10 for forms, 10 and 20 for sign-in). A limit for all visitors together was left out, because one person could then close the form or the sign-in for everyone.
+- Backups are our own small script, because some database plans have none and none covers the files. A restore refuses any database that holds records.
 
 ## Notes for later parts
 
-- Part 21: a testimonial removed from the page stays in the version history. Decide how a buyer's details are erased there.
-
-- Part 21: the suggested privacy text now describes the counting. No consent banner exists, because nothing is stored in the browser for it; let legal advice confirm that. Daily totals are kept without an end.
+- The suggested privacy text describes the counting. No consent banner exists, because nothing is stored in the browser for it; let legal advice confirm that.
 - Part 23: check on the chosen host that the `host` header is the public address, or live views will be counted as tests and **the whole site will ask search engines not to list it**. Enquiries have no live or test mark, so remove trial requests from the real database before launch, and give previews a database of their own.
 - Admin route handlers go under `src/app/api/admin`, where the proxy marks answers as private.
 - If a public read is ever cached: tag it with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
 - `GemDetail` in `src/components/gem` draws a stone for visitors and for the admin preview. Its children follow the price.
 - Every component that calls `useCurrency` needs a Suspense boundary.
-- Existing databases need `pnpm db:indexes` again since Part 18 (daily totals), Part 17 (imports) and Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
-- Part 21: decide how long enquiries are kept.
+- Existing databases need `pnpm db:indexes` again since Part 21 (record of removals), Part 18 (daily totals), Part 17 (imports) and Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
 - Any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
 - `findSimilarGems` ranks every available stone in the database for each page view. Look again if stock ever passes some 20,000.
-- Part 21: the suggested privacy text names the `currency` cookie, the two lists in the browser and the hourly counts. Check it against the final behaviour.
-- Part 21: imported files and their reviews are kept without an end. Decide how long.
+- Part 23: check on the chosen host that visitors cannot make up `x-forwarded-for`, because the hourly limits for one address rely on it (`SECURITY.md`).
 
 ## Awaiting owner confirmation
 
-Tick each at `/admin/settings` once decided. Defaults are in `src/lib/settings.ts`: individual cut and polished gems; USD first; phone or WhatsApp required; last listed price visible on sold gems.
+Tick each at `/admin/settings` once decided. Defaults are in `src/lib/settings.ts`: individual cut and polished gems; USD first; phone or WhatsApp required; last listed price visible on sold gems; buyers' details kept until removed by hand.
 
 > The evidence for Parts 04, 05, 08 and 09 describes the first version of that work, which used Clerk, Vercel Blob and Resend. "Simplification evidence" below replaces it.
 
@@ -578,6 +583,28 @@ Not tested: real phones, tablets, notches and keyboards, screen readers, real ph
 
 Changed paths: `src/app/globals.css`, `src/app/(site)/gems/`, `src/app/admin/(signed-in)/`, `src/app/{not-found,dev/components/preview}.tsx`, `src/components/catalogue/{filter-panel,sort-menu}.tsx`, `src/components/ui/{button.ts,link-pending.tsx}`, `src/components/{admin,content,gem,home,saved,site}/`, `src/components/currency.tsx`, `playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `tests/e2e/{layout,home}.spec.ts`, `docs/vithana/`.
 
+## Part 21 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .`, `tsc --noEmit` | Pass, no warnings |
+| Unit tests | 124 passed |
+| Integration tests | 188 passed |
+| `next build` | Pass |
+| Browser tests | 340 passed and 6 skipped, in three groups with servers and databases of their own (153, 75 and 112) |
+| `pnpm audit` | No known vulnerabilities |
+| `pnpm db seed`, `backup`, `restore`, `restore --from-env`, `reset --rehearsal` | 77 records and 80 files saved and restored into a separate local database; the last restore was refused because records were there |
+
+The build, browser tests and rehearsal ran in temporary copies without `.env.local`, because `pnpm dev` was open here. The skipped tests are the same six as in Part 20. The first browser run had six failures: a low link on the new page (corrected), four wrong assumptions of the new tests, and the WebKit sign-in whose code was refused, as in Parts 18 and 20. Its cause was that both browsers could be given the same single-use code. The test server now gives each code once.
+
+Findings, corrections, the list of every entrance and the remaining risks are in `docs/vithana/SECURITY.md`; backup, restore, keys and outages in `docs/vithana/RECOVERY.md`.
+
+Covered: every admin page and admin address as a stranger, with a made-up cookie and as link data, from a list read from the files; a captured server action without the session, from another site and from the signed-in site; headers and content policy; database operators and server-owned fields in both forms; removal of details, its record, a failure in the middle, and repeats; retention as a trial run, unconfirmed, confirmed, and with a request changed after the list was shown; earlier testimonials; settings saved before the new choice; backup and restore with exact types, photographs, a damaged file and a full database; the Git history searched for credentials by pattern.
+
+Not tested: the real Atlas, Blob store or host, an outside review, and Safari on the new screens beyond the layout tests.
+
+Changed paths: `next.config.ts`, `src/proxy.ts`, `src/lib/{admin,privacy,settings,starting-pages}.ts`, `src/server/{log,action-result,enquiry-request,indexes,settings}.ts`, `src/server/admin/{privacy,enquiries,inbox,settings}.ts`, `src/server/models/{enquiry,privacy-event,store-settings}.ts`, `src/app/admin/`, `src/app/api/{counts,admin/imports}/route.ts`, `src/components/admin/privacy-controls.tsx`, `scripts/{backup,db,local-database}.ts`, `package.json`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -589,7 +616,10 @@ Changed paths: `src/app/globals.css`, `src/app/(site)/gems/`, `src/app/admin/(si
 - Preferred address: the owner confirms `vithanagems.com` without `www`. No redirect is active until then.
 - Search tools and link previews: the checks after launch in `docs/vithana/SEO.md`. Real crawlers, WhatsApp, Facebook and the Rich Results Test are untested.
 - Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
-- Atlas, Parts 10, 11, 17 and 18: run `pnpm db:indexes --from-env` again for the inbox, content, import and daily total indexes.
+- Atlas, Parts 10, 11, 17, 18 and 21: run `pnpm db:indexes --from-env` again for the inbox, content, import, daily total and removal indexes.
+- Backup: run `pnpm db:backup` once for the real database and Blob store, and try the result out with `pnpm db restore <folder>` (`RECOVERY.md`). Not done, because it copies real data.
+- Owner: retention period, who answers requests for removal, and where backups are kept (`SECURITY.md`).
+- Vercel Blob upload from a browser under the new content policy: the policy allows the address, a real upload is untested.
 - Reports: real field readings and live totals exist only after release. The median needs MongoDB 7 or newer; check the Atlas version.
 - Spreadsheets: open an export and a template in real Excel, save, and upload them. Import a large file with Atlas and Vercel Blob, where each line takes longer than on this computer.
 - Layout: try the site on a real iPhone and Android phone, upright and sideways, with the keyboard open, and with VoiceOver or TalkBack.

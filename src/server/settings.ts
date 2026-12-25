@@ -8,7 +8,8 @@ export async function getServerSettings(): Promise<StoreSettings> {
   await connectDatabase();
   const saved = await StoreSettingsModel.findById(SETTINGS_ID).lean();
   if (!saved) return { ...defaultStoreSettings };
-  return storeSettingsSchema.strip().parse(saved);
+  // A record saved before a setting existed has no value for it.
+  return storeSettingsSchema.strip().parse({ ...defaultStoreSettings, ...saved });
 }
 
 /** The choices a browser may receive. New settings stay private until listed. */

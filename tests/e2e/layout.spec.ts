@@ -33,6 +33,7 @@ const admin = [
   "/admin/imports",
   "/admin/content",
   "/admin/content/home",
+  "/admin/privacy",
   "/admin/settings",
 ];
 /** Phones, a phone held sideways, tablets and desktops. 640 is 1280 at a zoom of 200%. */

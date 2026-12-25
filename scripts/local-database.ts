@@ -6,7 +6,11 @@ export const MONGODB_VERSION = "8.0.16";
 const PORT = 27117;
 const REPLICA_SET = "vithana";
 
-export const LOCAL_URI = `mongodb://127.0.0.1:${PORT}/vithana_dev?replicaSet=${REPLICA_SET}`;
+const localUri = (name: string) =>
+  `mongodb://127.0.0.1:${PORT}/${name}?replicaSet=${REPLICA_SET}`;
+export const LOCAL_URI = localUri("vithana_dev");
+/** Where a backup is tried out, beside the ordinary local data. */
+export const REHEARSAL_URI = localUri("vithana_dev_restore");
 
 /**
  * Throws unless the address is a development or test database on this

@@ -6,6 +6,7 @@ export const storeSettingsSchema = z.strictObject({
   defaultCurrency: z.enum(currencies),
   phoneOrWhatsApp: z.enum(["required", "optional-for-email-reply"]),
   soldPriceDisplay: z.enum(["show-last-listed", "hide"]),
+  enquiryRetention: z.enum(["keep", "12-months", "24-months", "36-months"]),
 });
 
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
@@ -20,8 +21,17 @@ export const defaultStoreSettings: Readonly<StoreSettings> = Object.freeze(
     defaultCurrency: "USD",
     phoneOrWhatsApp: "required",
     soldPriceDisplay: "show-last-listed",
+    enquiryRetention: "keep",
   }),
 );
+
+/** Months after the last change to a request, or null to keep everything. */
+export const retentionMonths: Record<StoreSettings["enquiryRetention"], number | null> = {
+  keep: null,
+  "12-months": 12,
+  "24-months": 24,
+  "36-months": 36,
+};
 
 export type SettingKey = keyof StoreSettings;
 
@@ -56,6 +66,16 @@ export const settingTexts: {
     choices: {
       "show-last-listed": "Show the last listed price",
       hide: "Hide the price and keep the listing",
+    },
+  },
+  enquiryRetention: {
+    label: "How long buyers' details are kept",
+    hint: "Nothing is ever removed by itself. Once this choice is confirmed, Personal data lists the older requests and you remove their details there.",
+    choices: {
+      keep: "Keep them until I remove them one by one",
+      "12-months": "12 months after the last change to a request",
+      "24-months": "24 months after the last change to a request",
+      "36-months": "36 months after the last change to a request",
     },
   },
 };

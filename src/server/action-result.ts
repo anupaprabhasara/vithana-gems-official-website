@@ -1,6 +1,7 @@
 import "server-only";
 import { updateTag } from "next/cache";
 import { CATALOGUE_TAG } from "./catalogue-cache";
+import { logFailure } from "./log";
 import { InventoryError, type Problem } from "./operations";
 
 export type Failure = {
@@ -33,7 +34,7 @@ export async function attempt<T>(
     if (error instanceof InventoryError) {
       return fail(error.message, error.problems, error.code === "conflict");
     }
-    console.error("An administrator action failed.", error);
+    logFailure("An administrator action failed.", error);
     return fail("Something went wrong. Please try again.");
   } finally {
     // Refreshes public pages and redraws the current one. Also after a failure,

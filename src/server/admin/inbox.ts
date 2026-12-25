@@ -68,6 +68,7 @@ export async function setFollowUp(
     throw refuse("invalid", "followUpOn", "Choose today or a later date.");
   }
   await change(reference, revision, (enquiry) => {
+    if (enquiry.erasedAt) throw erased();
     enquiry.followUpOn = followUpOn;
   });
 }
@@ -84,11 +85,16 @@ export async function addNote(reference: string, input: unknown): Promise<void> 
   const text = parse(noteSchema, input);
   await connectDatabase();
   const { matchedCount } = await Enquiry.updateOne(
-    { reference: String(reference) },
+    // A note could bring back what was removed.
+    { reference: String(reference), erasedAt: null },
     { $push: { notes: { text, at: new Date() } } },
   );
-  if (!matchedCount) throw missing();
+  if (matchedCount) return;
+  throw (await Enquiry.exists({ reference: String(reference) })) ? erased() : missing();
 }
+
+const erased = () =>
+  refuse("invalid", "reference", "The personal details of this request were removed.");
 
 const missing = () => refuse("not-found", "reference", "This request no longer exists.");
 

@@ -1,6 +1,6 @@
 # Changing the site without editing code
 
-Sign in at `/admin`. Texts are under **Content**, the four shop choices under **Settings**.
+Sign in at `/admin`. Texts are under **Content**, the shop choices under **Settings**.
 
 ## How every text works
 
@@ -45,7 +45,7 @@ The rest looks after itself. Categories appear once they hold a published stone.
 The first testimonial shown on the published Testimonials page also appears on the home page.
 
 
-Only you can add them. There is no form for visitors. Before one can be shown, record how you know it is genuine and when the buyer agreed, and tick that they allowed their words. Showing a name or place needs its own tick. Both notes stay private. Untick **Show to visitors** and publish to hide one. The history keeps earlier versions, including names and notes.
+Only you can add them. There is no form for visitors. Before one can be shown, record how you know it is genuine and when the buyer agreed, and tick that they allowed their words. Showing a name or place needs its own tick. Both notes stay private. Untick **Show to visitors** and publish to hide one. The history keeps earlier versions, including names and notes. To remove a buyer for good, take the testimonial out, publish, then delete the earlier versions under **Personal data**.
 
 ## Settings
 
@@ -56,6 +56,7 @@ A setting works as soon as it is saved. **Confirmed by the owner** is only a rem
 | Product range | "Cut and polished gems only" stops new publications in categories marked as holding other products. Mark those under Categories. Listings that are already public stay |
 | First currency shown | For visitors who have not chosen one. A visitor's own choice is kept |
 | Phone or WhatsApp number | Whether a request for a reply by email needs one |
+| How long buyers' details are kept | Decides which older requests **Personal data** lists. Nothing is removed until you confirm the choice here and then press the button there |
 | Price of sold gems | Shows or hides the last listed price everywhere. The real sale price is never shown |
 
 ## What still needs a developer

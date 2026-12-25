@@ -1,4 +1,5 @@
 import { fromThisSite, readJson } from "@/server/enquiry-request";
+import { logFailure } from "@/server/log";
 import { countSource, mayCount, recordMeasurement, visitDevice } from "@/server/measure";
 
 const answer = (status: number) =>
@@ -13,8 +14,7 @@ export async function POST(request: Request) {
     const known = await recordMeasurement(input, countSource(request), visitDevice(request));
     return answer(known ? 204 : 400);
   } catch (error) {
-    const { name, code } = error as { name?: string; code?: unknown };
-    console.error("A view could not be counted.", { name, code });
+    logFailure("A view could not be counted.", error);
     return answer(503);
   }
 }

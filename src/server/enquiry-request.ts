@@ -1,5 +1,6 @@
 import "server-only";
 import { refusalStatus, type EnquiryAnswer, type Refusal } from "@/lib/enquiry";
+import { logFailure } from "./log";
 import { senderAddress } from "./rate-limit";
 
 /** Fits the longest message in any script, and little more. */
@@ -22,9 +23,7 @@ export async function answerEnquiry(
   try {
     return reply(await handle(input, senderAddress(request)));
   } catch (error) {
-    // Database errors can quote what was being saved, so only their kind is logged.
-    const { name, code } = error as { name?: string; code?: unknown };
-    console.error("An enquiry could not be saved.", { name, code });
+    logFailure("An enquiry could not be saved.", error);
     return refuse("failed", "We could not confirm that this was saved.");
   }
 }

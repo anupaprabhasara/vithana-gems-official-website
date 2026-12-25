@@ -127,6 +127,8 @@ export type EnquiryView = {
   followUpText: string | null;
   followUpDue: boolean;
   today: string;
+  /** When the personal details were removed, or null. */
+  erasedAt: string | null;
   history: { at: string; text: string }[];
   notes: { at: string; text: string }[];
   stone: StoneNow | null;
@@ -166,12 +168,13 @@ export async function getEnquiry(reference: string): Promise<EnquiryView | null>
     state: record.state,
     message: record.message,
     facts: facts.filter((fact): fact is [string, string] => Boolean(fact[1])),
-    links: contactLinks({ ...record, about: aboutOf(record) }),
+    links: record.erasedAt ? [] : contactLinks({ ...record, about: aboutOf(record) }),
     preferred: contactMethod && contactMethodLabels[contactMethod],
     followUpOn,
     followUpText: followUpOn && dayText(followUpOn),
     followUpDue: followUpOn !== null && followUpOn <= today,
     today,
+    erasedAt: record.erasedAt ? sriLankanTime(record.erasedAt) : null,
     history: history.map(({ from, to, at }) => ({
       at: sriLankanTime(at),
       text: `${stateLabels[from]} to ${stateLabels[to]}`,

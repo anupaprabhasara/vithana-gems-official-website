@@ -134,7 +134,7 @@ export const privacyDraft: Draft = {
     ),
     heading("Protection against misuse"),
     text(
-      "To limit repeated requests, the site counts them for up to an hour under a coded form of your network address and email address.",
+      "To limit repeated requests, the site counts them for up to an hour under a coded form of your network address and email address. The server also remembers network addresses for about an hour, without storing them, so that nobody can inflate the counts below.",
     ),
     heading("What we count"),
     text(

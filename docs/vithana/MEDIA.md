@@ -31,7 +31,7 @@ With the local database running (see `README.md`), files are kept in that databa
 2. Check that the project now has `BLOB_PRIVATE_READ_WRITE_TOKEN`. For `pnpm dev` with Atlas, put the same name in `.env.local`.
 3. Use different stores for testing and for the live site.
 
-A second, public store is not needed. Blob storage and traffic are billed by Vercel beyond the plan's allowance; check the current limits before launch. A backup of the database does not include these files.
+A second, public store is not needed. Blob storage and traffic are billed by Vercel beyond the plan's allowance; check the current limits before launch. `pnpm db:backup` saves them together with the database; see `RECOVERY.md`.
 
 ## Integration checklist (not done yet)
 

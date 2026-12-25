@@ -26,11 +26,13 @@ const pagesTest = "**/pages.spec.ts";
 const seoTest = "**/seo.spec.ts";
 // Imports and undoes a spreadsheet. It counts lines and stones, so it waits for the pages.
 const importsTest = "**/imports.spec.ts";
+// Sends requests as a stranger would, and removes personal details for good.
+const protectionTests = ["**/security.spec.ts", "**/privacy.spec.ts"];
 // Compares totals before and after a visit, so it runs last.
 const reportsTest = "**/reports.spec.ts";
 // These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, seoTest, importsTest, reportsTest, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, seoTest, importsTest, ...protectionTests, reportsTest, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -105,10 +107,18 @@ export default defineConfig({
       dependencies: ["seo"],
     },
     {
+      name: "protection",
+      use: { ...desktop, baseURL: ADMIN_URL },
+      testMatch: protectionTests,
+      dependencies: ["imports"],
+      // Both files change the shop's settings.
+      workers: 1,
+    },
+    {
       name: "reports",
       use: { ...desktop, baseURL: ADMIN_URL },
       testMatch: reportsTest,
-      dependencies: ["imports"],
+      dependencies: ["protection"],
       // One test counts the views that another would add.
       fullyParallel: false,
     },

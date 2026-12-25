@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { endSession, startSession } from "@/server/admin/session";
+import { logFailure } from "@/server/log";
 
 // The only administrator actions that a visitor without a session may call.
 
@@ -12,7 +13,7 @@ export async function signIn(_previous: string, form: FormData): Promise<string>
   try {
     result = await startSession(text("password").trim(), text("code").replace(/\s/g, ""));
   } catch (error) {
-    console.error("Sign-in failed.", error);
+    logFailure("Sign-in failed.", error);
     return "Sign-in is not possible right now. Please try again.";
   }
   if (result === "signed-in") redirect("/admin");

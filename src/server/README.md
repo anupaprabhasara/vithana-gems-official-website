@@ -7,8 +7,10 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `admin/gem-views.ts` reads gems for the administrator's screens, and `admin/categories.ts` manages categories.
 - `admin/transfers.ts` exports stones, reviews an uploaded spreadsheet, applies it line by line and prepares its undoing. It changes gems only through `applyPlannedChange` in `admin/gems.ts`.
 - `spreadsheet/` reads and writes the CSV and Excel files, and refuses unsafe ones. It knows nothing about the database.
-- `admin/enquiries.ts` reads requests for the inbox, and `admin/inbox.ts` counts and records the seller's work on them. What the visitor sent is never changed.
+- `admin/enquiries.ts` reads requests for the inbox, and `admin/inbox.ts` counts and records the seller's work on them. What the visitor sent is never changed, only removed by `admin/privacy.ts`.
 - `admin/content.ts` keeps drafts, versions and publication of site content, and `admin/settings.ts` the shop choices.
+- `admin/privacy.ts` removes personal details for good and records that it did. Nothing else may.
+- `log.ts` logs a failure without quoting data. Use it wherever private data is saved.
 - `content.ts` reads published content for visitors, and `public-content.ts` is the only way it may reach them. Private notes stop there.
 - `measure.ts` adds visits to daily totals and decides what counts. It must never store anything about the visitor. `admin/business-report.ts` turns the totals and the enquiries into the reports page.
 - `action-result.ts` turns refusals into messages for server actions and refreshes public pages.

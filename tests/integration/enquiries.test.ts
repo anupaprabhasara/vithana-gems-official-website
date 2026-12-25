@@ -247,6 +247,26 @@ test("a failure saves nothing, says so and logs no personal details", async () =
   expect(await quote(input)).toMatchObject({ ok: true });
 });
 
+test("database operators and fields of the server are refused", async () => {
+  const operator = { $ne: null };
+  for (const change of [
+    { reference: operator },
+    { submissionKey: operator },
+    { seenPriceMinor: { $gt: 0 } },
+    { email: operator },
+    { state: "won" },
+    { erasedAt: null },
+    { quote: { listedMinor: 1 } },
+    { "$set": { stock: "sold" } },
+  ]) {
+    expect(await quote(quotationInput(change))).toMatchObject({ status: 400, code: "invalid" });
+    if (!("reference" in change || "seenPriceMinor" in change)) {
+      expect(await contact(contactInput(change))).toMatchObject({ status: 400 });
+    }
+  }
+  expect(await saved()).toEqual(0);
+});
+
 test("one address and one mailbox each have an hourly limit", async () => {
   const from = (address: string) => ({ "x-forwarded-for": address });
   const first = contactInput({ email: "0@example.com" });

@@ -30,11 +30,13 @@ const schema = new Schema<StoreSettingsRecord>(
     defaultCurrency: choice("defaultCurrency"),
     phoneOrWhatsApp: choice("phoneOrWhatsApp"),
     soldPriceDisplay: choice("soldPriceDisplay"),
+    enquiryRetention: choice("enquiryRetention"),
     confirmedAt: {
       launchInventory: optionalDate,
       defaultCurrency: optionalDate,
       phoneOrWhatsApp: optionalDate,
       soldPriceDisplay: optionalDate,
+      enquiryRetention: optionalDate,
     },
     revision,
   },
