@@ -1,0 +1,6 @@
+# Never upload the prompt pack, internal notes, tests or local secrets.
+.claude
+docs
+tests
+.env
+.env.*

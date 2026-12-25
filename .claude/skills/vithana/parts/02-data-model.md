@@ -1,0 +1,13 @@
+Vithana Gems | Part 02 of 26 | Build the database and business rules
+
+Read the local instructions, docs/vithana/BRIEF.md and docs/vithana/PROGRESS.md. Inspect the existing code and Git changes. Implement this part directly in the same full-stack Next.js project. Preserve prior features and unrelated edits. Resolve missing local prerequisites first. Keep secrets private and demo data isolated.
+
+Implement a server-only persistence layer with MongoDB Atlas and Mongoose in the Node.js runtime. Cache the connection promise within each warm instance, recover from failed connection attempts and bound connection usage. Validate environment variables per operation. Provide a reproducible local MongoDB replica-set setup for transactions and an isolated test database. Do not require a live database at install time or expose connection details to clients.
+
+Define typed schemas, public projections and input validation for categories, gems, assets, store settings and redirects. Give each physical gem a stable unique reference, unique slug, category, name, description, type, carats, three dimensions in mm, colour, shape, cut, clarity, transparency, origin, treatment, natural/synthetic classification, optional lab and report number, gallery order, cover, report reference, featured flag, publication state, stock status, timestamps and revision. Support unknown attributes. Keep evidence private and publish claims only when substantiated. Separate draft/published/archived from available/reserved/sold.
+
+Use exact decimal parsing to store two independent, positive safe integer amounts in minor units. Reject invalid precision. Define shared price formatting and a permission to request a quote based on publication and availability. Keep business settings server-owned with only safe public fields. Model exact carats and measurements with consistent units for sorting and display. Add an explicit index setup script, including unique identifiers, stock/date, currency-specific sort fields and stable ID tie-breakers. Never drop live indexes automatically.
+
+Create a rerunnable local-only fixture command with named demo records, missing attributes, duplicate prices, all stock states and hidden drafts. Protect seed and reset operations with an explicit test database check. Never seed production. Test changing USD without moving LKR, exact rounding boundaries, duplicate IDs and stock/publication combinations. Document local start and test commands.
+
+Run relevant tests and the project checks. Fix regressions. Record changed paths, commands, actual results and pending external checks in docs/vithana/PROGRESS.md. Report the outcome and stop here. Do not push to Git, deploy the site or change production services.

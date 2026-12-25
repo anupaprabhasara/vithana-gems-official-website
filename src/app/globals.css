@@ -1,0 +1,12 @@
+/* Scan only src, so prompt files and docs never influence generated CSS. */
+@import "tailwindcss" source("../");
+
+@theme {
+  --color-navy: #0b1836;
+  --color-gold: #d4b368;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 3px;
+}
