@@ -10,6 +10,7 @@ import { requireAdminPage } from "@/server/admin/access";
 import { listDrafts, listRecentGems } from "@/server/admin/gem-views";
 import { countInbox } from "@/server/admin/inbox";
 import { getStockCounts } from "@/server/admin/stock";
+import { logFailure } from "@/server/log";
 
 export const metadata: Metadata = { title: "Overview" };
 export const instant = false;
@@ -73,7 +74,7 @@ async function read<T>(what: string, work: () => Promise<T>): Promise<T | null> 
   try {
     return await work();
   } catch (error) {
-    console.error(`${what} could not be read.`, error);
+    logFailure(`${what} could not be read.`, error);
     return null;
   }
 }

@@ -17,7 +17,7 @@ const firstCall = (guard: string) =>
   new RegExp(`\\{\\s*(?://[^\\n]*\\s*)*await ${guard}\\(\\);`);
 
 test("every administrator operation starts with the guard", () => {
-  const operations = named(/^server\/admin\/(?!access|session|credentials)/);
+  const operations = named(/^server\/admin\/(?!access|session|credentials|route)/);
   expect(operations.length).toBeGreaterThan(0);
   for (const { name, code } of operations) {
     for (const opening of openings(code)) {
@@ -40,12 +40,23 @@ test("every admin page starts with the guard", () => {
   expect(outside.map(({ name }) => name)).toEqual(["app/admin/sign-in/page.tsx"]);
 });
 
-test("every admin action and handler starts with the guard", () => {
+test("every admin address goes through the guard", () => {
+  const routes = named(/^app\/api\/admin\/.*route(\.dev)?\.ts$/);
+  expect(routes.length).toBeGreaterThan(5);
+  for (const { name, code } of routes) {
+    const exported = code.match(/^export (?!type |const maxDuration = ).*/gm) ?? [];
+    expect(exported.length, name).toBeGreaterThan(0);
+    for (const line of exported) {
+      expect(line, name).toMatch(/^export const (GET|POST|PUT|PATCH|DELETE) = adminRoute\(/);
+    }
+  }
+});
+
+test("every admin action starts with the guard", () => {
   const entries = files.filter(
     ({ name, code }) =>
-      /^app\/api\/admin\/.*route(\.dev)?\.ts$/.test(name) ||
       // Signing in and out are the only actions open to everyone.
-      (/^(app|components)\/admin\/(?!sign-in\/)/.test(name) && /^"use server"/.test(code)),
+      /^(app|components)\/admin\/(?!sign-in\/)/.test(name) && /^"use server"/.test(code),
   );
   expect(entries.length).toBeGreaterThan(0);
   for (const { name, code } of entries) {

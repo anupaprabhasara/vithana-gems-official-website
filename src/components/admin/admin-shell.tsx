@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { adminSections } from "@/lib/admin";
 import { countInbox } from "@/server/admin/inbox";
+import { logFailure } from "@/server/log";
 import { NavLink } from "../site/nav-link";
 import { NewEnquiries } from "./enquiries/new-enquiries";
 import { SignOutButton } from "./sign-out-button";
@@ -61,7 +62,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 /** The site sends no email, so every page says when somebody has written. */
 async function NewCount() {
   const counts = await countInbox().catch((error: unknown) => {
-    console.error("New enquiries could not be counted.", error);
+    logFailure("New enquiries could not be counted.", error);
     return null;
   });
   return counts && <NewEnquiries counted={{ count: counts.quotation.new + counts.contact.new }} />;

@@ -72,8 +72,8 @@ test("every private page and address refuses strangers", async ({ page, context,
         method,
         headers: { cookie: `vithana_admin=${"a".repeat(43)}` },
       });
-      expect([405, 500], `${method} ${address}`).toContain(forged.status());
-      expect(await forged.text(), address).not.toMatch(secrets);
+      expect([401, 405], `${method} ${address}`).toContain(forged.status());
+      expect(["", "Please sign in"], address).toContain(await forged.text());
     }
   }
   await stranger.dispose();

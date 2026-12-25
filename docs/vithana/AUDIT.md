@@ -6,7 +6,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | --- | --- |
 | 1. Baseline | **Done** on 2026-12-25 |
 | 2. Code and business logic | **Done** on 2026-12-25 |
-| 3. Backend, API and security | Not started |
+| 3. Backend, API and security | **Done** on 2026-12-26 |
 | 4. UI, UX and mobile | Not started |
 | 5. Performance and SEO | Not started |
 | 6. Logo and images | Not started |
@@ -73,12 +73,6 @@ Nothing critical or high. Every fix has a test that failed on the old code first
 - A list ordered by price could not go to its next page beyond a price of 86 trillion. No real price comes near.
 - A report for the year 0000, typed into the address by the administrator, gives a wrong first day.
 
-**For Phase 3:**
-
-- A made-up session cookie gets the answer 500 from `/api/admin/*`, where 401 would be right. Nothing leaks: e2e `security` checks it.
-- Twelve places in server code write the whole error to the log instead of using `logFailure`. Two of them read enquiries: the overview (`src/app/admin/(signed-in)/page.tsx`) and `src/components/admin/admin-shell.tsx`.
-- `listCleanup` and `exportGems` read without a limit. Measure them with a large stock.
-
 ### Results after Phase 2
 
 The corrected code ran in the same clean clone as the baseline.
@@ -91,6 +85,74 @@ The corrected code ran in the same clean clone as the baseline.
 | `pnpm test:e2e` | 543 of 553, one of them new | 0 | 10 | 4.7 min |
 
 `pnpm test:load` was not run; it belongs to Phase 3.
+
+### Phase 3: backend, API and security
+
+Nothing critical, high or medium. Nobody got in, nothing private came out, and no value sent in place of another changed a record. Every fix has a test that failed on the old code first, except the one for the log.
+
+| Severity | Area and place | Problem | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| Low | Access, `src/app/api/admin/**` | A made-up or expired session cookie got the answer 500 and an entry in the error log. No data left. | One wrapper, `adminRoute` in `src/server/admin/route.ts`, checks first and answers 401. | e2e `security` "every private page and address" (now 401, where it accepted 500); unit `admin-guard` "every admin address" |
+| Low | Search, `src/lib/gem-list.ts` and `src/server/admin/enquiries.ts` | An invisible null character in the search of gems or enquiries, for example from pasted text, gave an error page, and an export gave 500. | Control characters count as spaces. | integration `inbox` "listed apart", `inventory-tools` "the list searches" |
+| Low | Files, `readAssetFile` and `openUpload` in `src/server/admin/media.ts` | An address with an impossible file ID gave 500. | 404 for a file, 409 for an upload. | integration `media` "answers plainly", "a file arrives in parts" |
+| Low | Private documents, `checkPdf` in `src/server/media/inspect.ts` | A PDF with a script was accepted when its name was written with numbers (`/J#53` for `/JS`). Only the administrator can upload or open such a file. | Names are decoded before the check. | unit `media-files` "unsuitable files" |
+| Low | Log, the overview and `admin-shell.tsx` | A failure to count enquiries wrote the whole database error to the log. | `logFailure`, as elsewhere for private data. | unit `log`; read in the code |
+
+**What was tried** against the production build with a temporary database: 411 requests, before and after the fixes.
+
+| Attempt | Result |
+| --- | --- |
+| Every admin page, address, operation and server action signed out, and with a made-up cookie | Refused, and the database was the same afterwards. integration `admin-input` calls 67 operations and 35 server actions, and fails when a new one is not listed |
+| Database operators, lists and odd numbers in place of every value of every admin operation (2,220 calls) | Nothing found or changed that should not be |
+| The same in every field of both public forms; empty, broken and deeply nested bodies; unknown fields | 400 |
+| Another site, no origin, another content type | 403 or 415 |
+| 17 KB and 5 MB to a form, over 3 MB and 12 MB to the import | 413 |
+| The same request eight times at once | One record, one answer |
+| 22 messages from one address, 12 from one mailbox | Refused after 20 and after 10 |
+| Scripts and formulas in names and messages | Kept as text. Exports put an apostrophe in front, and the import takes it away again |
+| SVG, HTML, GIF, PDF and cut files under another name, 81 megapixels, a picture with a script behind it | Refused; the last one is redrawn without the script |
+| Zip bomb, XML entities, macros, formulas and random bytes as a spreadsheet | Refused with a reason in under half a second |
+| Strange catalogue addresses, page marks, encodings, file names and image addresses | An ordinary page, or 400 or 404. Images can only be resized from `/photos/` |
+| Methods that an address does not have | 405 |
+
+Sign-in, single-use codes, session expiry and end, headers and the content policy are covered by integration `admin-access` and e2e `admin` and `security`, which passed. The removal of personal details was read again and is covered by `privacy` in both folders.
+
+**Speed of the admin area** with 10,000 stones, 20,000 enquiries and 3,000 old files, read from MongoDB's profiler:
+
+| Read | Time | Records read |
+| --- | --- | --- |
+| Gem list; its last page; a search in it | 3 ms; 66 ms; 149 ms | 53; 9,630; 20,003 |
+| Enquiries; a search in them; follow-ups due | 1 ms; 20 ms; 1 ms | 25; 26,666; 800 |
+| Retention plan | 24 ms | 60,003 |
+| Unused files, without a limit | 43 ms | 16,002 |
+| Export of everything, Excel; CSV | 449 ms; 109 ms | 10,007 |
+
+Every read of a list has an index that fits, or takes less than 0.15 s without one. A further index would slow down each save for no gain, so none was added. Required fields, limits and unique indexes match the rules in `src/lib`.
+
+**Packages:** `pnpm audit` finds no known vulnerability. Only TypeScript has a newer version, 7.1.2 instead of 6.0.3. That is a major upgrade, so it was not made. It is a tool for development and never reaches visitors.
+
+**Looked at and left as it is:**
+
+- Next.js itself answers 500 to an address with a broken percent sign under `/photos/` and `/api/gems/`, and to more than 1 MB sent to a page. None of our code runs, and nothing is shown.
+- Reading pages has no limit for each visitor. A flood has to be stopped at the host; see "Remaining risks" in `SECURITY.md`.
+- Ten other places write the whole error to the log. They read public data only, and the message helps to find the cause.
+- A PDF can hide a script inside a compressed part, which the check does not unpack. Such a file stays private and is only ever downloaded.
+- On 29 February a retention period of whole years ends one day early.
+
+### Results after Phase 3
+
+The corrected code ran in the same clean clone.
+
+| Command | Passed | Failed | Skipped | Time |
+| --- | --- | --- | --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | all, no warnings | 0 | 0 | seconds |
+| `pnpm test:unit` | 135, one of them new | 0 | 0 | 4 s |
+| `pnpm test:integration`, in two halves at once | 200, three of them new | 0 | 0 | 80 s |
+| `pnpm test:e2e` | 543 of 553 | 0 | 10 | 5.7 min |
+| `pnpm test:load`, before and after the fixes | both sizes, both times | 0 | 0 | 2 min each |
+| `pnpm audit` | no known vulnerability | 0 | 0 | seconds |
+
+With 10,000 stones and 20 visitors at once, the slowest page took 337 ms before the fixes and 384 ms after (median), with 65 and 56 answers a second and at most 7 database connections. The database read exactly as many records both times, and the fixes do not touch these pages. The second run came straight after the browser tests, which is the likely reason for the difference.
 
 ### The rules, and what proves them on the server
 
@@ -111,7 +173,7 @@ The corrected code ran in the same clean clone as the baseline.
 
 ## Coverage
 
-328 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
+330 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
 
 ### Root (11 of 12)
 
@@ -400,7 +462,7 @@ The corrected code ran in the same clean clone as the baseline.
 - [x] `src/server/reports.ts`
 - [x] `src/server/settings.ts`
 
-### src/server/admin (15 of 15)
+### src/server/admin (16 of 16)
 
 - [x] `src/server/admin/access.ts`
 - [x] `src/server/admin/business-report.ts`
@@ -413,6 +475,7 @@ The corrected code ran in the same clean clone as the baseline.
 - [x] `src/server/admin/inbox.ts`
 - [x] `src/server/admin/media.ts`
 - [x] `src/server/admin/privacy.ts`
+- [x] `src/server/admin/route.ts`
 - [x] `src/server/admin/session.ts`
 - [x] `src/server/admin/settings.ts`
 - [x] `src/server/admin/stock.ts`
@@ -477,9 +540,10 @@ The corrected code ran in the same clean clone as the baseline.
 - [x] `tests/e2e/storefront.ts`
 - [x] `tests/e2e/test.ts`
 
-### tests/integration (18 of 18)
+### tests/integration (19 of 19)
 
 - [x] `tests/integration/admin-access.test.ts`
+- [x] `tests/integration/admin-input.test.ts`
 - [x] `tests/integration/backup.test.ts`
 - [x] `tests/integration/blob-files.test.ts`
 - [x] `tests/integration/catalogue.test.ts`

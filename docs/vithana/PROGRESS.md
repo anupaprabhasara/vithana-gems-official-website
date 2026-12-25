@@ -4,7 +4,7 @@
 
 **Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
-**Pre-release audit:** Phases 1 and 2 of 8 are done: the baseline, and the code and business rules. Every file was read. One medium and five low problems were found and corrected; nothing critical or high. Phases 3 to 8 have not started. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
+**Pre-release audit:** Phases 1 to 3 of 8 are done: the baseline, the code and business rules, and the backend and security. Every file was read. One medium and ten low problems were found and corrected; nothing critical or high. Phases 4 to 8 have not started. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
 
 ## Checklist
 
@@ -147,7 +147,7 @@
 - Scroll padding, not scroll margins, keeps fields clear of the bars at the bottom, because in a text area the browser scrolls to the caret and ignores margins.
 - Security headers are fixed text in `next.config.ts`. A policy with nonces does not work with pages prepared in advance, so inline scripts stay allowed. Only `/admin` pages may send to Vercel Blob.
 - `next dev` no longer prints the arguments of server actions, because the sign-in password was among them.
-- `/api/admin` answers 401 when there is no session cookie at all. This decides nothing about access; a false cookie is still refused beside the data.
+- `/api/admin` answers 401 when there is no session cookie at all. This decides nothing about access. A false or expired cookie also gets 401, from `adminRoute`.
 - Personal details are blanked, not deleted with the whole request: stone, prices, status and dates stay for the reports. The status can still change afterwards; notes and follow-ups cannot be added.
 - Retention is a fifth setting (`enquiryRetention`, default: keep). It is only a trial run until the owner confirms it, and even then a person presses the button. There is no timer. It counts from the last change and leaves out requests with a follow-up still to come.
 - Removals are recorded in `privacyevents` with a reference and one of three fixed reasons, never free text.

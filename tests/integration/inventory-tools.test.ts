@@ -292,6 +292,7 @@ test("the list searches, filters and pages in a fixed order", async () => {
   expect(await references({ search: "vg-00" })).toHaveLength(8);
   expect(await references({ search: "HIDDEN draft" })).toEqual(["VG-006"]);
   expect(await references({ search: ".*" })).toEqual([]);
+  expect(await references({ search: "hidden\0draft" })).toEqual(["VG-006"]);
   expect(await references({ publication: "draft" })).toEqual(["VG-006"]);
   expect(await references({ publication: "archived" })).toEqual(["VG-007"]);
   expect(await references({ stock: "reserved" })).toEqual(["VG-004"]);

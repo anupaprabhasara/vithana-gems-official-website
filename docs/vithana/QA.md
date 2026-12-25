@@ -1,14 +1,14 @@
 # Tests and release checklist
 
-What is tested automatically, how to repeat it, and what a person still has to check. Results of 2026-12-25, from a clean install, on a Mac with 8 processors, with made-up data only.
+What is tested automatically, how to repeat it, and what a person still has to check. Results of 2026-12-26, from a clean install, on a Mac with 8 processors, with made-up data only.
 
 ## Results
 
 | Suite | Passed | Failed | Skipped | Command |
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
-| Unit | 134 | 0 | 0 | `pnpm test:unit` |
-| Integration, with a replica set of its own | 197 | 0 | 0 | `pnpm test:integration` |
+| Unit | 135 | 0 | 0 | `pnpm test:unit` |
+| Integration, with a replica set of its own | 200 | 0 | 0 | `pnpm test:integration` |
 | Production build and browsers | 543 | 0 | 10 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
@@ -87,7 +87,8 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Message without a stone | e2e `enquiries` "a general message", `pages` "a message from the contact page" |
 | A failed save, then again | integration `enquiries` "a failure saves nothing"; e2e `smoke` "a message that cannot be saved stays" |
 | **6. Administration** | |
-| Nobody else gets in | e2e `admin`, `security`; integration `admin-access`; unit `admin-guard` |
+| Nobody else gets in | e2e `admin`, `security`; integration `admin-access`, `admin-input` "refuses a stranger"; unit `admin-guard` |
+| Hostile values change nothing | integration `admin-input` "operators and odd values", `enquiries` "database operators"; unit `spreadsheet`, `media-files` |
 | Editing, also at the same time | e2e `inventory`; integration `inventory-tools` "a stale change" |
 | Private notes | integration `inbox` "notes are dated"; e2e `demo` |
 | Stock from available to sold and back | integration `inventory-tools` "from draft to sale", "a sale is undone"; e2e `inventory` |

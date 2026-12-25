@@ -127,10 +127,10 @@ export async function openUpload(
   id: string,
 ): Promise<{ key: string; size: number } | null> {
   await requireAdmin();
-  const _id = parse(objectIdSchema, id);
+  if (!objectIdSchema.safeParse(id).success) return null;
   await connectDatabase();
   const asset = await Asset.findOne({
-    _id,
+    _id: id,
     state: "pending",
     uploadExpiresAt: { $gt: new Date() },
   }).lean();
@@ -389,10 +389,10 @@ export async function readAssetFile(
   version: "clean" | "original",
 ): Promise<{ body: Buffer; contentType: string; extension: string } | null> {
   await requireAdmin();
-  const _id = parse(objectIdSchema, id);
+  if (!objectIdSchema.safeParse(id).success) return null;
   await connectDatabase();
   const asset = await Asset.findOne({
-    _id,
+    _id: id,
     state: { $in: ["quarantined", "approved", "withdrawn"] },
   }).lean();
   const clean = version === "clean";

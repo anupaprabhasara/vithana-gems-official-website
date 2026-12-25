@@ -1,13 +1,9 @@
-import { requireAdmin } from "@/server/admin/access";
 import { readAssetFile } from "@/server/admin/media";
+import { adminRoute } from "@/server/admin/route";
 import { thumbnail } from "@/server/media/inspect";
 
 /** ?view=thumb (default), full, or original as a download. */
-export async function GET(
-  request: Request,
-  { params }: RouteContext<"/api/admin/media/[id]/file">,
-) {
-  await requireAdmin();
+export const GET = adminRoute(async (request, { params }: RouteContext<"/api/admin/media/[id]/file">) => {
   const { id } = await params;
   const view = new URL(request.url).searchParams.get("view") ?? "thumb";
   const original = view === "original";
@@ -25,4 +21,4 @@ export async function GET(
         : "inline",
     },
   });
-}
+});
