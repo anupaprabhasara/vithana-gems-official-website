@@ -10,11 +10,14 @@ import { SearchForm } from "./search-form";
 import { Wordmark } from "./wordmark";
 
 export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
-  const saved = savedPages.filter((page) => navigation.pages.includes(page));
+  const saved = savedPages.filter(
+    (page) => navigation.pages === "published" || navigation.pages.includes(page),
+  );
   // The wordmark already leads home, so home alone needs no menu.
   const hasMenu =
     navigation.search ||
     navigation.currency ||
+    navigation.pages === "published" ||
     navigation.pages.some((page) => page !== "home");
 
   return (

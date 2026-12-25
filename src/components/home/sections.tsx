@@ -131,12 +131,17 @@ export function Newest({ gems }: { gems: PublicGem[] }) {
 }
 
 /** What the owner wrote on the home page below the opening. */
-export function Story({ blocks }: { blocks: PublicBlock[] }) {
+export function Story({ blocks, hasAbout }: { blocks: PublicBlock[]; hasAbout?: boolean }) {
   if (blocks.length === 0) return null;
   return (
     <section aria-label="Our story" className="shell py-14 lg:py-20">
       <div className="md:ml-[calc(40%+1.2rem)]">
         <Blocks blocks={blocks} />
+        {hasAbout && (
+          <Link href={sitePages.about.href} className={`${linkStyles} mt-6`}>
+            Read our story
+          </Link>
+        )}
       </div>
     </section>
   );
@@ -147,6 +152,9 @@ export function Testimonial({ testimonial }: Pick<HomeContent, "testimonial">) {
   return (
     <section aria-label="From a buyer" className="shell py-14 lg:py-20">
       <TestimonialQuote testimonial={testimonial} />
+      <Link href={sitePages.testimonials.href} className={`${linkStyles} mt-6`}>
+        {sitePages.testimonials.label}
+      </Link>
     </section>
   );
 }

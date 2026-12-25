@@ -36,6 +36,9 @@ export function Prose({ text }: { text: string }) {
   ));
 }
 
+/** The address of a heading within its page. */
+export const sectionId = (index: number) => `section-${index + 1}`;
+
 /** The sections of a page. Everything in them is plain text. */
 export function Blocks({ blocks }: { blocks: PublicBlock[] }) {
   if (blocks.length === 0) return null;
@@ -45,7 +48,12 @@ export function Blocks({ blocks }: { blocks: PublicBlock[] }) {
         switch (block.type) {
           case "heading":
             return (
-              <h2 key={index} className="mt-5 text-3xl font-semibold wrap-anywhere">
+              <h2
+                key={index}
+                id={sectionId(index)}
+                // Clear of the header, which stays on screen.
+                className="mt-5 scroll-mt-28 text-3xl font-semibold wrap-anywhere"
+              >
                 {block.text}
               </h2>
             );

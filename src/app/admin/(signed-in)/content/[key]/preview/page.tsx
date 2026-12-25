@@ -37,10 +37,17 @@ export default async function ContentPreviewPage({
       <div className="mt-4">
         <Notice title="Only you can see this preview">
           {contentTitles[key]}, {version === null ? "the saved draft" : `version ${version}`}.
-          Hidden entries, photographs that are not approved and links to pages that do not work
-          yet are left out for visitors and therefore here.
+          Hidden entries, photographs that are not approved and links to pages that are not
+          published are left out for visitors and therefore here.
         </Notice>
       </div>
+      {preview.kind === "page" && preview.suggested && (
+        <div className="mt-4">
+          <Notice title="Sample text">
+            This is the suggested draft. Nobody has approved it yet.
+          </Notice>
+        </div>
+      )}
       <section aria-label="Preview" className="mt-8">
         <Shown preview={preview} isHome={key === "home"} />
       </section>
@@ -61,7 +68,9 @@ function Shown({ preview, isHome }: { preview: ContentPreview; isHome: boolean }
             </>
           ) : (
             <>
-              <h2 className="mb-6 text-5xl leading-none font-medium">{page.title}</h2>
+              <h2 className="mb-6 text-5xl leading-none font-medium wrap-anywhere">
+                {page.title}
+              </h2>
               <PageContent page={page} />
             </>
           )}

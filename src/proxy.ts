@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { gemHref } from "@/lib/catalogue";
-import { sitePages } from "@/lib/site";
+import { ownerPageAt, sitePages, type OwnerPage } from "@/lib/site";
+import { readPublished } from "@/server/content";
 import { locatePublicGem } from "@/server/gems";
 
 export const config = {
@@ -9,13 +10,20 @@ export const config = {
     "/api/admin/:path*",
     // Page loads only. Links inside the site are answered by the page itself.
     { source: "/gems/:slug", missing: [{ type: "header", key: "rsc" }] },
+    // Next.js reads this list without running it, so the pages are written out.
+    {
+      source:
+        "/(about|buying-guide|authenticity|faq|testimonials|shipping-returns|privacy|terms)",
+      missing: [{ type: "header", key: "rsc" }],
+    },
   ],
 };
 
 export default async function proxy(request: NextRequest) {
-  return request.nextUrl.pathname.startsWith(`${sitePages.gems.href}/`)
-    ? answerGem(request)
-    : markPrivate();
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith(`${sitePages.gems.href}/`)) return answerGem(request);
+  const page = ownerPageAt(pathname);
+  return page ? answerOwnerPage(request, page) : markPrivate();
 }
 
 /**
@@ -32,14 +40,29 @@ async function answerGem(request: NextRequest) {
       url.pathname = gemHref(found.slug);
       return NextResponse.redirect(url, 308);
     }
-    // No route has this address, so the ordinary "not found" page answers.
-    url.pathname = "/gems/not/listed";
-    return NextResponse.rewrite(url);
+    return notFound(request);
   } catch (error) {
     // The page meets the same failure and offers another try.
     console.error("A gem address could not be checked.", error);
     return NextResponse.next();
   }
+}
+
+/** A page that the owner has not published, or has withdrawn, does not exist. */
+async function answerOwnerPage(request: NextRequest, page: OwnerPage) {
+  try {
+    return (await readPublished(page)) ? NextResponse.next() : notFound(request);
+  } catch (error) {
+    console.error("A page address could not be checked.", error);
+    return NextResponse.next();
+  }
+}
+
+/** No route has this address, so the ordinary "not found" page answers. */
+function notFound(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  url.pathname = "/gems/not/listed";
+  return NextResponse.rewrite(url);
 }
 
 /**

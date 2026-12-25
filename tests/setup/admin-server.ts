@@ -6,6 +6,7 @@ import { credentialsId, sessionId } from "@/server/admin/session";
 import { disconnectDatabase } from "@/server/database";
 import { AdminSession } from "@/server/models/admin-session";
 import { Asset } from "@/server/models/asset";
+import { Content } from "@/server/models/content";
 import { Enquiry } from "@/server/models/enquiry";
 import { Gem } from "@/server/models/gem";
 import { seedDemoCatalogue } from "../../scripts/fixtures";
@@ -56,6 +57,13 @@ const controls = http.createServer(async (request, response) => {
     const { reference, state } = JSON.parse(body);
     const gem = await Gem.findOne({ reference }).lean();
     await Asset.updateOne({ _id: gem!.reportAsset }, { $set: { state } });
+    return response.end();
+  }
+  // Puts texts in place that content.spec.ts already publishes through the forms.
+  if (request.url === "/set-content") {
+    const { key, draft, published } = JSON.parse(body);
+    const change = { draft, published, publishedAt: published && new Date() };
+    await Content.updateOne({ _id: key }, { $set: change, $inc: { revision: 1 } }, { upsert: true });
     return response.end();
   }
   if (request.url?.startsWith("/enquiries/")) {

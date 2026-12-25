@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 15 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 16 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 16, the company and buyer information pages (`/vithana next`).
+**Next step:** Part 17, spreadsheet catalogue transfers (`/vithana next`).
 
 ## Checklist
 
@@ -21,7 +21,7 @@
 - [x] 13 Finish search, filtering and sorting: **verified** locally
 - [x] 14 Polish gem detail, zoom and recommendations: **verified** locally
 - [x] 15 Add guest wishlists and comparison: **verified** locally
-- [ ] 16 Complete the company and buyer information pages
+- [x] 16 Complete the company and buyer information pages: **verified** locally; the real texts are the owner's (`CONTENT.md`)
 - [ ] 17 Build safe spreadsheet catalogue transfers
 - [ ] 18 Build dashboard reporting and follow-up views
 - [ ] 19 Set up SEO and link sharing
@@ -39,7 +39,7 @@
 - TypeScript 6.0.3, not 7: `typescript-eslint` supports versions below 6.1 only.
 - ESLint 10, as selected by the official scaffold. Three bundled plugins (import, jsx-a11y, react) have not declared ESLint 10 support, so pnpm prints a peer warning. Lint runs without errors.
 - Cache Components and Partial Prefetching are on, following the scaffold defaults.
-- Header links and search appear when `liveNavigation` in `src/lib/site.ts` turns them on. The catalogue, currency and search are on.
+- Header links and search follow `liveNavigation` in `src/lib/site.ts`, and the owner's pages also need to be published.
 - The component preview is a development-only route, so its browser tests run against `next dev`; the rest run against the production build.
 - Mongoose 9.13.6. Local and test MongoDB is 8.0.16, run by `mongodb-memory-server-core` as a one-member replica set.
 - Prices are whole minor units (cents); carats and millimetres are whole thousandths. Input with too many decimals or with commas is refused, never rounded.
@@ -116,11 +116,13 @@
 - One removal can be undone. Clearing the wishlist asks first; clearing the comparison does not.
 - `?request=quotation` on a stone's page opens the form at once. The comparison links to it for available stones.
 - On small phones the header has no room for Compare. A link appears beside the stone just chosen, and Compare is in the menu and on the wishlist page.
+- The eight pages with the owner's own texts exist only while they are published. Otherwise the address answers 404 and every link to it, also inside texts, is left out. When the published pages cannot be read, only the standard pages are linked.
+- Suggested drafts exist for the Buying Guide, Authenticity, FAQ and Privacy. They say only what the site does and what a named reference supports, and are marked until changed. Our Story, Shipping and Returns and Terms have none, because only the owner knows the facts.
+- "Last updated" on a policy is the day of its last publication in Sri Lanka, also when the text did not change.
+- The list of missing items checks what is published, not whether it is true or legally sufficient.
 
 ## Notes for later parts
 
-- Part 16: `getGuides` in `src/server/content.ts` puts the Buying Guide and Authenticity pages on the home page once they are live and published. Add links to `/about` and `/testimonials` there too.
-- Part 16: the content of the information pages can be written, previewed and published, but has no public address yet. Read it with `readPublished`, answer 404 in `src/proxy.ts` while it is null, and offer a page in the navigation only when it is both live and published. The published date is `publishedAt` on the record.
 - Part 19: `toMetadata` in `src/server/content.ts` already uses the search title, description and sharing image. It sets no canonical address yet.
 - Part 21: a testimonial removed from the page stays in the version history. Decide how a buyer's details are erased there.
 
@@ -134,7 +136,7 @@
 - Part 19: filtered and searched addresses have no `noindex` or canonical address yet.
 - Part 20: on phones the five or six orders fill up to three rows above the results. Consider something shorter.
 - `findSimilarGems` ranks every available stone in the database for each page view. Look again if stock ever passes some 20,000.
-- Parts 16 and 21: mention the `currency` cookie and the two lists in the browser in the privacy page.
+- Part 21: the suggested privacy text names the `currency` cookie, the two lists in the browser and the hourly counts. Check it against the final behaviour.
 - Part 19: `/wishlist` and `/compare` are personal, so consider `noindex`. `?request=quotation` already has the stone's canonical address.
 - Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
 - Part 17: keep import files private through `src/server/media/storage.ts`. Reading Excel needs one package, which the owner should approve; CSV needs none.
@@ -435,6 +437,25 @@ Covered: saving, reload, removal and undo by keyboard, clearing, a fifth stone, 
 
 Changed paths: `src/lib/{saved,gem,gem-input,catalogue,site}.ts`, `src/server/gems.ts`, `src/app/api/gems/route.ts`, `src/app/(site)/{wishlist,compare,gems/[slug]}/page.tsx`, `src/app/admin/(signed-in)/content/[key]/preview/page.tsx`, `src/components/saved/`, `src/components/{gem,home,site,enquiry,ui}/`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
+## Part 16 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 src tests scripts` | Pass, no warnings |
+| `next typegen && tsc --noEmit` | Pass |
+| Unit tests | 106 passed |
+| Integration tests | 149 passed, run alone |
+| `next build` | Pass |
+| Browser tests | 262 passed and 4 skipped, in three groups with servers and databases of their own (17, 187 and 58) |
+
+All checks ran in a temporary copy without `.env.local`, because `pnpm dev` was open here. The skipped tests are the same four as in Part 14. A first integration run beside the browser tests had 10 failures from time limits on the busy machine. The same code passed when run alone, so do not run the two together.
+
+Covered in `tests/e2e/pages.spec.ts` on a phone profile: private drafts of all eight pages (404, nothing in the page, its metadata, link data or the preview for guests), publishing a changed suggestion, all pages at 320, 390, 768 and 1280 pixels, every internal link on them, dates on policies, FAQ by keyboard, private testimonial notes, contact details, a message from the form to the inbox, and withdrawal while a page is open. Screenshots of the guide, FAQ, contact and terms pages were inspected.
+
+Not tested: real texts and photographs, an Our Story page with a photograph in a browser, real phones and screen readers. The sources of the gemstone facts were read as search extracts only (`CONTENT.md`).
+
+Changed paths: `src/lib/{site,content,starting-pages}.ts`, `src/proxy.ts`, `src/server/content.ts`, `src/server/admin/content.ts`, `src/app/(site)/{about,buying-guide,authenticity,faq,testimonials,shipping-returns,privacy,terms}/page.tsx`, `src/app/(site)/{page,contact/page,gems/[slug]/page}.tsx`, `src/app/admin/(signed-in)/content/`, `src/components/{content,home,site}/`, `playwright.config.ts`, `tests/`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -442,6 +463,7 @@ Changed paths: `src/lib/{saved,gem,gem-input,catalogue,site}.ts`, `src/server/ge
 - Sign-in: on 2026-12-25 the new credentials worked on the development site with Atlas, in and out, with a calculated code. The owner still has to try a real authenticator app.
 - Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
 - Home page: the owner's photograph (square, sharp, true colours), headline, opening text and story are still to be supplied.
+- Texts: the owner supplies and approves the content listed in `CONTENT.md`; the policies need legal advice.
 - Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
 - Atlas, Parts 10 and 11: run `pnpm db:indexes --from-env` again for the inbox and content indexes.
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.

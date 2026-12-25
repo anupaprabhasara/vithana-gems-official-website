@@ -9,6 +9,7 @@ import {
   contentProblems,
   contentSchemas,
   isPageKey,
+  isSuggestion,
   startingContent,
   type AnyContent,
   type ContentKey,
@@ -19,9 +20,9 @@ import {
   type SavedContent,
 } from "@/lib/content";
 import type { PublicGem } from "@/lib/gem";
-import { liveNavigation, siteLinks, type SiteLinks } from "@/lib/site";
+import { siteLinks, type SiteLinks } from "@/lib/site";
 import { sriLankanTime } from "@/lib/time";
-import { loadContentPhotos, loadLinkCheck } from "../content";
+import { loadContentPhotos, loadLinkCheck, openPages, readPublished } from "../content";
 import { connectDatabase } from "../database";
 import { findFeaturedGems } from "../gems";
 import { Asset } from "../models/asset";
@@ -66,6 +67,42 @@ export async function listContent(): Promise<ContentRow[]> {
       changedAt: record ? sriLankanTime(record.updatedAt) : null,
     };
   });
+}
+
+export type MissingItem = { key: ContentKey; text: string };
+
+/** Without these, a visitor cannot judge the shop or reach it. */
+const essentialPages = [
+  "about",
+  "buyingGuide",
+  "authenticity",
+  "faq",
+  "shippingReturns",
+  "privacy",
+  "terms",
+] as const satisfies ContentKey[];
+
+/** What the owner still has to publish before the site can open. */
+export async function listMissingContent(): Promise<MissingItem[]> {
+  await requireAdmin();
+  const [pages, brand, home] = await Promise.all([
+    Promise.all(essentialPages.map(async (key) => ({ key, page: await readPublished(key) }))),
+    readPublished("brand"),
+    readPublished("home"),
+  ]);
+  const missing: MissingItem[] = pages.flatMap(({ key, page }) => {
+    if (!page) return [{ key, text: "The page is not published." }];
+    return isSuggestion(key, page)
+      ? [{ key, text: "The published text is still the suggested draft." }]
+      : [];
+  });
+  if (!brand || !(brand.email || brand.phone || brand.whatsapp)) {
+    missing.push({ key: "brand", text: "No email address, phone or WhatsApp number is published." });
+  }
+  if (!home?.blocks.some(({ type }) => type === "photo")) {
+    missing.push({ key: "home", text: "The home page has no photograph of your own." });
+  }
+  return missing;
 }
 
 export type ContentHistoryEntry = { revision: number; at: string; author: string; text: string };
@@ -177,7 +214,7 @@ export async function restoreContent(
 }
 
 export type ContentPreview =
-  | { kind: "page"; page: PublicPage }
+  | { kind: "page"; page: PublicPage; suggested: boolean }
   | { kind: "brand"; brand: PublicBrand }
   | { kind: "navigation"; links: SiteLinks }
   | { kind: "banners"; banners: PublicBanner[] }
@@ -200,7 +237,11 @@ export async function previewContent(
   }
   if ("blocks" in values) {
     const [photos, works] = [await loadContentPhotos(values), await loadLinkCheck(values)];
-    return { kind: "page", page: toPublicPage(values as PageValues, photos, works) };
+    return {
+      kind: "page",
+      page: toPublicPage(values as PageValues, photos, works),
+      suggested: isSuggestion(key, values),
+    };
   }
   if ("banners" in values) {
     const [photos, works] = [await loadContentPhotos(values), await loadLinkCheck(values)];
@@ -210,7 +251,7 @@ export async function previewContent(
     return { kind: "featured", gems: await findFeaturedGems(values.references) };
   }
   if ("header" in values) {
-    return { kind: "navigation", links: siteLinks(values, liveNavigation) };
+    return { kind: "navigation", links: siteLinks(values, await openPages()) };
   }
   return { kind: "brand", brand: toPublicBrand(values) };
 }

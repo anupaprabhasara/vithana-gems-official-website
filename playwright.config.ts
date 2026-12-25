@@ -20,9 +20,11 @@ const enquiryTests = ["**/enquiries.spec.ts", "**/gem-detail.spec.ts", "**/saved
 const demoTest = "**/demo.spec.ts";
 // These change texts and settings of the whole shop, so they wait for the demo.
 const contentTest = "**/content.spec.ts";
+// Publishes the information pages, which the tests above expect to be closed.
+const pagesTest = "**/pages.spec.ts";
 // These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -77,6 +79,12 @@ export default defineConfig({
       use: { ...desktop, baseURL: ADMIN_URL },
       testMatch: contentTest,
       dependencies: ["demo"],
+    },
+    {
+      name: "pages",
+      use: { ...mobile, baseURL: ADMIN_URL },
+      testMatch: pagesTest,
+      dependencies: ["content"],
     },
     {
       name: "media-chromium",

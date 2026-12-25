@@ -5,6 +5,7 @@ import {
   contentProblems,
   contentSchemas,
   isSafeHref,
+  isSuggestion,
   startingContent,
   type Block,
   type Testimonial,
@@ -23,6 +24,26 @@ test("every item starts from content that its own rules accept", () => {
   // These stand in for visitors before anything is published.
   for (const key of ["home", "gems", "contact", "brand", "navigation"] as const) {
     expect(contentProblems(key, startingContent[key]), key).toEqual([]);
+  }
+});
+
+test("suggested drafts are complete, marked, and invent nothing", () => {
+  for (const key of ["buyingGuide", "authenticity", "faq", "privacy"] as const) {
+    const values = startingContent[key];
+    expect(contentProblems(key, values), key).toEqual([]);
+    expect(isSuggestion(key, values), key).toBe(true);
+    expect(isSuggestion(key, { ...values, title: "Other" }), key).toBe(true);
+    // No contact details, promises or gaps to fill in.
+    expect(JSON.stringify(values), key).not.toMatch(
+      /@|https?:|\+\d|guarantee|certified|refund|\bdays\b|TODO|lorem/i,
+    );
+  }
+  const changed = { ...startingContent.privacy, blocks: [{ type: "paragraph" as const, text: "Own" }] };
+  expect(isSuggestion("privacy", changed)).toBe(false);
+  // Nothing is suggested where only the owner knows the facts.
+  for (const key of ["about", "shippingReturns", "terms", "testimonials"] as const) {
+    expect(startingContent[key].blocks, key).toEqual([]);
+    expect(isSuggestion(key, startingContent[key]), key).toBe(false);
   }
 });
 
@@ -115,7 +136,7 @@ test("publishing names each part that is missing", () => {
     "blocks.2.href",
   ]);
   expect(fields("privacy", page() as never)).toEqual(["blocks"]);
-  expect(fields("faq", startingContent.faq as never)).toEqual(["questions"]);
+  expect(fields("faq", { ...startingContent.faq, questions: [] } as never)).toEqual(["questions"]);
   const twice = { header: [...startingContent.navigation.header.slice(0, 1)], footer: [] };
   twice.header.push(twice.header[0]);
   expect(fields("navigation", twice as never)).toEqual(["header.1.page"]);

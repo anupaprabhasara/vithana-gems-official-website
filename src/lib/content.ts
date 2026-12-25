@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { objectIdSchema, referenceSchema } from "./gem-input";
 import { footerGroups, headerPages, sitePages, type SitePage } from "./site";
+import { authenticityDraft, buyingGuideDraft, faqDraft, privacyDraft } from "./starting-pages";
 
 // The texts and choices the administrator may edit. Everything is plain text
 // in a fixed structure, so no markup or script can be entered or shown.
@@ -263,7 +264,7 @@ const item = (key: SitePage): NavItem => ({ page: key, label: sitePages[key].lab
 /**
  * Where editing starts. Visitors see these for the home, catalogue and contact
  * pages, the navigation and the brand until something is published. Every other
- * page stays out of sight until then.
+ * page stays out of sight until then, and some hold a suggested draft.
  */
 export const startingContent: ContentValues = {
   home: {
@@ -287,12 +288,12 @@ export const startingContent: ContentValues = {
     ],
     seoDescription: "Send a message to Vithana Gems.",
   },
-  buyingGuide: blankPage("buyingGuide"),
-  authenticity: blankPage("authenticity"),
-  faq: { ...blankPage("faq"), questions: [] },
+  buyingGuide: { ...blankPage("buyingGuide"), ...buyingGuideDraft },
+  authenticity: { ...blankPage("authenticity"), ...authenticityDraft },
+  faq: { ...blankPage("faq"), ...faqDraft },
   testimonials: { ...blankPage("testimonials"), testimonials: [] },
   shippingReturns: blankPage("shippingReturns"),
-  privacy: blankPage("privacy"),
+  privacy: { ...blankPage("privacy"), ...privacyDraft },
   terms: blankPage("terms"),
   brand: {
     tagline: "Gemstones from Sri Lanka, for local and international buyers.",
@@ -311,6 +312,13 @@ export const startingContent: ContentValues = {
   banners: { banners: [] },
   featured: { references: [] },
 };
+
+/** True while the text is still the one suggested here, which nobody has approved. */
+export const isSuggestion = (key: ContentKey, values: AnyContent): boolean =>
+  ["buyingGuide", "authenticity", "faq", "privacy"].includes(key) &&
+  !changedFields(startingContent[key], values).some((field) =>
+    ["blocks", "questions"].includes(field),
+  );
 
 export type ContentProblem = { field: string; message: string };
 

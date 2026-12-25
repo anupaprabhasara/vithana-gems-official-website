@@ -28,7 +28,11 @@ Texts are plain text. Build a page from sections: text, heading, list, photograp
 | Title, description and image for search engines and shared links | The last part of each page |
 | Add a photograph for a page or banner | Media: upload and approve it, then choose it in Content |
 
-Until you publish the home, catalogue or contact page, the navigation or the brand details, visitors see a short standard version. Withdrawing brings that version back. Policies and other pages start empty and unpublished. Publish them only once their text is approved.
+Until you publish the home, catalogue or contact page, the navigation or the brand details, visitors see a short standard version. Withdrawing brings that version back. Every other page is closed until you publish it: its address answers "Page not found" and no link leads there. Links in the header, footer and texts appear and disappear with the page.
+
+**Before the site opens**, at the top of Content, lists the essential pages and details that are still missing. The Buying Guide, Authenticity, FAQ and Privacy pages open with a suggested text. Nobody has approved it, and the privacy text covers only what the site itself does. What is needed for each page is in `CONTENT.md`.
+
+Shipping and Returns, Privacy and Terms show "Last updated" with the day you last published them. A page with three or more headings starts with a list of them. On Our Story, the first photograph stands beside the first text.
 
 ## The home page
 

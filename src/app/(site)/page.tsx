@@ -25,7 +25,7 @@ export default function HomePage() {
 }
 
 async function Home() {
-  const { page, banners, lead, featured, newest, categories, guides, testimonial } =
+  const { page, banners, lead, featured, newest, categories, guides, hasAbout, testimonial } =
     await getHome();
   return (
     <>
@@ -38,7 +38,7 @@ async function Home() {
         </div>
       )}
       <Newest gems={newest} />
-      <Story blocks={splitHome(page).story} />
+      <Story blocks={splitHome(page).story} hasAbout={hasAbout} />
       <Testimonial testimonial={testimonial} />
       <BeforeYouBuy guides={guides} />
     </>

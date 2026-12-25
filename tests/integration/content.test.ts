@@ -12,10 +12,13 @@ import {
   getFeatured,
   getGuides,
   getHome,
+  getOwnerPage,
+  getShellContent,
   getStandardPage,
+  openPages,
   readPublished,
 } from "@/server/content";
-import { plannedNavigation } from "@/lib/site";
+import { liveNavigation, standardPages } from "@/lib/site";
 import { requestQuotation } from "@/server/enquiries";
 import { parseCatalogueQuery } from "@/lib/catalogue";
 import { searchCatalogue } from "@/server/catalogue";
@@ -43,7 +46,7 @@ beforeEach(async () => {
 });
 
 const page = (title: string, ...texts: string[]) => ({
-  ...startingContent.privacy,
+  ...startingContent.terms,
   title,
   blocks: texts.map((text) => ({ type: "paragraph" as const, text })),
 });
@@ -381,13 +384,11 @@ test("the owner's photograph takes the place of a stone", async () => {
 
 test("guides and a testimonial appear once they are published and allowed", async () => {
   await save("buyingGuide", 0, { ...page("How to choose", "Text"), seoDescription: "In short." });
-  expect(await getGuides(plannedNavigation)).toEqual([]);
+  expect(await getGuides()).toEqual([]);
   await publish("buyingGuide", 1);
-  expect(await getGuides(plannedNavigation)).toEqual([
+  expect(await getGuides()).toEqual([
     { href: "/buying-guide", title: "How to choose", text: "In short." },
   ]);
-  // Its address does not work yet, so visitors are not sent there.
-  expect(await getGuides()).toEqual([]);
 
   const entry: Testimonial = {
     quote: "Test words",
@@ -411,4 +412,59 @@ test("guides and a testimonial appear once they are published and allowed", asyn
     name: "Test Buyer",
     place: "Test Town",
   });
+});
+
+test("a page and every link to it exist only while it is published", async () => {
+  const links = async () => {
+    const { header, menu, footer } = (await getShellContent(liveNavigation)).links;
+    return [...header, ...menu, ...footer.flatMap(({ links }) => links)].map(({ href }) => href);
+  };
+  await save("contact", 0, {
+    ...startingContent.contact,
+    blocks: [{ type: "link", label: "Read more", href: "/authenticity" }],
+  });
+  await publish("contact", 1);
+  const contactLinks = async () => (await getStandardPage("contact")).blocks.length;
+
+  await save("authenticity", 0, page("DRAFT-TITLE", "DRAFT-TEXT"));
+  expect(await getOwnerPage("authenticity")).toBeNull();
+  expect(await openPages()).toEqual(standardPages);
+  expect(await links()).not.toContain("/authenticity");
+  expect(await contactLinks()).toBe(0);
+
+  await publish("authenticity", 1);
+  await save("authenticity", 2, page("NEWER-TITLE", "NEWER-TEXT"));
+  expect(await getOwnerPage("authenticity")).toMatchObject({
+    page: { title: "DRAFT-TITLE" },
+    publishedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+  });
+  expect(await openPages()).toEqual([...standardPages, "authenticity"]);
+  expect((await links()).filter((href) => href === "/authenticity")).toHaveLength(3);
+  expect(await contactLinks()).toBe(1);
+
+  await content.withdrawContent("authenticity", 3);
+  expect(await getOwnerPage("authenticity")).toBeNull();
+  expect(await links()).not.toContain("/authenticity");
+  expect(await contactLinks()).toBe(0);
+});
+
+test("the owner is told what is missing until it is published", async () => {
+  const missing = async () => (await content.listMissingContent()).map(({ key }) => key);
+  expect(await missing()).toEqual([
+    "about", "buyingGuide", "authenticity", "faq", "shippingReturns", "privacy", "terms",
+    "brand", "home",
+  ]);
+  await save("terms", 0, page("Terms", "Own text"));
+  expect(await missing()).toContain("terms");
+  await publish("terms", 1);
+  expect(await missing()).not.toContain("terms");
+  // Publishing a suggestion as it stands does not count as finished.
+  await publish("privacy", 0);
+  expect(await missing()).toContain("privacy");
+  await save("brand", 0, { ...startingContent.brand, address: "Test address" });
+  await publish("brand", 1);
+  expect(await missing()).toContain("brand");
+  await save("brand", 2, { ...startingContent.brand, email: "shop@example.com" });
+  await publish("brand", 3);
+  expect(await missing()).not.toContain("brand");
 });

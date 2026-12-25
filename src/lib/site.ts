@@ -17,9 +17,48 @@ export const sitePages = {
 
 export type SitePage = keyof typeof sitePages;
 
+/** These have an address only while the owner has published them. */
+export const ownerPages = [
+  "about",
+  "buyingGuide",
+  "authenticity",
+  "faq",
+  "testimonials",
+  "shippingReturns",
+  "privacy",
+  "terms",
+] as const satisfies SitePage[];
+export type OwnerPage = (typeof ownerPages)[number];
+const isOwnerPage = (page: SitePage): page is OwnerPage =>
+  (ownerPages as readonly SitePage[]).includes(page);
+
+/** The page at exactly this address, if it is one of the owner's. */
+export const ownerPageAt = (pathname: string): OwnerPage | null =>
+  ownerPages.find((page) => sitePages[page].href === pathname) ?? null;
+
+/** Always open, whatever the owner publishes. */
+export const standardPages = (Object.keys(sitePages) as SitePage[]).filter(
+  (page) => !isOwnerPage(page),
+);
+
+/** Business policies. They show the date of their last publication. */
+export const policyPages: readonly SitePage[] = ["shippingReturns", "privacy", "terms"];
+
+/** Where a reader may want to go next. Pages that are not open are left out. */
+export const relatedPages: Record<OwnerPage, readonly SitePage[]> = {
+  about: ["gems", "testimonials", "contact"],
+  buyingGuide: ["gems", "authenticity", "faq", "contact"],
+  authenticity: ["gems", "buyingGuide", "contact"],
+  faq: ["buyingGuide", "authenticity", "shippingReturns", "contact"],
+  testimonials: ["gems", "about", "contact"],
+  shippingReturns: ["faq", "terms", "contact"],
+  privacy: ["terms", "contact"],
+  terms: ["shippingReturns", "privacy", "contact"],
+};
+
 /** What the header and footer may offer. */
 export type SiteNavigation = {
-  pages: readonly SitePage[];
+  pages: readonly SitePage[] | "published";
   /** The catalogue at /gems answers ?q=. */
   search: boolean;
   /** Prices are on show and follow the chosen currency. */
@@ -27,16 +66,12 @@ export type SiteNavigation = {
 };
 
 /**
- * What works. The owner chooses links from these at /admin/content. Add a page here in the part that makes its route work,
- * and turn on search and currency once they have an effect.
+ * What visitors are offered. "published" stands for the standard pages and those
+ * of the owner's pages that are published now. See `openPages` on the server.
  */
-export const liveNavigation: SiteNavigation = {
-  pages: ["home", "gems", "wishlist", "compare", "contact"],
-  search: true,
-  currency: true,
-};
+export const liveNavigation = { pages: "published", search: true, currency: true } as const;
 
-/** The finished site, for the development preview. */
+/** Every page, published or not, for the development preview. */
 export const plannedNavigation: SiteNavigation = {
   pages: Object.keys(sitePages) as SitePage[],
   search: true,
@@ -74,14 +109,14 @@ export type SiteLinks = {
 /** Reached from the footer only. */
 const footerOnly: SitePage[] = ["shippingReturns", "privacy", "terms"];
 
-/** The owner's links, without those to pages that do not work yet. */
+/** The owner's links, without those to pages that are not open. */
 export function siteLinks(
   wanted: { header: Wanted; footer: readonly { title: string; links: Wanted }[] },
-  navigation: SiteNavigation,
+  open: readonly SitePage[],
 ): SiteLinks {
   const live = (links: Wanted) =>
     links
-      .filter(({ page }) => navigation.pages.includes(page))
+      .filter(({ page }) => open.includes(page))
       .map(({ page, label }) => ({ href: sitePages[page].href, label }));
   const own = (pages: readonly SitePage[]) =>
     pages.map((page) => ({ page, label: sitePages[page].label }));
@@ -109,7 +144,7 @@ export function linkedGem(href: string): string | null {
 }
 
 /** False for a link to one of our own pages that visitors cannot open yet. */
-export function linkWorks(href: string, navigation: SiteNavigation): boolean {
+export function linkWorks(href: string, open: readonly SitePage[]): boolean {
   if (!href.startsWith("/")) return true;
   const { pathname } = new URL(href, "https://site.invalid");
   const page = (Object.keys(sitePages) as SitePage[]).find(
@@ -117,5 +152,5 @@ export function linkWorks(href: string, navigation: SiteNavigation): boolean {
       pathname === sitePages[key].href ||
       (key === "gems" && pathname.startsWith(`${sitePages.gems.href}/`)),
   );
-  return page !== undefined && navigation.pages.includes(page);
+  return page !== undefined && open.includes(page);
 }

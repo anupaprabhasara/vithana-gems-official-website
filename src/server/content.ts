@@ -16,11 +16,15 @@ import type { PublicGem } from "@/lib/gem";
 import {
   linkedGem,
   linkWorks,
-  liveNavigation,
+  ownerPages,
+  standardPages,
   siteLinks,
   sitePages,
+  type OwnerPage,
   type SiteNavigation,
+  type SitePage,
 } from "@/lib/site";
+import { sriLankanDay } from "@/lib/time";
 import { connectDatabase } from "./database";
 import {
   findFeaturedGems,
@@ -52,6 +56,28 @@ export async function readPublished<K extends ContentKey>(
   console.error(`The published content "${key}" is not valid.`);
   return null;
 }
+
+/**
+ * The pages that visitors can open now. When this cannot be read, only the
+ * standard ones are offered, so that no link leads nowhere.
+ */
+export const openPages = cache(async (): Promise<SitePage[]> => {
+  await io();
+  try {
+    await connectDatabase();
+    const published = await Content.find({
+      _id: { $in: ownerPages },
+      published: { $ne: null },
+    })
+      .select({ _id: 1 })
+      .lean();
+    const keys = new Set<string>(published.map(({ _id }) => _id));
+    return [...standardPages, ...ownerPages.filter((page) => keys.has(page))];
+  } catch (error) {
+    console.error("The published pages could not be read.", error);
+    return standardPages;
+  }
+});
 
 /** The standard version stands in until the owner publishes, and in an outage. */
 const publishedOrStandard = async <K extends ContentKey>(key: K): Promise<ContentValues[K]> => {
@@ -90,9 +116,10 @@ export async function loadLinkCheck(values: AnyContent): Promise<LinkCheck> {
     .map(linkedGem)
     .filter((slug) => slug !== null);
   const listed = slugs.length ? await findListedSlugs(slugs) : new Set<string>();
+  const open = await openPages();
   return (href) => {
     const slug = linkedGem(href);
-    return linkWorks(href, liveNavigation) && (slug === null || listed.has(slug));
+    return linkWorks(href, open) && (slug === null || listed.has(slug));
   };
 }
 
@@ -103,6 +130,23 @@ export const getStandardPage = cache(
     return toPublicPage(values, await loadContentPhotos(values), await loadLinkCheck(values));
   },
 );
+
+/** One of the owner's pages, or null while it is not published. */
+export const getOwnerPage = cache(async (key: OwnerPage) => {
+  await io();
+  const values = await readPublished(key);
+  if (!values) return null;
+  const [photos, works, record] = await Promise.all([
+    loadContentPhotos(values),
+    loadLinkCheck(values),
+    Content.findById(key).select({ publishedAt: 1 }).lean(),
+  ]);
+  return {
+    page: toPublicPage(values, photos, works),
+    /** A day in Sri Lanka, such as "2026-12-31". */
+    publishedOn: record?.publishedAt ? sriLankanDay(record.publishedAt) : null,
+  };
+});
 
 export async function getBanners() {
   const values = await publishedOrStandard("banners");
@@ -115,11 +159,9 @@ export async function getFeatured() {
   return findFeaturedGems(chosen?.references ?? null);
 }
 
-/** Pages that explain a purchase, once they work and are published. */
-export async function getGuides(navigation: SiteNavigation = liveNavigation) {
-  const keys = (["buyingGuide", "authenticity"] as const).filter((key) =>
-    navigation.pages.includes(key),
-  );
+/** Pages that explain a purchase, once they are published. */
+export async function getGuides() {
+  const keys = ["buyingGuide", "authenticity"] as const;
   const pages = await Promise.all(
     keys.map(async (key) => ({ key, page: await readPublished(key) })),
   );
@@ -146,6 +188,8 @@ export type HomeContent = {
   newest: PublicGem[];
   categories: PublicCategory[];
   guides: Awaited<ReturnType<typeof getGuides>>;
+  /** The owner's story has a page of its own to go on to. */
+  hasAbout: boolean;
   testimonial: Awaited<ReturnType<typeof getTestimonial>>;
 };
 
@@ -159,7 +203,7 @@ export async function getHome(): Promise<HomeContent> {
       console.error("A part of the home page could not be read.", error);
       return otherwise;
     });
-  const [page, banners, chosen, latest, categories, guides, testimonial] = await Promise.all([
+  const [page, banners, chosen, latest, categories, guides, testimonial, open] = await Promise.all([
     getStandardPage("home"),
     orElse(getBanners(), []),
     orElse(getFeatured(), []),
@@ -168,6 +212,7 @@ export async function getHome(): Promise<HomeContent> {
     orElse(listPublicCategories(), []),
     orElse(getGuides(), []),
     orElse(getTestimonial(), null),
+    openPages(),
   ]);
   const ownPhoto = page.blocks.some(({ type }) => type === "photo");
   const lead = ownPhoto
@@ -176,16 +221,21 @@ export async function getHome(): Promise<HomeContent> {
   const featured = chosen.filter(({ reference }) => reference !== lead?.reference);
   const shown = new Set([lead, ...featured].map((gem) => gem?.reference));
   const newest = latest.filter(({ reference }) => !shown.has(reference)).slice(0, NEWEST);
-  return { page, banners, lead, featured, newest, categories, guides, testimonial };
+  const hasAbout = open.includes("about");
+  return { page, banners, lead, featured, newest, categories, guides, hasAbout, testimonial };
 }
+
+/** What visitors may know about the business and how to reach it. */
+export const getBrand = cache(async () => toPublicBrand(await publishedOrStandard("brand")));
 
 /** Header, menu and footer. The header and the footer share one read. */
 export const getShellContent = cache(async (navigation: SiteNavigation) => {
-  const [links, brand] = await Promise.all([
+  const [links, brand, open] = await Promise.all([
     publishedOrStandard("navigation"),
-    publishedOrStandard("brand"),
+    getBrand(),
+    navigation.pages === "published" ? openPages() : navigation.pages,
   ]);
-  return { links: siteLinks(links, navigation), brand: toPublicBrand(brand) };
+  return { links: siteLinks(links, open), brand };
 });
 
 export function toMetadata(key: PageKey, page: PublicPage): Metadata {

@@ -1,4 +1,4 @@
-import { liveNavigation, sitePages } from "@/lib/site";
+import { ownerPages, sitePages, standardPages } from "@/lib/site";
 import { expect, test } from "./test";
 
 test("home page loads in English without browser errors", async ({ page }) => {
@@ -35,13 +35,15 @@ test("every page and link offered to visitors works", async ({
   request,
 }) => {
   const addresses = new Set<string>();
-  for (const { href } of liveNavigation.pages.map((page) => sitePages[page])) {
+  for (const { href } of standardPages.map((page) => sitePages[page])) {
     expect((await page.goto(href))?.status(), href).toBe(200);
     for (const link of await page.locator("a[href^='/']").all()) {
       addresses.add((await link.getAttribute("href"))!);
     }
   }
   expect(addresses).toContain("/");
+  // Nothing is known to be published here, so nothing is promised.
+  for (const page of ownerPages) expect(addresses).not.toContain(sitePages[page].href);
   for (const address of addresses) {
     expect((await request.get(address)).status(), address).toBe(200);
   }

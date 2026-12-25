@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { QuotationRequest } from "@/components/enquiry/quotation-form";
@@ -8,11 +9,13 @@ import { GemDetail, GemDetailSkeleton } from "@/components/gem/gem-detail";
 import { Price } from "@/components/gem/price";
 import { SaveControls } from "@/components/saved/save-controls";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import { textLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { gemHref } from "@/lib/catalogue";
 import { CURRENCY_KEY, parseCurrency } from "@/lib/currency";
 import type { PublicGem } from "@/lib/gem";
 import { sitePages } from "@/lib/site";
+import { openPages } from "@/server/content";
 import { savedCurrency } from "@/server/currency";
 import { findPublicGem, findSimilarGems } from "@/server/gems";
 import { getServerSettings } from "@/server/settings";
@@ -74,6 +77,9 @@ async function Listing({ params, searchParams }: Props) {
           }
         />
       </div>
+      <Suspense>
+        <Guides />
+      </Suspense>
       {/* The stone itself does not wait for these. */}
       <Suspense>
         <SimilarGems beside={gem} searchParams={searchParams} />
@@ -91,6 +97,31 @@ function StockNotice({ gem }: { gem: PublicGem }) {
     <Notice title="This gemstone has been sold">
       {gem.prices ? "The price shown is the last listed price." : "It stays here for reference."}
     </Notice>
+  );
+}
+
+/** What helps to judge a stone, as far as the owner has published it. */
+async function Guides() {
+  const open = await openPages();
+  const pages = (["buyingGuide", "authenticity", "shippingReturns", "faq"] as const).filter(
+    (page) => open.includes(page),
+  );
+  if (pages.length === 0) return null;
+  return (
+    <nav aria-label="Before you buy" className="mt-10">
+      <ul className="flex flex-wrap gap-x-8">
+        {pages.map((page) => (
+          <li key={page}>
+            <Link
+              href={sitePages[page].href}
+              className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+            >
+              {sitePages[page].label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 

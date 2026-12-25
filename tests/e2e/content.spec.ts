@@ -105,7 +105,7 @@ test("two open editors do not overwrite each other", async ({ page, context }) =
 });
 
 test("markup is refused beside its field and nothing is lost", async ({ page }) => {
-  await open(page, "/admin/content/privacy");
+  await open(page, "/admin/content/terms");
   await page.getByRole("button", { name: "Add text" }).click();
   const text = page.getByLabel("Text", { exact: true });
   await text.fill("<script>alert(1)</script>");
@@ -141,7 +141,7 @@ test("navigation, footer and banners change for visitors", async ({ page }) => {
   const banner = page.getByRole("list", { name: "Highlights" });
   await expect(banner).toContainText("Test banner");
   await expect(banner.getByRole("img")).toHaveCount(1);
-  // The FAQ page does not exist yet, so its link is left out.
+  // The FAQ page is not published, so its link is left out.
   await expect(banner.getByRole("link")).toHaveCount(0);
 
   await open(page, "/admin/content/banners");

@@ -79,7 +79,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 ## Conventions
 
 - `src/app` routes, `src/components` shared UI, `src/lib` code safe for browser and server, `src/server` server-only code. Server modules start with `import "server-only";`.
-- Public pages go in `src/app/(site)`, which supplies the header and footer. A page is linked only once it is listed in `liveNavigation` in `src/lib/site.ts`; add it in the part that builds it.
+- Public pages go in `src/app/(site)`, which supplies the header and footer. The pages in `ownerPages` in `src/lib/site.ts` exist only while the owner has published them: `src/proxy.ts` answers 404 otherwise, and links come from `openPages` in `src/server/content.ts`. Never link to one of them without checking `openPages`.
 - Read the currency through `savedCurrency` on the server and `useCurrency` in the browser, inside a Suspense boundary. Call `await io();` before a public database read in a page. A page whose address may not exist needs its 404 from `src/proxy.ts`.
 - A catalogue address is read and written only by `parseCatalogueQuery` and `catalogueHref` in `src/lib/catalogue.ts`. A new filter on a fact that `toPublicGem` may hide needs the same rule in `stated` in `src/server/catalogue.ts`.
 - Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
