@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageContent } from "@/components/content/page-content";
 import { ClearedLimitsNotice, InPriceOrder } from "@/components/currency";
 import { GemCard, gemGridStyles, GemGridSkeleton } from "@/components/gem/gem-card";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
@@ -16,27 +17,36 @@ import {
   type CatalogueQuery,
 } from "@/lib/catalogue";
 import { sitePages } from "@/lib/site";
+import { getStandardPage, toMetadata } from "@/server/content";
 import { savedCurrency } from "@/server/currency";
 import { listPublicGems } from "@/server/gems";
 
-export const metadata: Metadata = {
-  title: "Gemstones",
-  description: "Browse individual gemstones from Vithana Gems, with prices in USD and LKR.",
-};
+export const generateMetadata = async (): Promise<Metadata> =>
+  toMetadata("gems", await getStandardPage("gems"));
 
 export default function CataloguePage({ searchParams }: PageProps<"/gems">) {
   return (
     <div className="shell py-8 lg:py-12">
       <Breadcrumbs trail={[sitePages.home]} current={sitePages.gems.label} />
-      <h1 className="mt-4 text-5xl leading-none font-medium sm:text-6xl">
-        {sitePages.gems.label}
-      </h1>
+      <Suspense fallback={<div className="mt-4 min-h-15" />}>
+        <Introduction />
+      </Suspense>
       <div className="mt-8">
         <Suspense fallback={<GemGridSkeleton />}>
           <Results searchParams={searchParams} />
         </Suspense>
       </div>
     </div>
+  );
+}
+
+async function Introduction() {
+  const page = await getStandardPage("gems");
+  return (
+    <>
+      <h1 className="mt-4 mb-6 text-5xl leading-none font-medium sm:text-6xl">{page.title}</h1>
+      <PageContent page={page} />
+    </>
   );
 }
 

@@ -1,10 +1,6 @@
-import {
-  headerPages,
-  linkable,
-  savedPages,
-  sitePages,
-  type SiteNavigation,
-} from "@/lib/site";
+import { Suspense } from "react";
+import { savedPages, sitePages, type SiteNavigation } from "@/lib/site";
+import { getShellContent } from "@/server/content";
 import { CurrencySelector } from "../currency";
 import { Icon, type IconName } from "../ui/icon";
 import { MobileMenu } from "./mobile-menu";
@@ -13,7 +9,6 @@ import { SearchForm } from "./search-form";
 import { Wordmark } from "./wordmark";
 
 export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
-  const pages = linkable(headerPages, navigation);
   const saved = savedPages.filter((page) => navigation.pages.includes(page));
   // The wordmark already leads home, so home alone needs no menu.
   const hasMenu =
@@ -27,7 +22,11 @@ export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
         <div>
           {hasMenu && (
             <div className="lg:hidden">
-              <MobileMenu navigation={navigation} />
+              <MobileMenu navigation={navigation}>
+                <Suspense>
+                  <MenuLinks navigation={navigation} />
+                </Suspense>
+              </MobileMenu>
             </div>
           )}
           {navigation.search && (
@@ -58,22 +57,51 @@ export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
           ))}
         </div>
       </div>
-      {pages.length > 0 && (
-        <nav aria-label="Main" className="hidden pb-3 lg:block">
-          <ul className="shell flex justify-center gap-10">
-            {pages.map(({ href, label }) => (
-              <li key={href}>
-                <NavLink
-                  href={href}
-                  className="flex min-h-11 items-center border-b-2 border-transparent hover:border-gold aria-[current]:border-gold"
-                >
-                  {label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <div className="hidden min-h-14 lg:block">
+        {/* Shows no links until the owner's own are known, but keeps their place. */}
+        <Suspense>
+          <HeaderLinks navigation={navigation} />
+        </Suspense>
+      </div>
     </header>
+  );
+}
+
+async function HeaderLinks({ navigation }: { navigation: SiteNavigation }) {
+  const { header } = (await getShellContent(navigation)).links;
+  if (header.length === 0) return null;
+  return (
+    <nav aria-label="Main" className="pb-3">
+      <ul className="shell flex flex-wrap justify-center gap-x-10">
+        {header.map(({ href, label }) => (
+          <li key={href}>
+            <NavLink
+              href={href}
+              className="flex min-h-11 items-center border-b-2 border-transparent hover:border-gold aria-[current]:border-gold"
+            >
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+async function MenuLinks({ navigation }: { navigation: SiteNavigation }) {
+  const { menu } = (await getShellContent(navigation)).links;
+  return (
+    <ul>
+      {menu.map(({ href, label }) => (
+        <li key={href} className="border-b border-white/20">
+          <NavLink
+            href={href}
+            className="flex min-h-13 items-center font-serif text-2xl hover:text-gold aria-[current]:text-gold"
+          >
+            {label}
+          </NavLink>
+        </li>
+      ))}
+    </ul>
   );
 }

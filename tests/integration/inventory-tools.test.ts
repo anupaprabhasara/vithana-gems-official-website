@@ -1,8 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import * as categories from "@/server/admin/categories";
+import * as content from "@/server/admin/content";
 import * as views from "@/server/admin/gem-views";
 import * as gems from "@/server/admin/gems";
 import { withdrawAsset } from "@/server/admin/media";
+import * as settings from "@/server/admin/settings";
 import { findPublicGem } from "@/server/gems";
 import { Asset } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
@@ -60,10 +62,10 @@ const visible = async (slug: string) => {
 test("every operation refuses an unauthorised caller", async () => {
   const { _id } = await load("VG-001");
   access.allowed = false;
-  for (const operations of [gems, views, categories]) {
+  for (const operations of [gems, views, categories, content, settings]) {
     for (const [name, operation] of Object.entries(operations)) {
-      // These two only reshape data that a guarded operation has read.
-      if (["publicationProblems", "toSavedGem"].includes(name)) continue;
+      // These only judge or reshape data that a guarded operation has read.
+      if (["publicationProblems", "rangeProblem", "toSavedGem"].includes(name)) continue;
       await expect(
         (operation as (id: string) => Promise<unknown>)(String(_id)),
         name,

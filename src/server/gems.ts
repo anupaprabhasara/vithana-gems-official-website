@@ -132,6 +132,21 @@ export async function findAvailableGems(
   return toPublicGems([...similar, ...others]);
 }
 
+const MAX_FEATURED = 12;
+
+/** Available stones in the owner's order, or null for those ticked as featured. */
+export async function findFeaturedGems(references: string[] | null): Promise<PublicGem[]> {
+  await connectDatabase();
+  const available = { ...published, stock: "available" } as const;
+  if (!references) {
+    const ticked = Gem.find({ ...available, featured: true }).sort(newest).limit(MAX_FEATURED);
+    return toPublicGems(await ticked.lean());
+  }
+  const gems = await Gem.find({ ...available, reference: { $in: references } }).lean();
+  const place = (gem: GemRecord) => references.indexOf(gem.reference);
+  return toPublicGems(gems.sort((one, other) => place(one) - place(other)));
+}
+
 /** Loads what the gems refer to in two queries, however many there are. */
 async function toPublicGems(gems: GemRecord[]): Promise<PublicGem[]> {
   const ids = gems.flatMap((gem) => {

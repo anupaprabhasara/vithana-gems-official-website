@@ -1,4 +1,4 @@
-import { linkable, liveNavigation } from "@/lib/site";
+import { liveNavigation, sitePages } from "@/lib/site";
 import { expect, test } from "./test";
 
 test("home page loads in English without browser errors", async ({ page }) => {
@@ -35,7 +35,7 @@ test("every page and link offered to visitors works", async ({
   request,
 }) => {
   const addresses = new Set<string>();
-  for (const { href } of linkable(liveNavigation.pages, liveNavigation)) {
+  for (const { href } of liveNavigation.pages.map((page) => sitePages[page])) {
     expect((await page.goto(href))?.status(), href).toBe(200);
     for (const link of await page.locator("a[href^='/']").all()) {
       addresses.add((await link.getAttribute("href"))!);

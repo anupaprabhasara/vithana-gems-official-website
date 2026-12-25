@@ -120,7 +120,7 @@ export type AssetView = {
   createdAt: string;
   /** A cleaned copy exists and can be shown. */
   viewable: boolean;
-  /** References of the gems that use it. */
+  /** References of the gems, and titles of the site content, that use it. */
   usedBy: string[];
 };
 

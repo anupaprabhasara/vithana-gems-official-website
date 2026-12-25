@@ -9,6 +9,8 @@ export type CategoryRecord = {
   description: string | null;
   order: number;
   active: boolean;
+  /** Holds something other than single cut and polished gems. See `rangeProblem`. */
+  otherProducts: boolean;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -21,6 +23,7 @@ const schema = new Schema<CategoryRecord>(
     description: optionalText,
     order: { type: Number, required: true, default: 0 },
     active: { type: Boolean, required: true, default: true },
+    otherProducts: { type: Boolean, required: true, default: false },
     revision,
   },
   schemaOptions,

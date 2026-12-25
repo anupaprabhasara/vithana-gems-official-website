@@ -66,11 +66,11 @@ Royal luxury: deep navy, restrained gold and white. The values live in `src/app/
 
 ## Provisional choices: awaiting owner confirmation
 
-Held in one validated object, `src/lib/settings.ts`.
+Edited at `/admin/settings`, where each is ticked once the owner confirms it. The defaults and their rules are in `src/lib/settings.ts`.
 
 | Choice | Current default | Alternative |
 | --- | --- | --- |
-| Launch inventory | Individual cut and polished gems | Other categories and product range |
+| Launch inventory | Individual cut and polished gems | Also other products, in categories marked for them |
 | First currency shown | USD | LKR |
 | Phone or WhatsApp | Required | Optional when replying by email |
 | Sold gems | Last listed price visible | Hide the price, keep the listing |
@@ -85,6 +85,7 @@ Held in one validated object, `src/lib/settings.ts`.
 - Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action and route handler there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Only signing in and out are open to everyone. See `docs/vithana/ADMIN-ACCESS.md`. Storefront code never imports from these folders.
 - Never put administrator data in a `use cache` function. List a section in `src/lib/admin.ts` in the part that builds its page.
 - Server actions that change inventory return `attempt(...)` from `src/server/action-result.ts`, which also refreshes public pages. Forms that can lose work call `useUnsavedWarning`.
+- Site texts have one structure each in `src/lib/content.ts`: plain text, never markup. Links must pass `isSafeHref`. Public pages read them through `src/server/content.ts`, and a new private field must be left out in `src/server/public-content.ts`. The owner's guide is `docs/vithana/CONTENT-EDITING.md`.
 - Files are stored through `src/server/media/storage.ts` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
 - Visitors' requests go through `src/server/enquiries.ts` only. Their rules are in `src/lib/enquiry.ts`, shared by browser and server. Never log personal details, and never change a saved snapshot.
 - The page itself confirms a request with a reference. Never promise the visitor an email from the site.

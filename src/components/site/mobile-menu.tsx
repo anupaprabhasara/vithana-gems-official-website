@@ -1,25 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import {
-  headerPages,
-  linkable,
-  savedPages,
-  type SiteNavigation,
-  type SitePage,
-} from "@/lib/site";
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import type { SiteNavigation } from "@/lib/site";
 import { CurrencySelector } from "../currency";
 import { Icon } from "../ui/icon";
-import { NavLink } from "./nav-link";
 import { SearchForm } from "./search-form";
-
-const menuPages: SitePage[] = [
-  "home",
-  ...headerPages,
-  ...savedPages,
-  "faq",
-  "testimonials",
-];
 
 /** Matches Tailwind's lg breakpoint, where the full navigation takes over. */
 const WIDE = "(min-width: 64rem)";
@@ -29,7 +20,14 @@ const WIDE = "(min-width: 64rem)";
  * on Escape and keeps it above everything else. The scroll lock is in
  * globals.css.
  */
-export function MobileMenu({ navigation }: { navigation: SiteNavigation }) {
+export function MobileMenu({
+  navigation,
+  children,
+}: {
+  navigation: SiteNavigation;
+  /** The links, which may arrive after the rest of the page. */
+  children: ReactNode;
+}) {
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
@@ -89,8 +87,12 @@ export function MobileMenu({ navigation }: { navigation: SiteNavigation }) {
         onKeyDown={keepFocusInside}
         // Safari does not focus a clicked button, so it cannot restore it.
         onClose={() => trigger.current?.focus({ preventScroll: true })}
-        // Only the backdrop reports the dialog itself as the target.
-        onClick={(event) => event.target === event.currentTarget && close()}
+        // Only the backdrop reports the dialog itself as the target. A link
+        // may lead to the page behind, so it closes the menu as well.
+        onClick={(event) => {
+          const target = event.target as Element;
+          if (target === event.currentTarget || target.closest("a[href]")) close();
+        }}
         className="surface-navy m-0 h-dvh max-h-none w-full max-w-md overflow-y-auto overscroll-contain backdrop:bg-black/60"
       >
         <div className="flex min-h-full flex-col gap-6 pt-3 pr-5 pb-[max(2rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))]">
@@ -105,19 +107,7 @@ export function MobileMenu({ navigation }: { navigation: SiteNavigation }) {
           {navigation.search && <SearchForm onSubmit={close} />}
           {navigation.currency && <CurrencySelector />}
           <nav aria-label="Menu">
-            <ul>
-              {linkable(menuPages, navigation).map(({ href, label }) => (
-                <li key={href} className="border-b border-white/20">
-                  <NavLink
-                    href={href}
-                    onClick={close}
-                    className="flex min-h-13 items-center font-serif text-2xl hover:text-gold aria-[current]:text-gold"
-                  >
-                    {label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+            {children}
           </nav>
         </div>
       </dialog>

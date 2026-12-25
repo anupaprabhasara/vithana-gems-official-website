@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 10 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 11 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 11, site content (`/vithana next`).
+**Next step:** Part 12, the home page (`/vithana next`).
 
 ## Checklist
 
@@ -16,7 +16,7 @@
 - [x] 08 Build quotation and contact forms: **verified** locally
 - [x] 09 Confirm requests without email: **verified** locally
 - [x] 10 Complete the enquiry inbox and first sales demo: **verified** locally
-- [ ] 11 Give the seller control over site content
+- [x] 11 Give the seller control over site content: **verified** locally
 - [ ] 12 Create the premium home page
 - [ ] 13 Finish search, filtering and sorting
 - [ ] 14 Polish gem detail, zoom and recommendations
@@ -84,8 +84,23 @@
 - Notes are only added, so they need no revision. Status and follow-up changes do.
 - Inbox search covers references, gems and subjects, not names or emails, because a search stands in the address and hosts log addresses.
 - `getAdminAccess` calls `io()` first. Before, the session check logged prerender errors on admin pages, and a handler without parameters failed the build.
+- Site content is one record per item, with the draft and the public copy apart. FAQ entries, testimonials and banners belong to one item each, so order and visibility are published together.
+- Every step adds a full version to `contentversions`. The author is always "Administrator", because there is one account. Restoring fills the draft only.
+- Texts are plain text in fixed sections. Markup is refused rather than cleaned. Links may be pages of this site, `https`, `mailto` or `tel`; links to our own pages that do not work yet are left out for visitors.
+- Publishing needs a tick that the text was checked and approved. Nothing is published by default. A short standard version stands in on the home, catalogue and contact pages, in the navigation and in the footer.
+- A testimonial needs proof, permission for the words and separate permission for name and place. The public projection checks this again.
+- Header and footer links are read for each request, so a change shows at once. Until they arrive the header keeps their place empty.
+- Featured stones follow the published list. Without one, available stones ticked as featured are shown.
+- The name "Vithana Gems" and the wordmark stay in the code until a logo is approved.
+- Product range: a category can be marked as holding other products. Under "cut and polished gems only" nothing new may be published there; public listings stay and can be edited. Unpublishing one and publishing it again counts as new.
+- A setting's confirmation is a date beside the choice. Changing the choice clears it.
 
 ## Notes for later parts
+
+- Part 12: `src/app/(site)/page.tsx` shows the introduction, banners and featured stones in a plain layout, ready to be redesigned. Banners have no schedule.
+- Part 16: the content of the information pages can be written, previewed and published, but has no public address yet. Read it with `readPublished`, answer 404 in `src/proxy.ts` while it is null, and offer a page in the navigation only when it is both live and published. The published date is `publishedAt` on the record.
+- Part 19: `toMetadata` in `src/server/content.ts` already uses the search title, description and sharing image. It sets no canonical address yet.
+- Part 21: a testimonial removed from the page stays in the version history. Decide how a buyer's details are erased there.
 
 - Admin route handlers go under `src/app/api/admin`, where the proxy marks answers as private.
 - If a public read is ever cached: tag it with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
@@ -105,7 +120,7 @@
 
 ## Awaiting owner confirmation
 
-Defaults are in `src/lib/settings.ts`: individual cut and polished gems; USD first; phone or WhatsApp required; last listed price visible on sold gems.
+Tick each at `/admin/settings` once decided. Defaults are in `src/lib/settings.ts`: individual cut and polished gems; USD first; phone or WhatsApp required; last listed price visible on sold gems.
 
 > The evidence for Parts 04, 05, 08 and 09 describes the first version of that work, which used Clerk, Vercel Blob and Resend. "Simplification evidence" below replaces it.
 
@@ -309,6 +324,22 @@ An earlier full run had one failure, the demo itself: the test noted an address 
 
 Changed paths: `src/lib/{enquiry,inbox,time}.ts`, `src/server/admin/{access,enquiries,inbox}.ts`, `src/server/models/enquiry.ts`, `src/server/README.md`, `src/app/admin/(signed-in)/{page.tsx,enquiries/}`, `src/app/api/admin/enquiries/new/`, `src/components/admin/{admin-shell.tsx,enquiries/}`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/PROGRESS.md`.
 
+## Part 11 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit and integration tests | 217 passed |
+| `next build` | Pass |
+| Browser tests | 162 passed and 1 skipped (the Safari skip link), over two runs on the same build |
+
+All checks ran in a temporary copy without `.env`, because `pnpm dev` was open here. The last full browser run had 154 passes and one failure, in the new content test, which looked for a wrong button name; 7 tests after it did not run. With the tests corrected, all 8 content tests passed in a run of their own. An earlier full run had one failure of the sign-in test in WebKit. It uses the previous authenticator code, which probably expired while the form was filled; the test now waits when the half minute is nearly over, and passed.
+
+Covered: draft to publication, restoring, withdrawal, simultaneous and stale edits, hidden testimonials and private notes, markup and unsafe addresses, unapproved and withdrawn photographs, featured stones, and all four settings, including a visitor's own currency and a hidden sold price that is absent from the page source. Screens were checked for overflow at 320, 768 and 1280 pixels, and four screenshots were inspected. The new admin screens were tested in Chromium only.
+
+Changed paths: `src/lib/{content,site,settings,admin,gem-input,media}.ts`, `src/server/{content,public-content,gems,indexes}.ts`, `src/server/admin/{content,settings,categories,gems,gem-views,media}.ts`, `src/server/models/{content,category,store-settings}.ts`, `src/app/(site)/{page,contact/page,gems/page}.tsx`, `src/app/admin/(signed-in)/{content,settings,categories,media}/`, `src/components/{content,site}/`, `src/components/admin/{content/,settings-form.tsx,category-manager.tsx}`, `playwright.config.ts`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -316,7 +347,7 @@ Changed paths: `src/lib/{enquiry,inbox,time}.ts`, `src/server/admin/{access,enqu
 - Sign-in: on 2026-12-25 the new credentials worked on the development site with Atlas, in and out, with a calculated code. The owner still has to try a real authenticator app.
 - Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
 - Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
-- Atlas, Part 10: run `pnpm db:indexes --from-env` again for the two inbox indexes. The inbox works without them, only slower.
+- Atlas, Parts 10 and 11: run `pnpm db:indexes --from-env` again for the inbox and content indexes.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
 

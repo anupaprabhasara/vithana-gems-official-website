@@ -1,13 +1,12 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
+import { startingContent } from "@/lib/content";
 import {
-  footerGroups,
-  headerPages,
-  linkable,
+  linkWorks,
   liveNavigation,
   plannedNavigation,
-  savedPages,
+  siteLinks,
   sitePages,
 } from "@/lib/site";
 
@@ -20,19 +19,36 @@ test("only pages with a route are offered to visitors", () => {
   }
 });
 
+const { navigation } = startingContent;
+
 test("links to unfinished pages are left out", () => {
-  const navigation = { ...liveNavigation, pages: ["home", "about"] as const };
-  expect(linkable(headerPages, navigation)).toEqual([
-    { href: "/about", label: "Our Story" },
+  const links = siteLinks(navigation, { ...liveNavigation, pages: ["home", "about"] });
+  expect(links.header).toEqual([{ href: "/about", label: "Our Story" }]);
+  expect(links.menu.map(({ href }) => href)).toEqual(["/", "/about"]);
+  expect(links.footer).toEqual([
+    { title: "Vithana Gems", links: [{ href: "/about", label: "Our Story" }] },
   ]);
-  expect(linkable(savedPages, navigation)).toEqual([]);
+  const works = (href: string) => linkWorks(href, liveNavigation);
+  expect(["/", "/gems?currency=LKR", "/gems/any-stone", "https://example.com"].every(works)).toBe(true);
+  expect(["/faq", "/no-such-page", "/gemstones"].some(works)).toBe(false);
 });
 
 test("the finished footer reaches every page except home", () => {
-  const linked = footerGroups.flatMap(({ pages }) =>
-    linkable(pages, plannedNavigation),
-  );
+  const { footer, menu } = siteLinks(navigation, plannedNavigation);
+  const linked = footer.flatMap(({ links }) => links);
   const { home, ...others } = sitePages;
   expect(linked).not.toContainEqual(home);
   expect(new Set(linked)).toEqual(new Set(Object.values(others)));
+  expect(menu.map(({ href }) => href)).toEqual([
+    "/",
+    "/gems",
+    "/about",
+    "/buying-guide",
+    "/authenticity",
+    "/contact",
+    "/wishlist",
+    "/compare",
+    "/faq",
+    "/testimonials",
+  ]);
 });

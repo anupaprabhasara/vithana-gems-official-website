@@ -58,6 +58,7 @@ export function CategoryManager({ categories }: { categories: CategoryView[] }) 
                   <p className="text-slate">
                     {category.gems === 1 ? "1 gem" : `${category.gems} gems`}
                     {!category.active && ", hidden from visitors"}
+                    {category.otherProducts && ", other products"}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -100,7 +101,7 @@ export function CategoryManager({ categories }: { categories: CategoryView[] }) 
   );
 }
 
-const blank: CategoryInput = { name: "", slug: "", description: "", active: true };
+const blank: CategoryInput = { name: "", slug: "", description: "", active: true, otherProducts: false };
 
 function CategoryForm({
   category,
@@ -117,6 +118,7 @@ function CategoryForm({
         slug: category.slug,
         description: category.description,
         active: category.active,
+        otherProducts: category.otherProducts,
       }
     : blank;
   const values: CategoryInput = { ...start, ...edits };
@@ -179,6 +181,15 @@ function CategoryForm({
           className="size-5 flex-none accent-navy"
         />
         Active: can hold published listings
+      </label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          checked={values.otherProducts}
+          onChange={(event) => set({ otherProducts: event.target.checked })}
+          className="size-5 flex-none accent-navy"
+        />
+        Holds other products, not single cut and polished gems (see Product range in Settings)
       </label>
       {error && (
         <p role="alert" className="font-semibold text-danger">

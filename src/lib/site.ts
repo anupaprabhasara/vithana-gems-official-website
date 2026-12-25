@@ -27,7 +27,7 @@ export type SiteNavigation = {
 };
 
 /**
- * What visitors see. Add a page here in the part that makes its route work,
+ * What works. The owner chooses links from these at /admin/content. Add a page here in the part that makes its route work,
  * and turn on search and currency once they have an effect.
  */
 export const liveNavigation: SiteNavigation = {
@@ -63,12 +63,51 @@ export const footerGroups = [
   { title: "Legal", pages: ["privacy", "terms"] },
 ] as const satisfies { title: string; pages: SitePage[] }[];
 
-/** The given pages that may be linked, in the given order. */
-export function linkable(
-  wanted: readonly SitePage[],
+type Wanted = readonly { page: SitePage; label: string }[];
+export type SiteLink = { href: string; label: string };
+export type SiteLinks = {
+  header: SiteLink[];
+  menu: SiteLink[];
+  footer: { title: string; links: SiteLink[] }[];
+};
+
+/** Reached from the footer only. */
+const footerOnly: SitePage[] = ["shippingReturns", "privacy", "terms"];
+
+/** The owner's links, without those to pages that do not work yet. */
+export function siteLinks(
+  wanted: { header: Wanted; footer: readonly { title: string; links: Wanted }[] },
   navigation: SiteNavigation,
-) {
-  return wanted
-    .filter((page) => navigation.pages.includes(page))
-    .map((page) => sitePages[page]);
+): SiteLinks {
+  const live = (links: Wanted) =>
+    links
+      .filter(({ page }) => navigation.pages.includes(page))
+      .map(({ page, label }) => ({ href: sitePages[page].href, label }));
+  const own = (pages: readonly SitePage[]) =>
+    pages.map((page) => ({ page, label: sitePages[page].label }));
+  const menu = [
+    ...own(["home"]),
+    ...wanted.header,
+    ...own(savedPages),
+    ...wanted.footer.flatMap(({ links }) => links).filter(({ page }) => !footerOnly.includes(page)),
+  ];
+  return {
+    header: live(wanted.header),
+    menu: live(menu.filter(({ page }, index) => menu.findIndex((item) => item.page === page) === index)),
+    footer: wanted.footer
+      .map(({ title, links }) => ({ title, links: live(links) }))
+      .filter(({ links }) => links.length > 0),
+  };
+}
+
+/** False for a link to one of our own pages that visitors cannot open yet. */
+export function linkWorks(href: string, navigation: SiteNavigation): boolean {
+  if (!href.startsWith("/")) return true;
+  const { pathname } = new URL(href, "https://site.invalid");
+  const page = (Object.keys(sitePages) as SitePage[]).find(
+    (key) =>
+      pathname === sitePages[key].href ||
+      (key === "gems" && pathname.startsWith(`${sitePages.gems.href}/`)),
+  );
+  return page !== undefined && navigation.pages.includes(page);
 }

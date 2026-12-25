@@ -14,10 +14,12 @@ import {
   type FileType,
   type UploadGrant,
 } from "@/lib/media";
+import { contentPhotos, contentTitles } from "@/lib/content";
 import { connectDatabase } from "../database";
 import { addToGallery, completeUpload, type Completion } from "../media/complete";
 import { fileSize, grantUpload, readFile, removeFile } from "../media/storage";
 import { Asset, type AssetRecord } from "../models/asset";
+import { Content } from "../models/content";
 import { Gem, type GemRecord } from "../models/gem";
 import { inTransaction, parse, refuse } from "../operations";
 import { requireAdmin } from "./access";
@@ -438,6 +440,7 @@ export async function deleteUnused(ids: string[]): Promise<number> {
   for (const _id of chosen) {
     const asset = await inTransaction(async (session) => {
       if (await Gem.exists(uses([_id])).session(session)) return null;
+      if ((await photosInContent(session)).has(_id)) return null;
       return Asset.findOneAndUpdate(
         { $and: [{ _id }, removable()] },
         { $set: { state: "deleting", publicKey: null } },
@@ -488,10 +491,24 @@ function uses(ids: readonly unknown[]) {
   };
 }
 
+/** Titles of the site content that holds each photograph, drafts included. */
+async function photosInContent(session: ClientSession | null = null) {
+  const held = new Map<string, Set<string>>();
+  for (const { _id, draft, published } of await Content.find().session(session).lean()) {
+    for (const values of [draft, published]) {
+      for (const { id } of values ? contentPhotos(values) : []) {
+        held.set(id, (held.get(id) ?? new Set()).add(contentTitles[_id]));
+      }
+    }
+  }
+  return held;
+}
+
 async function toViews(assets: AssetRecord[]): Promise<AssetView[]> {
   const gems = assets.length
     ? await Gem.find(uses(assets.map((asset) => asset._id))).sort({ reference: 1 }).lean()
     : [];
+  const inContent = assets.length ? await photosInContent() : new Map<string, Set<string>>();
   return assets.map((asset) => ({
     id: String(asset._id),
     kind: asset.kind,
@@ -508,16 +525,19 @@ async function toViews(assets: AssetRecord[]): Promise<AssetView[]> {
     viewable:
       asset.cleanKey !== null &&
       ["quarantined", "approved", "withdrawn"].includes(asset.state),
-    usedBy: gems
-      .filter((gem) =>
-        [
-          ...gem.gallery,
-          gem.cover,
-          gem.reportAsset,
-          ...evidenceFields.map((field) => gem[field]?.asset),
-        ].some((item) => String(item) === String(asset._id)),
-      )
-      .map((gem) => gem.reference),
+    usedBy: [
+      ...gems
+        .filter((gem) =>
+          [
+            ...gem.gallery,
+            gem.cover,
+            gem.reportAsset,
+            ...evidenceFields.map((field) => gem[field]?.asset),
+          ].some((item) => String(item) === String(asset._id)),
+        )
+        .map((gem) => gem.reference),
+      ...(inContent.get(String(asset._id)) ?? []),
+    ],
   }));
 }
 

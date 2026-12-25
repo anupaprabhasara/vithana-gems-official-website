@@ -138,6 +138,8 @@ export const categoryInputSchema = z.strictObject({
   description: longText(1000),
   order: z.int().min(0).max(10_000),
   active: z.boolean(),
+  /** Omitted stays as it was. */
+  otherProducts: z.boolean().optional(),
 });
 
 /** Renames measured fields to their storage units. Omitted stays omitted. */

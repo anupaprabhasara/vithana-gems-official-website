@@ -2,7 +2,7 @@ import { z } from "zod";
 import { currencies } from "./money";
 
 export const storeSettingsSchema = z.strictObject({
-  launchInventory: z.enum(["individual-cut-and-polished"]),
+  launchInventory: z.enum(["individual-cut-and-polished", "approved-categories"]),
   defaultCurrency: z.enum(currencies),
   phoneOrWhatsApp: z.enum(["required", "optional-for-email-reply"]),
   soldPriceDisplay: z.enum(["show-last-listed", "hide"]),
@@ -22,3 +22,41 @@ export const defaultStoreSettings: Readonly<StoreSettings> = Object.freeze(
     soldPriceDisplay: "show-last-listed",
   }),
 );
+
+export type SettingKey = keyof StoreSettings;
+
+/** What the administrator reads at /admin/settings. */
+export const settingTexts: {
+  [K in SettingKey]: { label: string; hint: string; choices: Record<StoreSettings[K], string> };
+} = {
+  launchInventory: {
+    label: "Product range",
+    hint: "Limits what may be newly published. Listings that are already public stay as they are.",
+    choices: {
+      "individual-cut-and-polished": "Individual cut and polished gems only",
+      "approved-categories": "Also other products, in categories marked for them",
+    },
+  },
+  defaultCurrency: {
+    label: "First currency shown",
+    hint: "For visitors who have not chosen a currency themselves.",
+    choices: { USD: "US dollars (USD)", LKR: "Sri Lankan rupees (LKR)" },
+  },
+  phoneOrWhatsApp: {
+    label: "Phone or WhatsApp number in a quotation request",
+    hint: "The server checks this too.",
+    choices: {
+      required: "Always required",
+      "optional-for-email-reply": "Optional when the visitor wants a reply by email",
+    },
+  },
+  soldPriceDisplay: {
+    label: "Price of sold gems",
+    hint: "The actual sale price is never shown.",
+    choices: {
+      "show-last-listed": "Show the last listed price",
+      hide: "Hide the price and keep the listing",
+    },
+  },
+};
+export const settingKeys = Object.keys(settingTexts) as SettingKey[];

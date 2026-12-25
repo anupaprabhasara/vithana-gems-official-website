@@ -9,6 +9,7 @@ export type CategoryInput = {
   slug: string;
   description: string;
   active: boolean;
+  otherProducts: boolean;
 };
 
 export async function createCategory(input: CategoryInput): Promise<Result<void>> {

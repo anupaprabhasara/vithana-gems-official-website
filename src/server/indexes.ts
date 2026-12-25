@@ -3,6 +3,7 @@ import { connectDatabase } from "./database";
 import { AdminSession } from "./models/admin-session";
 import { Asset } from "./models/asset";
 import { Category } from "./models/category";
+import { Content, ContentVersion } from "./models/content";
 import { Enquiry } from "./models/enquiry";
 import { FileChunk } from "./models/file-chunk";
 import { Gem } from "./models/gem";
@@ -22,6 +23,8 @@ export const models = [
   RateCount,
   FileChunk,
   AdminSession,
+  Content,
+  ContentVersion,
 ];
 
 /**

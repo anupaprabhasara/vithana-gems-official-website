@@ -91,7 +91,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
         <div className="mt-4">
           {unused && (
             <p className="max-w-prose text-slate">
-              Files that no listing uses: refused or withdrawn for more than {KEEP_DAYS} days, or
+              Files that no listing or page uses: refused or withdrawn for more than {KEEP_DAYS} days, or
               never finished. Nothing is deleted unless you select it here.
             </p>
           )}

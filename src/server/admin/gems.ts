@@ -17,6 +17,7 @@ import {
   updateGemSchema,
 } from "@/lib/gem-input";
 import { moneyText } from "@/lib/money";
+import type { StoreSettings } from "@/lib/settings";
 import { connectDatabase } from "../database";
 import { assetIds, loadRelations, type Relational } from "../gems";
 import { Asset } from "../models/asset";
@@ -32,6 +33,7 @@ import {
   type Problem,
 } from "../operations";
 import type { GemRelations } from "../public-gem";
+import { getServerSettings } from "../settings";
 import { requireAdmin } from "./access";
 
 const claimsByEvidence = [
@@ -65,6 +67,18 @@ export function publicationProblems(
   return checks
     .filter(([passed]) => !passed)
     .map(([, field, message]) => ({ field, message }));
+}
+
+/** The product range in the settings limits what may be newly published. */
+export function rangeProblem(
+  category: GemRelations["category"],
+  range: StoreSettings["launchInventory"],
+): Problem | null {
+  if (!category?.otherProducts || range === "approved-categories") return null;
+  return {
+    field: "category",
+    message: `${category.name} holds other products. Allow them under Product range in Settings first.`,
+  };
 }
 
 /** Adds an available draft. */
@@ -237,6 +251,11 @@ function revise(
     }
     await claimAssets(gem, held, session);
     if (gem.category && (publishing || String(gem.category) !== String(before.category))) {
+      if (gem.publication === "published") {
+        const { launchInventory } = await getServerSettings();
+        const problem = rangeProblem(relations.category, launchInventory);
+        if (problem) throw new InventoryError("invalid", [problem]);
+      }
       await claimCategory(gem.category, session);
     }
     if (gem.publication === "published") {

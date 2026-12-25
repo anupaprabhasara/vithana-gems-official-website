@@ -6,6 +6,8 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `admin/gems.ts` holds the inventory rules. Change gems through it, not through the model.
 - `admin/gem-views.ts` reads gems for the administrator's screens, and `admin/categories.ts` manages categories.
 - `admin/enquiries.ts` reads requests for the inbox, and `admin/inbox.ts` counts and records the seller's work on them. What the visitor sent is never changed.
+- `admin/content.ts` keeps drafts, versions and publication of site content, and `admin/settings.ts` the shop choices.
+- `content.ts` reads published content for visitors, and `public-content.ts` is the only way it may reach them. Private notes stop there.
 - `action-result.ts` turns refusals into messages for server actions and refreshes public pages.
 - `gems.ts` answers visitors and must not import from `admin/`.
 - `currency.ts` finds the currency of the visitor who is asking. Never call it in a cached function.

@@ -5,4 +5,6 @@ export const adminSections: readonly { href: string; label: string }[] = [
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/enquiries", label: "Enquiries" },
   { href: "/admin/media", label: "Media" },
+  { href: "/admin/content", label: "Content" },
+  { href: "/admin/settings", label: "Settings" },
 ];

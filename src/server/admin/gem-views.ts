@@ -23,7 +23,7 @@ import { parse, type Problem } from "../operations";
 import { toPublicGem } from "../public-gem";
 import { getServerSettings } from "../settings";
 import { requireAdmin } from "./access";
-import { publicationProblems } from "./gems";
+import { publicationProblems, rangeProblem } from "./gems";
 
 const PAGE_SIZE = 24;
 const HISTORY_SIZE = 30;
@@ -161,16 +161,21 @@ export async function getGemEditor(id: string): Promise<GemEditorData | null> {
   await requireAdmin();
   const gem = await findGem(id);
   if (!gem) return null;
-  const [relations, events] = await Promise.all([
+  const [relations, settings, events] = await Promise.all([
     loadRelations(gem),
+    getServerSettings(),
     InventoryEvent.find({ gem: gem._id })
       .sort({ createdAt: -1, _id: -1 })
       .limit(HISTORY_SIZE)
       .lean(),
   ]);
+  const range =
+    gem.publication === "published"
+      ? null
+      : rangeProblem(relations.category, settings.launchInventory);
   return {
     saved: toSavedGem(gem),
-    problems: publicationProblems(gem, relations),
+    problems: [...publicationProblems(gem, relations), ...(range ? [range] : [])],
     history: events.map(describeEvent),
   };
 }

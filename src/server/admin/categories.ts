@@ -17,6 +17,7 @@ export type CategoryView = {
   name: string;
   description: string;
   active: boolean;
+  otherProducts: boolean;
   revision: number;
   /** Every gem in it, including drafts and archived ones. */
   gems: number;
@@ -39,6 +40,7 @@ export async function listCategories(): Promise<CategoryView[]> {
     name: category.name,
     description: category.description ?? "",
     active: category.active,
+    otherProducts: category.otherProducts ?? false,
     revision: category.revision,
     gems: used.get(String(category._id)) ?? 0,
   }));

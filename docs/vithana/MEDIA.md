@@ -45,6 +45,6 @@ A second, public store is not needed. Blob storage and traffic are billed by Ver
 
 - **Remove** takes a photograph out of one listing. Other listings keep it.
 - **Replace** keeps the old photograph until the new one is approved.
-- **Withdraw** hides a file everywhere, and its public address stops working. The cover of a published listing must be changed first. Browsers may keep a copy for five minutes, and resized versions can remain on the server for several hours. Someone who already saved a photograph still has it.
+- **Withdraw** hides a file everywhere, and its public address stops working. The cover of a published listing must be changed first. A page or banner simply shows no photograph. Browsers may keep a copy for five minutes, and resized versions can remain on the server for several hours. Someone who already saved a photograph still has it.
 - **Cancel** stops the upload and deletes what has arrived.
-- **Unused files** lists files refused or withdrawn over 30 days ago, and unfinished uploads. Only files that no listing uses appear, and nothing is deleted until the administrator selects it.
+- **Unused files** lists files refused or withdrawn over 30 days ago, and unfinished uploads. Only files that no listing and no site content uses appear, and nothing is deleted until the administrator selects it.
