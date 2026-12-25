@@ -17,6 +17,7 @@ What you need to supply is in `INTAKE.md`. The release itself is Part 25 and nee
 | A database user limited to one database is enough | Tried with a real MongoDB with sign-in: indexes, requests and pages work, and a backup needs reading only |
 | A stone cannot go public without an approved cover and both prices | `tests/integration/inventory-tools.test.ts` |
 | Backup and restore | Rehearsed with demo data (`RECOVERY.md`) |
+| The owner can try the finished site on this computer | `pnpm demo` and the list in `ACCEPTANCE.md` |
 
 **Release-critical: the site must not open without these**
 
@@ -30,7 +31,8 @@ What you need to supply is in `INTAKE.md`. The release itself is Part 25 and nee
 | 6 | The four shop choices and the retention period | Owner | Each is ticked in Settings |
 | 7 | A tried-out backup of the real services | Owner, with help | A restore as in `RECOVERY.md` |
 | 8 | Checks on the real host: visitor addresses, public name, upload, sign-in | Whoever sets it up | "Test the preview" below |
-| 9 | Access to the domain vithanagems.com | Owner | The owner can sign in where it was registered |
+| 9 | Your acceptance of the version to release | Owner | The decision at the end of `ACCEPTANCE.md` is filled in |
+| 10 | Access to the domain vithanagems.com | Owner | The owner can sign in where it was registered |
 
 **Can follow later**
 
@@ -114,7 +116,31 @@ Do this first, with made-up or approved draft material only and never with a rea
 3. Function region: Mumbai (`bom1`) or Singapore (`sin1`), as above. The default is in the United States.
 4. Environment variables, for **Preview** only and marked as secret: the four settings, and `ENABLE_EXPERIMENTAL_COREPACK` with the value `1`, so that the build uses exactly our version of pnpm.
 5. Deployment Protection: keep "Standard Protection" with Vercel Authentication, so only people of your account can open the preview.
-6. **Connecting the GitHub repository makes every push to `main` a public release.** Connect it only in Part 24 or 25, and decide there how releases start.
+6. **Do not connect the GitHub repository yet.** Once it is connected, every push to `main` becomes a public release. The Vercel and Netlify apps on GitHub may already see this repository, although neither has released anything (checked on 2026-12-25). Whoever has no use for Netlify should remove its app under GitHub, Settings, Applications.
+
+**The commands**
+
+Not run yet: they need the approved host, an account and your yes. They follow Vercel's documentation of 2026-12-25. A fresh copy is used, so that no private file of this folder can be sent along.
+
+```bash
+git clone https://github.com/anupaprabhasara/vithana-gems-official-website.git ../vithana-preview
+cd ../vithana-preview && git checkout <approved version>
+npx vercel login
+npx vercel link                       # a new project; do not connect Git
+
+# Each asks for its value and does not show it
+npx vercel env add MONGODB_URI --environment preview --sensitive
+npx vercel env add ADMIN_PASSWORD_HASH --environment preview --sensitive
+npx vercel env add ADMIN_TOTP_SECRET --environment preview --sensitive
+npx vercel env add BLOB_PRIVATE_READ_WRITE_TOKEN --environment preview --sensitive
+
+npx vercel deploy                     # the first one: see below
+npx vercel deploy                     # the preview; prints its private address
+```
+
+**The first deployment is always "production"**, whatever the command says, and so is the next one after all have been deleted. That is why the four settings belong to Preview only: the first deployment then opens as an empty shop, without a database, sign-in or stones, on an address of Vercel that tells search engines to stay away. It is public all the same, so it needs your yes as well. The variable `ENABLE_EXPERIMENTAL_COREPACK` from step 4 must be set for Preview **and** Production before it, or this build may use another version of pnpm. Set the region (step 3) before it too. Never attach the domain at this stage.
+
+After the second command, open its address in a private window. Vercel must ask you to sign in. If the shop appears at once, stop and correct step 5.
 
 ### Test the preview
 

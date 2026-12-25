@@ -11,6 +11,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "demo": "tsx --conditions=react-server tests/setup/admin-server.ts",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "next typegen && tsc --noEmit",
     "test:unit": "vitest run --project unit",

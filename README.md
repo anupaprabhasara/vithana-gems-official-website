@@ -14,6 +14,15 @@ pnpm dev
 
 Open http://localhost:3000. To avoid installing pnpm globally, replace `pnpm` with `npx pnpm@12.30.1`.
 
+## Try the finished site
+
+```bash
+pnpm build
+pnpm demo      # Ctrl+C stops it and discards everything
+```
+
+This runs the production build at http://localhost:3102 with made-up stones in a temporary database. It ignores the database in `.env.local`. What to try, and how to sign in: `docs/vithana/ACCEPTANCE.md`.
+
 ## Component preview
 
 With `pnpm dev` running, open http://localhost:3000/dev/components to see the shared components with one made-up stone. It does not exist in production.

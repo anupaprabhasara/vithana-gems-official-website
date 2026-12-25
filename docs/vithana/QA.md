@@ -9,12 +9,12 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
 | Unit | 131 | 0 | 0 | `pnpm test:unit` |
 | Integration, with a replica set of its own | 192 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 539 | 0 | 10 | `pnpm test:e2e` |
+| Production build and browsers | 542 | 0 | 10 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
-The browser line gives the last result of each test. In the full run of Part 23 two inventory tests ran out of time on a busy computer; both passed when their group was repeated (`PROGRESS.md`). The large stock was last measured in Part 22.
+The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
 
-**Open: 1.** On GitHub the browser tests have not passed yet. The first run had 3 failures in WebKit. Two led to a correction (below); the third, the place of the page after the menu closes, is not explained. The other three jobs passed.
+**On GitHub** all four jobs passed on 2026-12-25 for commit `ca08797`, with 542 browser tests passed and 10 skipped. The first run had 3 failures in WebKit. Two led to a correction (below). The third, the place of the page after the menu closes, did not return, but its cause is unknown.
 
 The ten skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), and layout shifts, which only Chromium measures (2).
 
@@ -143,6 +143,10 @@ The repository is public, so anybody can read the logs and the files of a failed
 - The inventory tests use the development server, which took up to 3.4 seconds for a change with six tests at once. One check gave up after 5 seconds, most likely for that reason. These checks may now take 20 seconds; a change that never appears still fails.
 - Administrator forms showed fields before they could record what was typed, so on a slow connection a price could be missing from what was saved. They now stay closed until then. Covered by e2e `admin` "no editor takes text".
 - The currency on the wishlist had no browser test.
+
+## Tried by a person
+
+`ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database.
 
 ## Not covered by any test
 
