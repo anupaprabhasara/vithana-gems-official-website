@@ -12,40 +12,21 @@ import {
   stockLabels,
   stockStates,
 } from "@/lib/gem";
-import { objectIdSchema } from "@/lib/gem-input";
+import { gemListParams, readGemListQuery, type GemListQuery } from "@/lib/gem-list";
 import { formatMoney, type Currency } from "@/lib/money";
 import { requireAdminPage } from "@/server/admin/access";
 import { listCategories } from "@/server/admin/categories";
-import { listGems, type GemListQuery, type GemRow } from "@/server/admin/gem-views";
+import { listGems, type GemRow } from "@/server/admin/gem-views";
 
 export const metadata: Metadata = { title: "Gems" };
 export const instant = false;
 
-/** Anything unexpected in the address falls back to showing everything. */
-function readQuery(query: Record<string, string | string[] | undefined>): GemListQuery {
-  const text = (key: string) => (typeof query[key] === "string" ? query[key].trim() : "");
-  return {
-    search: text("q").slice(0, 80),
-    publication: publicationStates.find((state) => state === text("listing")) ?? "current",
-    stock: stockStates.find((state) => state === text("stock")) ?? "any",
-    category: objectIdSchema.safeParse(text("category")).data ?? null,
-    page: Math.min(Math.max(Math.trunc(Number(text("page"))) || 1, 1), 10_000),
-  };
-}
-
-function address(query: GemListQuery, page: number) {
-  const parts = new URLSearchParams();
-  if (query.search) parts.set("q", query.search);
-  if (query.publication !== "current") parts.set("listing", query.publication);
-  if (query.stock !== "any") parts.set("stock", query.stock);
-  if (query.category) parts.set("category", query.category);
-  if (page > 1) parts.set("page", String(page));
-  return `/admin/gems${parts.size ? `?${parts}` : ""}`;
-}
+const address = (query: GemListQuery, page: number) =>
+  `/admin/gems${gemListParams(query, page)}`;
 
 export default async function GemsPage({ searchParams }: PageProps<"/admin/gems">) {
   await requireAdminPage();
-  const query = readQuery(await searchParams);
+  const query = readGemListQuery(await searchParams);
   const [{ gems, total, pages }, categories] = await Promise.all([
     listGems(query),
     listCategories(),
@@ -56,9 +37,14 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-medium sm:text-5xl">Gems</h1>
-        <Link href="/admin/gems/new" className={buttonStyles.primary}>
-          Add a gem
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Link href="/admin/imports" className={textLinkStyles}>
+            Import or export a spreadsheet
+          </Link>
+          <Link href="/admin/gems/new" className={buttonStyles.primary}>
+            Add a gem
+          </Link>
+        </div>
       </div>
       <Form
         // The fields start again from the address after every navigation.

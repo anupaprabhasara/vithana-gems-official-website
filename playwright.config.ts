@@ -22,9 +22,11 @@ const demoTest = "**/demo.spec.ts";
 const contentTest = "**/content.spec.ts";
 // Publishes the information pages, which the tests above expect to be closed.
 const pagesTest = "**/pages.spec.ts";
+// Imports and undoes a spreadsheet. It counts lines and stones, so it runs last.
+const importsTest = "**/imports.spec.ts";
 // These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, pagesTest, importsTest, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -85,6 +87,12 @@ export default defineConfig({
       use: { ...mobile, baseURL: ADMIN_URL },
       testMatch: pagesTest,
       dependencies: ["content"],
+    },
+    {
+      name: "imports",
+      use: { ...desktop, baseURL: ADMIN_URL },
+      testMatch: importsTest,
+      dependencies: ["pages"],
     },
     {
       name: "media-chromium",

@@ -7,6 +7,7 @@ import {
   stockMoves,
   stockStates,
   type PublicationState,
+  type StockState,
 } from "@/lib/gem";
 import { suggestSlug } from "@/lib/gem-form";
 import {
@@ -125,7 +126,7 @@ export async function duplicateGem(id: string, newReference: unknown): Promise<G
   return addDraft({ ...copy, reference, slug: suggestSlug(source.name, reference) });
 }
 
-function addDraft(fields: Record<string, unknown>): Promise<GemRecord> {
+function addDraft(fields: Record<string, unknown>, also?: Also): Promise<GemRecord> {
   return inTransaction(async (session) => {
     const gem = new Gem(fields);
     await checkSlug(gem.slug, null, session);
@@ -134,6 +135,7 @@ function addDraft(fields: Record<string, unknown>): Promise<GemRecord> {
     if (gem.category) await claimCategory(gem.category, session);
     await gem.save({ session });
     await recordChanges(null, gem, null, session);
+    await also?.(session, gem);
     return gem.toObject();
   });
 }
@@ -150,14 +152,102 @@ export async function updateGem(
   await requireAdmin();
   const fields = toGemFields(parse(updateGemSchema, input));
   return revise(id, revision, (gem, before) => {
-    gem.set(fields);
-    // Evidence proves one specific value. A new value needs new evidence.
-    for (const [evidence, claims] of claimsByEvidence) {
-      const changed = claims.some((claim) => gem[claim] !== before[claim]);
-      if (changed && !fields[evidence]) gem.set(evidence, null);
-    }
+    gem.set(dropOldEvidence(before, fields));
   });
 }
+
+type Fields = ReturnType<typeof toGemFields>;
+
+/** Evidence proves one specific value. A new value needs new evidence. */
+export function dropOldEvidence(before: GemRecord, fields: Fields): Fields {
+  const result = { ...fields };
+  for (const [evidence, claims] of claimsByEvidence) {
+    const changed = claims.some(
+      (claim) => fields[claim] !== undefined && fields[claim] !== before[claim],
+    );
+    if (changed && !fields[evidence]) result[evidence] = null;
+  }
+  return result;
+}
+
+/** One reviewed line of a spreadsheet, or one step of undoing it. */
+export type PlannedChange = {
+  /** Null adds a draft. */
+  gem: string | null;
+  revision: number;
+  fields: Record<string, unknown>;
+  stock: StockState | null;
+  archive: boolean;
+  /** Allows a sale to be taken back, and is kept in the gem's history. */
+  reason: string | null;
+};
+
+/**
+ * Applies a planned change under the same rules as the editor. `also` belongs
+ * to the same transaction, so the change and its record are saved together.
+ */
+export async function applyPlannedChange(plan: PlannedChange, also: Also): Promise<GemRecord> {
+  await requireAdmin();
+  const { fields, stock, archive, reason } = plan;
+  if (!plan.gem) return addDraft({ ...fields, ...(stock && { stock }) }, also);
+  return revise(
+    plan.gem,
+    plan.revision,
+    (gem) => {
+      gem.set(fields);
+      if (stock) {
+        const problem = stockProblem(gem.stock, stock, reason);
+        if (problem) throw new InventoryError("invalid", [problem]);
+        gem.stock = stock;
+      }
+      if (archive) gem.publication = "archived";
+    },
+    reason,
+    also,
+  );
+}
+
+function stockProblem(from: StockState, to: StockState, reason: string | null): Problem | null {
+  if (from !== "sold" || to === "sold" || reason) return null;
+  return {
+    field: "stock",
+    message: "This stone is sold. Correct a mistaken sale in the editor.",
+  };
+}
+
+/** What `applyPlannedChange` would refuse, for a review that changes nothing. */
+export function plannedProblems(
+  before: GemRecord | null,
+  after: GemRecord,
+  relations: GemRelations,
+  range: StoreSettings["launchInventory"],
+  reason: string | null = null,
+): Problem[] {
+  if (before?.publication === "archived") return [archivedProblem];
+  const problems: Problem[] = [];
+  try {
+    checkRelations(after, relations, before ? assetSet(before) : new Set());
+  } catch (error) {
+    if (!(error instanceof InventoryError)) throw error;
+    problems.push(...error.problems);
+  }
+  if (before) {
+    const stock = stockProblem(before.stock, after.stock, reason);
+    if (stock) problems.push(stock);
+  }
+  if (after.publication === "published") {
+    problems.push(...publicationProblems(after, relations));
+    const moved = String(after.category) !== String(before?.category);
+    const problem = moved && rangeProblem(relations.category, range);
+    if (problem) problems.push(problem);
+  }
+  return problems;
+}
+
+const archivedProblem: Problem = {
+  field: "publication",
+  message: "Restore this listing before changing it.",
+};
 
 /** Publishes, unpublishes, archives or restores. Nothing is ever deleted. */
 export async function setPublication(
@@ -216,12 +306,16 @@ export async function changeStock(
   );
 }
 
+/** Further writes that must be saved together with the gem, or not at all. */
+type Also = (session: ClientSession, after: GemRecord, before?: GemRecord) => Promise<void>;
+
 /** The one way to change a saved gem. Every rule is checked again each time. */
 function revise(
   id: string,
   revision: number,
   apply: (gem: HydratedDocument<GemRecord>, before: GemRecord) => void,
   reason: string | null = null,
+  also?: Also,
 ): Promise<GemRecord> {
   const gemId = parse(objectIdSchema, id);
   return inTransaction(async (session) => {
@@ -237,7 +331,7 @@ function revise(
     const before = gem.toObject();
     apply(gem, before);
     if (before.publication === "archived" && gem.publication === "archived") {
-      throw refuse("invalid", "publication", "Restore this listing before changing it.");
+      throw new InventoryError("invalid", [archivedProblem]);
     }
 
     const publishing =
@@ -280,6 +374,7 @@ function revise(
     gem.revision += 1;
     await gem.save({ session });
     await recordChanges(before, gem, reason, session);
+    await also?.(session, gem, before);
     return gem.toObject();
   });
 }
@@ -302,7 +397,9 @@ async function recordChanges(
   });
   const now = read(after);
   // A new draft starts with no prices and nothing else worth recording.
-  const old = before ? read(before) : { ...now, usd: null, lkr: null };
+  const old = before
+    ? read(before)
+    : { ...now, usd: null, lkr: null, stock: "available" as const };
   const events = trackedChanges
     .filter((change) => old[change] !== now[change])
     .map((change) => ({

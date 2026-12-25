@@ -5,6 +5,8 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `admin/` holds everything only the administrator may do. Each exported operation starts with `await requireAdmin();`. `access.ts` decides, `session.ts` opens and ends sessions, and `credentials.ts` checks the password and authenticator code.
 - `admin/gems.ts` holds the inventory rules. Change gems through it, not through the model.
 - `admin/gem-views.ts` reads gems for the administrator's screens, and `admin/categories.ts` manages categories.
+- `admin/transfers.ts` exports stones, reviews an uploaded spreadsheet, applies it line by line and prepares its undoing. It changes gems only through `applyPlannedChange` in `admin/gems.ts`.
+- `spreadsheet/` reads and writes the CSV and Excel files, and refuses unsafe ones. It knows nothing about the database.
 - `admin/enquiries.ts` reads requests for the inbox, and `admin/inbox.ts` counts and records the seller's work on them. What the visitor sent is never changed.
 - `admin/content.ts` keeps drafts, versions and publication of site content, and `admin/settings.ts` the shop choices.
 - `content.ts` reads published content for visitors, and `public-content.ts` is the only way it may reach them. Private notes stop there.

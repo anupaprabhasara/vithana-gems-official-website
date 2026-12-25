@@ -3,6 +3,7 @@ import * as categories from "@/server/admin/categories";
 import * as content from "@/server/admin/content";
 import * as views from "@/server/admin/gem-views";
 import * as gems from "@/server/admin/gems";
+import type { GemListQuery } from "@/lib/gem-list";
 import { withdrawAsset } from "@/server/admin/media";
 import * as settings from "@/server/admin/settings";
 import { findPublicGem } from "@/server/gems";
@@ -59,13 +60,22 @@ const visible = async (slug: string) => {
   return found?.kind === "gem" ? found.gem : null;
 };
 
+const pure = new Set([
+  "dropOldEvidence",
+  "gemListFilter",
+  "plannedProblems",
+  "publicationProblems",
+  "rangeProblem",
+  "toSavedGem",
+]);
+
 test("every operation refuses an unauthorised caller", async () => {
   const { _id } = await load("VG-001");
   access.allowed = false;
   for (const operations of [gems, views, categories, content, settings]) {
     for (const [name, operation] of Object.entries(operations)) {
       // These only judge or reshape data that a guarded operation has read.
-      if (["publicationProblems", "rangeProblem", "toSavedGem"].includes(name)) continue;
+      if (pure.has(name)) continue;
       await expect(
         (operation as (id: string) => Promise<unknown>)(String(_id)),
         name,
@@ -230,7 +240,7 @@ test("a cover cannot be withdrawn while its listing is being published", async (
 
 test("the list searches, filters and pages in a fixed order", async () => {
   await seedDemoCatalogue();
-  const list = (change: Partial<views.GemListQuery> = {}) =>
+  const list = (change: Partial<GemListQuery> = {}) =>
     views.listGems({
       search: "",
       publication: "current",
@@ -239,7 +249,7 @@ test("the list searches, filters and pages in a fixed order", async () => {
       page: 1,
       ...change,
     });
-  const references = async (change: Partial<views.GemListQuery>) =>
+  const references = async (change: Partial<GemListQuery>) =>
     (await list(change)).gems.map((gem) => gem.reference).sort();
 
   const [first, second] = [await list(), await list({ page: 2 })];

@@ -1,0 +1,5 @@
+﻿gem_id,category,name,gem_type,weight_ct,length_mm,width_mm,depth_mm,colour,shape,cut,clarity,transparency,origin,treatment,treatment_details,natural_or_synthetic,laboratory,report_number,price_usd,price_lkr,stock,description,featured,photo_ids,cover_photo_id,report_id,listing,revision
+SAMPLE-001,demo-sapphires,Sample Blue Sapphire,Sapphire,1.52,7.10,5.905,3.80,Blue,Oval,Mixed,Eye clean,transparent,,heated,,natural,,,850.00,265000.00,available,A made-up stone for practice.,no,,,,,
+SAMPLE-002,demo-garnets,Sample Red Garnet,Garnet,2.05,,,,Red,Round,,,transparent,,,,natural,Demo Laboratory,0001234,310.00,95000.00,reserved,"'- starts with a dash, ""quoted"", with a comma
+and a second line",no,,,,,
+SAMPLE-003,demo-garnets,"Sample Stone, Mostly Unknown",,,,,,,,,,,,,,,,,120.50,38000.00,,,,,,,,

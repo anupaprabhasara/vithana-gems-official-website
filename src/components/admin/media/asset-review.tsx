@@ -72,6 +72,11 @@ export function AssetReview({
           <span className="font-semibold">{stateLabels[state]}</span>
           {asset.usedBy.length > 0 && `. Used by ${asset.usedBy.join(", ")}`}
         </p>
+        {state === "approved" && kind !== "document" && (
+          <p className="text-slate">
+            ID for spreadsheets: <span className="font-mono select-all wrap-anywhere">{id}</span>
+          </p>
+        )}
         {asset.problem && <p className="text-danger">{asset.problem}</p>}
         {passed && (
           <p className="flex flex-wrap gap-x-5">

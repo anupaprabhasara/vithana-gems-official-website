@@ -11,6 +11,7 @@ import { InventoryEvent } from "./models/inventory-event";
 import { RateCount } from "./models/rate-count";
 import { Redirect } from "./models/redirect";
 import { StoreSettingsModel } from "./models/store-settings";
+import { Transfer, TransferRow } from "./models/transfer";
 
 export const models = [
   Category,
@@ -25,6 +26,8 @@ export const models = [
   AdminSession,
   Content,
   ContentVersion,
+  Transfer,
+  TransferRow,
 ];
 
 /**

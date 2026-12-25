@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@vercel/blob": "3.0.1",
+    "hucre": "1.4.0",
     "mongoose": "9.13.6",
     "next": "16.5.3",
     "react": "19.3.1",

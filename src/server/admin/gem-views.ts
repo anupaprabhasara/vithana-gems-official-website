@@ -1,10 +1,7 @@
 import "server-only";
-import { z } from "zod";
 import {
   publicationLabels,
-  publicationStates,
   stockLabels,
-  stockStates,
   formatMeasure,
   type PublicGem,
   type PublicationState,
@@ -12,6 +9,7 @@ import {
 } from "@/lib/gem";
 import type { SavedGem } from "@/lib/gem-form";
 import { objectIdSchema } from "@/lib/gem-input";
+import { gemListSchema, type GemListQuery } from "@/lib/gem-list";
 import { moneyText } from "@/lib/money";
 import { connectDatabase } from "../database";
 import { loadRelations } from "../gems";
@@ -28,15 +26,6 @@ import { publicationProblems, rangeProblem } from "./gems";
 const PAGE_SIZE = 24;
 const HISTORY_SIZE = 30;
 
-const listSchema = z.strictObject({
-  search: z.string().trim().max(80),
-  /** "current" is everything except the archive. */
-  publication: z.enum(["current", ...publicationStates]),
-  stock: z.enum(["any", ...stockStates]),
-  category: objectIdSchema.nullable(),
-  page: z.int().min(1).max(10_000),
-});
-export type GemListQuery = z.input<typeof listSchema>;
 
 export type GemRow = {
   id: string;
@@ -51,15 +40,10 @@ export type GemRow = {
   cover: string | null;
 };
 
-/** One page of the inventory, most recently changed first. */
-export async function listGems(
-  input: GemListQuery,
-): Promise<{ gems: GemRow[]; total: number; pages: number }> {
-  await requireAdmin();
-  const { search, publication, stock, category, page } = parse(listSchema, input);
-  await connectDatabase();
+/** Finds the same gems for the list and for an export of it. */
+export function gemListFilter({ search, publication, stock, category }: GemListQuery) {
   const text = new RegExp(search.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"), "i");
-  const filter = {
+  return {
     publication: publication === "current" ? { $ne: "archived" as const } : publication,
     ...(stock !== "any" && { stock }),
     ...(category && { category }),
@@ -67,6 +51,17 @@ export async function listGems(
       $or: ["reference", "name", "slug", "type", "colour"].map((field) => ({ [field]: text })),
     }),
   };
+}
+
+/** One page of the inventory, most recently changed first. */
+export async function listGems(
+  input: GemListQuery,
+): Promise<{ gems: GemRow[]; total: number; pages: number }> {
+  await requireAdmin();
+  const query = parse(gemListSchema, input);
+  const { page } = query;
+  const filter = gemListFilter(query);
+  await connectDatabase();
   const [gems, total] = await Promise.all([
     Gem.find(filter)
       .sort({ updatedAt: -1, _id: -1 })

@@ -92,6 +92,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - Files are stored through `src/server/media/storage.ts` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
 - Visitors' requests go through `src/server/enquiries.ts` only. Their rules are in `src/lib/enquiry.ts`, shared by browser and server. Never log personal details, and never change a saved snapshot.
 - The page itself confirms a request with a reference. Never promise the visitor an email from the site.
+- Spreadsheet columns are fixed in `src/lib/transfer.ts`; never rename one. A new gem field needs a column there and in `toCells` in `src/server/admin/transfers.ts`, unless it is private. The owner's guide is `docs/vithana/SPREADSHEETS.md`.
 - Validate external input with Zod. Import from `src` using `@/`.
 - Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production.
 - Add each new environment variable, with an empty value, to `.env.example`; tests blank every name listed there. Real values go only in `.env.local` or the hosting settings.

@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the column names are fixed and files are matched by them 1`] = `
+[
+  "gem_id",
+  "category",
+  "name",
+  "gem_type",
+  "weight_ct",
+  "length_mm",
+  "width_mm",
+  "depth_mm",
+  "colour",
+  "shape",
+  "cut",
+  "clarity",
+  "transparency",
+  "origin",
+  "treatment",
+  "treatment_details",
+  "natural_or_synthetic",
+  "laboratory",
+  "report_number",
+  "price_usd",
+  "price_lkr",
+  "stock",
+  "description",
+  "featured",
+  "photo_ids",
+  "cover_photo_id",
+  "report_id",
+  "listing",
+  "revision",
+]
+`;
