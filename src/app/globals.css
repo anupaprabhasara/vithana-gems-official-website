@@ -58,6 +58,13 @@
     text-wrap: balance;
   }
 
+  /* Keeps focused controls clear of the button at the bottom of the screen. */
+  @media (width < 64rem) and (height >= 30rem) {
+    html:has(.action-bar > button) {
+      scroll-padding-bottom: 6rem;
+    }
+  }
+
   /* A modal dialog is open: hold the page still behind it. */
   html:has(dialog:modal) {
     overflow: hidden;
@@ -82,6 +89,23 @@
 
   @media (width >= 48rem) {
     padding-inline: 2.5rem;
+  }
+}
+
+/*
+ * The main button of a page. On small screens it waits at the bottom until its own
+ * place is reached, where it takes up room like anything else. An open form does not.
+ */
+@utility action-bar {
+  @media (width < 64rem) and (height >= 30rem) {
+    &:has(> button) {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      border-top: 1px solid var(--color-line);
+      background-color: white;
+      padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+    }
   }
 }
 

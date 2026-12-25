@@ -15,14 +15,14 @@ const previewTests = "**/preview.spec.ts";
 // Both need the production build with a database.
 const adminTests = ["**/admin.spec.ts", "**/catalogue.spec.ts", "**/search.spec.ts", "**/home.spec.ts"];
 // These use the same database and change it, so they wait for the tests above.
-const enquiryTests = "**/enquiries.spec.ts";
+const enquiryTests = ["**/enquiries.spec.ts", "**/gem-detail.spec.ts"];
 // The sales demo sells VG-001 and counts new requests, so it runs alone at the end.
 const demoTest = "**/demo.spec.ts";
 // These change texts and settings of the whole shop, so they wait for the demo.
 const contentTest = "**/content.spec.ts";
 // These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, enquiryTests, demoTest, contentTest, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, ...enquiryTests, demoTest, contentTest, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];

@@ -37,7 +37,7 @@ test("a visitor browses from the home page to a stone", async ({ page }) => {
   await card.getByRole("link").click();
   await expect(page).toHaveURL("/gems/demo-blue-sapphire");
   await expect(page).toHaveTitle("Demo Blue Sapphire (VG-001) | Vithana Gems");
-  const stone = page.getByRole("article");
+  const stone = page.getByRole("article").first();
   await expect(stone).toContainText("USD 850.00");
   await expect(stone.getByRole("region", { name: "The stone" })).toContainText("5.905 mm");
   await expect(stone.getByRole("link", { name: /laboratory report/ })).toHaveAttribute(
@@ -74,14 +74,14 @@ test("reserved and sold stones say so and offer others", async ({ page }) => {
   const main = page.getByRole("main");
   await expect(main.getByRole("status")).toContainText("on hold");
   await expect(main.getByText("USD 310.00").first()).toBeVisible();
-  const others = page.getByRole("region", { name: "Available gemstones" });
-  await expect(others.getByRole("article")).toHaveCount(3);
-  await expect(others.getByText("Available", { exact: true })).toHaveCount(3);
+  const others = page.getByRole("region", { name: "Similar available gemstones" });
+  await expect(others.getByRole("article")).toHaveCount(4);
+  await expect(others.getByText("Available", { exact: true })).toHaveCount(4);
 
   await page.goto("/gems/demo-sold");
   await expect(main.getByRole("status")).toContainText("last listed price");
   await expect(main.getByText("USD 99.99")).toBeVisible();
-  await expect(others.getByRole("article")).toHaveCount(3);
+  await expect(others.getByRole("article")).toHaveCount(4);
 });
 
 test("one choice changes every amount and the price order", async ({ page }) => {
@@ -141,9 +141,9 @@ test("the choice lasts through links and a reload", async ({ page }) => {
   await expect(card).toContainText("LKR 265,000.00");
   await card.getByRole("link").click();
   await expect(page.getByRole("region", { name: "The stone" })).toBeVisible();
-  await expect(page.getByRole("article")).toContainText("LKR 265,000.00");
+  await expect(page.getByRole("article").first()).toContainText("LKR 265,000.00");
   await page.reload();
-  await expect(page.getByRole("article")).toContainText("LKR 265,000.00");
+  await expect(page.getByRole("article").first()).toContainText("LKR 265,000.00");
   expect(await page.content()).not.toContain("USD 850.00");
 });
 
@@ -160,7 +160,7 @@ test("a shared address sets the currency from the first byte", async ({ page, re
   expect((await amounts(page)).every((text) => text.startsWith("LKR"))).toBe(true);
   // An unknown code is no choice at all.
   await page.goto("/gems/demo-blue-sapphire?currency=EUR");
-  await expect(page.getByRole("article")).toContainText("LKR 265,000.00");
+  await expect(page.getByRole("article").first()).toContainText("LKR 265,000.00");
 });
 
 test("two visitors keep their own currency", async ({ browser }) => {
@@ -195,7 +195,7 @@ test("a second tab follows the currency chosen in the first", async ({ page, con
   await other.goto("/gems");
   await choose(other, "LKR");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByRole("article")).toContainText("LKR 265,000.00");
+  await expect(page.getByRole("article").first()).toContainText("LKR 265,000.00");
 });
 
 test("a browser without cookies still gets matching amounts and order", async ({ page }) => {

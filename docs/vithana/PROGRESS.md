@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 13 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 14 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 14, gem detail, zoom and recommendations (`/vithana next`).
+**Next step:** Part 15, guest wishlists and comparison (`/vithana next`).
 
 ## Checklist
 
@@ -19,7 +19,7 @@
 - [x] 11 Give the seller control over site content: **verified** locally
 - [x] 12 Create the premium home page: **verified** locally
 - [x] 13 Finish search, filtering and sorting: **verified** locally
-- [ ] 14 Polish gem detail, zoom and recommendations
+- [x] 14 Polish gem detail, zoom and recommendations: **verified** locally
 - [ ] 15 Add guest wishlists and comparison
 - [ ] 16 Complete the company and buyer information pages
 - [ ] 17 Build safe spreadsheet catalogue transfers
@@ -104,6 +104,11 @@
 - A stone without a visible price is in no price range and comes last in price order. With hidden sold prices that covers sold stones, so limits, counts and cursors cannot give a price away.
 - Unproven origin, natural and untreated claims are neither found nor counted.
 - Price limits in the wrong order are exchanged. Values that make no sense are ignored in an address and refused in the form.
+- Similar stones: the same type, then colour, then category, then the smallest difference in weight and price together, then the newest. They stand on every stone's page. The ranking reads the public form of the stone, so a hidden sold price cannot take part.
+- An enlarged photograph is a larger picture in a scrolling stage, so the browser itself pans by finger, wheel and trackpad. The full visitor copy (up to 2560 pixels) is loaded only on zooming.
+- Going back while the full screen is open leaves the page, as with the menu and the filters.
+- On small screens the request button waits at the bottom of the screen and has its own place after the facts, so there is one button and nothing stays covered. On very low screens it stays in its place.
+- A report that cannot be opened answers 404 or 503 with a small readable page, because it opens in a tab of its own.
 - No index was added for the filters. On 5,000 synthetic stones every page came straight from an existing index; counts read all published stones in about 20 to 65 ms. Look again if stock ever passes some 20,000.
 
 ## Notes for later parts
@@ -119,10 +124,11 @@
 - Every component that calls `useCurrency` needs a Suspense boundary.
 - Existing databases need `pnpm db:indexes` again since Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
 - Part 21: decide how long enquiries are kept.
-- Part 14: any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
+- Any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
 - Part 19: filtered and searched addresses have no `noindex` or canonical address yet.
 - Part 20: on phones the five or six orders fill up to three rows above the results. Consider something shorter.
-- Part 14: `findAvailableGems` offers up to three stones, the same category first. Replace its ranking there.
+- Part 15: the panel in `GemDetail` has room for the wishlist and compare buttons. On small screens only the element with `action-bar` stays on screen.
+- `findSimilarGems` ranks every available stone in the database for each page view. Look again if stock ever passes some 20,000.
 - Parts 16 and 21: mention the `currency` cookie in the privacy page.
 - Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
 - Part 17: keep import files private through `src/server/media/storage.ts`. Reading Excel needs one package, which the owner should approve; CSV needs none.
@@ -386,6 +392,26 @@ Query plans were read on 5,000 synthetic stones in a throwaway database; the scr
 
 Changed paths: `src/lib/{catalogue,currency,enquiry,money,site}.ts`, `src/server/{catalogue,gems}.ts`, `src/server/README.md`, `src/app/(site)/gems/page.tsx`, `src/app/dev/components/preview.tsx`, `src/components/{catalogue,gem,site,ui}/`, `src/components/currency.tsx`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
+## Part 14 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit and integration tests | 245 passed |
+| `next build` | Pass |
+| Browser tests | 232 passed and 4 skipped, in two halves run at the same time |
+
+All checks ran in a temporary copy without `.env.local`, because `pnpm dev` was open here. The halves were the tests on the production build (174) and those on the development server (58), which have separate ports and databases. The skipped tests are the Safari skip link, the filter drawer on wide screens, the mouse test on the phone size and the touch test on the desktop size.
+
+An earlier full run had three failures, all in the tests: one measured the page position before focusing a button, and two looked for a weight that the page now shows twice. After their correction everything was run again, including the quotation demo.
+
+Covered: buttons, arrow keys, Home, End and swipes; zoom by key, button, click and tap; panning by key and mouse; the focus inside the full screen and back on its button; the page position after closing; one photograph and one that fails; the request button on phones; a report withdrawn while the page is open; filtered results after using the full screen; a sale while the form is open (Part 08 tests); ranking, currency, exclusions and a hidden sold price. Pages were checked for overflow at 320, 390, 844 (sideways), 1024 and 1440 pixels. Screenshots of phone and desktop sizes were inspected and led to a smaller photograph on phones held sideways.
+
+Not tested: swipes were simulated events, not a real finger; pinching, slow connections and real devices were not tried. No gallery of more than three photographs was tested. Real photographs were not available.
+
+Changed paths: `src/components/gem/{gallery-frame,gem-gallery,photo-viewer,use-swipe,gem-detail,gem-facts}`, `src/components/ui/{drawer,icon,keep-focus-inside}`, `src/components/enquiry/quotation-form.tsx`, `src/app/globals.css`, `src/app/(site)/gems/[slug]/page.tsx`, `src/app/api/gems/[slug]/report/route.ts`, `src/server/gems.ts`, `playwright.config.ts`, `tests/`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -395,6 +421,7 @@ Changed paths: `src/lib/{catalogue,currency,enquiry,money,site}.ts`, `src/server
 - Home page: the owner's photograph (square, sharp, true colours), headline, opening text and story are still to be supplied.
 - Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
 - Atlas, Parts 10 and 11: run `pnpm db:indexes --from-env` again for the inbox and content indexes.
+- Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
 

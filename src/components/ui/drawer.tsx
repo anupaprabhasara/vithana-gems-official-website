@@ -4,10 +4,10 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { Icon, type IconName } from "./icon";
+import { keepFocusInside } from "./keep-focus-inside";
 
 /** Matches Tailwind's lg breakpoint, where everything in a drawer has its own place. */
 const WIDE = "(min-width: 64rem)";
@@ -54,24 +54,6 @@ export function Drawer({
     const element = dialog.current;
     return () => element?.close();
   }, []);
-
-  /**
-   * Moves through every control in turn. Left alone, Tab would leave the dialog
-   * for the browser's own controls, and Safari would skip the links.
-   */
-  function keepFocusInside(event: KeyboardEvent<HTMLDialogElement>) {
-    if (event.key !== "Tab") return;
-    event.preventDefault();
-    const controls = [
-      ...event.currentTarget.querySelectorAll<HTMLElement>("a[href], button, input, summary"),
-      // Leaves out hidden inputs and whatever a closed section holds.
-    ].filter((item) => item.checkVisibility());
-    const current = controls.findIndex((item) => item === document.activeElement);
-    const next = event.shiftKey
-      ? current <= 0 ? controls.length - 1 : current - 1
-      : (current + 1) % controls.length;
-    controls[next].focus();
-  }
 
   return (
     <>

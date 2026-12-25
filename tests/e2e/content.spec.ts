@@ -225,7 +225,7 @@ test("each setting changes what visitors see", async ({ page, browser }) => {
   for (const [guest, code] of [[newcomer, "LKR"], [returning, "USD"]] as const) {
     const visitor = await guest.newPage();
     await visitor.goto("/gems/demo-tied-price");
-    await expect(visitor.getByRole("article")).toContainText(code === "LKR" ? "LKR 265,000.00" : "USD 850.00");
+    await expect(visitor.getByRole("article").first()).toContainText(code === "LKR" ? "LKR 265,000.00" : "USD 850.00");
     await expect(visitor.getByRole("button", { name: code, exact: true }).first()).toHaveAttribute(
       "aria-pressed",
       "true",

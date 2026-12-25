@@ -82,7 +82,7 @@ test("a visitor asks for a quotation in rupees and clicks twice", async ({ page 
     quote: { currency: "LKR", listedMinor: 26_500_000, offerMinor: 25_000_000 },
   });
   await page.reload();
-  await expect(page.getByRole("article")).toContainText("Available");
+  await expect(page.getByRole("article").first()).toContainText("Available");
 });
 
 test("the seller finds the request in the private list", async ({ page, context }) => {
@@ -195,7 +195,7 @@ test("a lost answer can be asked for again without a second record", async ({ pa
   await expect(page.getByText("has been received")).toBeVisible();
   const records = await savedFor(email);
   expect(records).toHaveLength(1);
-  await expect(page.getByRole("article")).toContainText(records[0].reference);
+  await expect(page.getByRole("article").first()).toContainText(records[0].reference);
 });
 
 test("a general message needs no stone and no phone number", async ({ page }) => {

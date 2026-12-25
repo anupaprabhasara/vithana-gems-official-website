@@ -117,7 +117,7 @@ test("a gem is created, edited, published, reserved, released and sold", async (
   await listing(page).getByRole("link", { name: "Preview" }).click();
   await expect(page.getByText("This is what visitors receive now")).toBeVisible();
   await expect(page.getByText("USD 1,000.00")).toBeVisible();
-  await expect(page.getByText("1.25 ct")).toBeVisible();
+  await expect(page.getByText("1.25 ct").first()).toBeVisible();
   await page.getByRole("link", { name: "Back to editing" }).click();
 
   // The old address keeps working for visitors, with the currency it names.

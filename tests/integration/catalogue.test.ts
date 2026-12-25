@@ -1,9 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { GemSort } from "@/lib/catalogue";
+import type { Currency } from "@/lib/money";
 import {
-  findAvailableGems,
   findPublicGem,
   findRenamedCategory,
+  findSimilarGems,
   listPublicCategories,
   locatePublicGem,
 } from "@/server/gems";
@@ -96,18 +97,55 @@ test("addresses lead to a listing, its new address or nothing", async () => {
   }
 });
 
-test("only other available stones are offered, similar ones first", async () => {
-  const lookup = await findPublicGem("demo-sold");
+const publicGem = async (slug: string) => {
+  const lookup = await findPublicGem(slug);
   if (lookup?.kind !== "gem") throw new Error("Missing fixture");
-  const three = await findAvailableGems(lookup.gem, 3);
-  expect(three.map((gem) => gem.category?.name)).toEqual(Array(3).fill("Demo Garnets"));
-  const all = await findAvailableGems(lookup.gem, 50);
-  expect(all).toHaveLength(28);
-  expect(all.every((gem) => gem.stock === "available")).toBe(true);
-  expect(new Set(all.map((gem) => gem.reference)).size).toBe(28);
+  return lookup.gem;
+};
+const similar = async (slug: string, currency: Currency = "USD") =>
+  (await findSimilarGems(await publicGem(slug), currency)).map((gem) => gem.reference);
 
-  const without = await findAvailableGems({ slug: "demo-blue-sapphire", category: null }, 50);
-  expect(without.map((gem) => gem.reference)).not.toContain("VG-001");
+test("similar stones share the type, then the colour, then the nearest weight and price", async () => {
+  // VG-002 and VG-008 are blue sapphires; VG-002 has the same weight and price.
+  // The other sapphires follow by weight and price: VG-011 is teal, VG-010 yellow.
+  expect(await similar("demo-blue-sapphire")).toEqual(["VG-002", "VG-008", "VG-011", "VG-010"]);
+  // "blue" and "SAPPHIRE" are the same words.
+  await edit("VG-001", { colour: "blue", type: "SAPPHIRE" });
+  expect((await similar("demo-blue-sapphire")).slice(0, 2)).toEqual(["VG-002", "VG-008"]);
+});
+
+test("the nearest price is read in the chosen currency", async () => {
+  await edit("VG-002", { priceLkr: "9000000" });
+  expect((await similar("demo-blue-sapphire", "USD"))[0]).toBe("VG-002");
+  expect((await similar("demo-blue-sapphire", "LKR"))[0]).toBe("VG-008");
+});
+
+test("only other available published stones are offered, each once", async () => {
+  for (const slug of ["demo-reserved", "demo-sold", "demo-unspecified"]) {
+    const gem = await publicGem(slug);
+    const gems = await findSimilarGems(gem, "USD");
+    expect(gems, slug).toHaveLength(4);
+    expect(new Set(gems.map((item) => item.reference)).size).toBe(4);
+    expect(gems.every((item) => item.stock === "available")).toBe(true);
+    expect(gems.map((item) => item.slug)).not.toContain(slug);
+    // The same question has the same answer.
+    expect(await findSimilarGems(gem, "USD")).toEqual(gems);
+  }
+  // Without a type or colour, the category decides.
+  const garnets = await findSimilarGems(await publicGem("demo-unspecified"), "USD");
+  expect(new Set(garnets.map((gem) => gem.category?.name))).toEqual(new Set(["Demo Garnets"]));
+
+  await Gem.updateMany({ reference: { $ne: "VG-001" } }, { stock: "sold" });
+  expect(await similar("demo-blue-sapphire")).toEqual([]);
+});
+
+test("a hidden sold price has no influence on what is similar", async () => {
+  await edit("VG-005", { priceUsd: "95.01", carats: "1.00" });
+  await hideSoldPrices();
+  const before = await similar("demo-sold");
+  await Gem.updateOne({ reference: "VG-005" }, { priceUsdMinor: 9_999_999 });
+  expect(await similar("demo-sold")).toEqual(before);
+  expect(JSON.stringify(await publicGem("demo-sold"))).not.toContain("9999999");
 });
 
 test("categories count published stones only, and empty or hidden ones are left out", async () => {

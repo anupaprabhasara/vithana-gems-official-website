@@ -1,6 +1,10 @@
 const paths = {
   menu: "M3 7h18M3 12h18M3 17h18",
   down: "M6 9.5l6 6 6-6",
+  previous: "M14.5 6l-6 6 6 6",
+  next: "M9.5 6l6 6-6 6",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   close: "M5 5l14 14M19 5L5 19",
   filter: "M4 7h16M7 12h10M10 17h4",
   search: "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5L21 21",

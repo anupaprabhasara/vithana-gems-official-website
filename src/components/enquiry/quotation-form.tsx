@@ -44,7 +44,7 @@ export function QuotationRequest(props: Props) {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className={`${buttonStyles.primary} w-full sm:w-auto`}
+      className={`${buttonStyles.primary} w-full lg:w-auto`}
     >
       Request a quotation
     </button>

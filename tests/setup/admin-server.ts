@@ -5,6 +5,7 @@ import { hashPassword, totpCode, totpStep } from "@/server/admin/credentials";
 import { credentialsId, sessionId } from "@/server/admin/session";
 import { disconnectDatabase } from "@/server/database";
 import { AdminSession } from "@/server/models/admin-session";
+import { Asset } from "@/server/models/asset";
 import { Enquiry } from "@/server/models/enquiry";
 import { Gem } from "@/server/models/gem";
 import { seedDemoCatalogue } from "../../scripts/fixtures";
@@ -48,6 +49,13 @@ const controls = http.createServer(async (request, response) => {
   if (request.url === "/change-gem") {
     const { reference, ...change } = JSON.parse(body);
     await Gem.updateOne({ reference }, { $set: change, $inc: { revision: 1 } });
+    return response.end();
+  }
+  // Withdraws or approves again what visitors may open.
+  if (request.url === "/change-report") {
+    const { reference, state } = JSON.parse(body);
+    const gem = await Gem.findOne({ reference }).lean();
+    await Asset.updateOne({ _id: gem!.reportAsset }, { $set: { state } });
     return response.end();
   }
   if (request.url?.startsWith("/enquiries/")) {

@@ -65,9 +65,9 @@ test("the first sale, from listing to sold", async ({ page: phone, browser, requ
 
   // The visitor offers LKR 250,000 and taps twice.
   await phone.goto(GEM);
-  await expect(phone.getByRole("article")).toContainText("USD 850.00");
+  await expect(phone.getByRole("article").first()).toContainText("USD 850.00");
   await choose(phone, "LKR");
-  await expect(phone.getByRole("article")).toContainText("LKR 265,000.00");
+  await expect(phone.getByRole("article").first()).toContainText("LKR 265,000.00");
   await phone.getByRole("button", { name: "Request a quotation" }).click();
   await phone.getByLabel("Full name").fill("Demo Visitor");
   await phone.getByLabel("Email", { exact: true }).fill(email);

@@ -1,7 +1,8 @@
 import "server-only";
-import type { ClientSession, QueryFilter } from "mongoose";
+import type { ClientSession } from "mongoose";
 import { slugSchema } from "@/lib/gem-input";
 import type { PublicGem } from "@/lib/gem";
+import type { Currency } from "@/lib/money";
 import { connectDatabase } from "./database";
 import { Asset } from "./models/asset";
 import { Category } from "./models/category";
@@ -99,32 +100,74 @@ export async function findNewestGems(limit: number): Promise<PublicGem[]> {
   return toPublicGems(await Gem.find(available).sort(newest).limit(limit).lean());
 }
 
-/** Newest available stones, those of the same category first. */
-export async function findAvailableGems(
-  beside: Pick<PublicGem, "slug" | "category">,
-  limit: number,
+const MAX_SIMILAR = 4;
+
+/**
+ * Other available stones, the most similar first: the same type, then the same
+ * colour, then the same category, then the nearest weight and price together.
+ * Whatever this stone does not show, such as a hidden price, plays no part.
+ */
+export async function findSimilarGems(
+  beside: Pick<PublicGem, "slug" | "category" | "type" | "colour" | "caratMilli" | "prices">,
+  currency: Currency,
 ): Promise<PublicGem[]> {
   await connectDatabase();
-  const available = {
-    ...published,
-    stock: "available",
-    slug: { $ne: beside.slug },
-  } as const;
   const category =
     beside.category && (await Category.exists({ slug: beside.category.slug }));
-  const find = (filter: QueryFilter<GemRecord>, count: number) =>
-    Gem.find({ ...available, ...filter }).sort(newest).limit(count).lean();
-
-  const similar = category ? await find({ category: category._id }, limit) : [];
-  const others =
-    similar.length < limit
-      ? await find(
-          { _id: { $nin: similar.map(({ _id }) => _id) } },
-          limit - similar.length,
-        )
-      : [];
-  return toPublicGems([...similar, ...others]);
+  const price = currency === "USD" ? "$priceUsdMinor" : "$priceLkrMinor";
+  const { type, colour, caratMilli, prices } = beside;
+  const gems = await Gem.aggregate<GemRecord>([
+    { $match: { ...published, stock: "available", slug: { $ne: beside.slug } } },
+    {
+      $addFields: {
+        rank: {
+          type: sameText("$type", type),
+          colour: sameText("$colour", colour),
+          category: category ? { $eq: ["$category", category._id] } : false,
+          distance: {
+            $add: [
+              difference("$caratMilli", caratMilli),
+              difference(price, prices?.[currency] ?? null),
+            ],
+          },
+        },
+      },
+    },
+    {
+      $sort: {
+        "rank.type": -1,
+        "rank.colour": -1,
+        "rank.category": -1,
+        "rank.distance": 1,
+        publishedAt: -1,
+        _id: -1,
+      },
+    },
+    { $limit: MAX_SIMILAR },
+  ]);
+  return toPublicGems(gems);
 }
+
+/** The owner may have written "Blue" and "blue". Unknown is like nothing. */
+const sameText = (field: string, text: string | null) =>
+  text === null ? false : { $eq: [{ $toLower: field }, { $toLower: { $literal: text } }] };
+
+/** From 0 for equal amounts towards 1. An unknown amount counts as far away. */
+const difference = (field: string, amount: number | null) =>
+  amount === null
+    ? 0
+    : {
+        $cond: [
+          { $gt: [field, 0] },
+          {
+            $divide: [
+              { $abs: { $subtract: [field, amount] } },
+              { $max: [field, amount] },
+            ],
+          },
+          1,
+        ],
+      };
 
 const MAX_FEATURED = 12;
 

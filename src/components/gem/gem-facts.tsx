@@ -49,9 +49,9 @@ export function GemFacts({ gem }: { gem: PublicGem }) {
     },
   ];
   return (
-    <div className="flex flex-col gap-8">
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
       {groups.map(({ title, facts }) => (
-        <section key={title} aria-label={title}>
+        <section key={title} aria-label={title} className="min-w-0">
           <h2 className="mb-2 text-2xl font-semibold">{title}</h2>
           <dl className="border-t border-line">
             {facts.map(([label, value]) => (

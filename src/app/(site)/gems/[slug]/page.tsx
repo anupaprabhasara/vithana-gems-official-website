@@ -3,15 +3,17 @@ import { io } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { QuotationRequest } from "@/components/enquiry/quotation-form";
-import { GemCard, gemGridStyles } from "@/components/gem/gem-card";
+import { GemCard } from "@/components/gem/gem-card";
 import { GemDetail, GemDetailSkeleton } from "@/components/gem/gem-detail";
 import { Price } from "@/components/gem/price";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { Notice } from "@/components/ui/feedback";
 import { gemHref } from "@/lib/catalogue";
+import { CURRENCY_KEY, parseCurrency } from "@/lib/currency";
 import type { PublicGem } from "@/lib/gem";
 import { sitePages } from "@/lib/site";
-import { findAvailableGems, findPublicGem } from "@/server/gems";
+import { savedCurrency } from "@/server/currency";
+import { findPublicGem, findSimilarGems } from "@/server/gems";
 import { getServerSettings } from "@/server/settings";
 
 type Props = PageProps<"/gems/[slug]">;
@@ -33,17 +35,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function GemPage({ params }: Props) {
+export default function GemPage({ params, searchParams }: Props) {
   return (
     <div className="shell py-8 lg:py-12">
       <Suspense fallback={<GemDetailSkeleton />}>
-        <Listing params={params} />
+        <Listing params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Listing({ params }: Pick<Props, "params">) {
+async function Listing({ params, searchParams }: Props) {
   const found = await lookUp((await params).slug);
   // The proxy has answered page loads already; this is for links in the site.
   if (!found) notFound();
@@ -59,42 +61,50 @@ async function Listing({ params }: Pick<Props, "params">) {
           gem={gem}
           price={<Price prices={gem.prices} />}
           reportHref={`/api/gems/${gem.slug}/report`}
-        >
-          {gem.stock === "reserved" && (
-            <Notice title="This gemstone is on hold">
-              It is reserved and cannot be quoted at the moment. The price is shown for
-              information.
-            </Notice>
-          )}
-          {gem.stock === "sold" && (
-            <Notice title="This gemstone has been sold">
-              {gem.prices
-                ? "The price shown is the last listed price."
-                : "It stays here for reference."}
-            </Notice>
-          )}
-          {/* Always here, so that a form in use survives a change of stock. */}
-          <QuotationRequest
-            key={reference}
-            gem={{ reference, name, cover, prices, quotable }}
-            phoneRule={phoneOrWhatsApp}
-          />
-        </GemDetail>
+          notice={!gem.quotable && <StockNotice gem={gem} />}
+          action={
+            // Always here, so that a form in use survives a change of stock.
+            <QuotationRequest
+              key={reference}
+              gem={{ reference, name, cover, prices, quotable }}
+              phoneRule={phoneOrWhatsApp}
+            />
+          }
+        />
       </div>
-      {!gem.quotable && <OtherGems beside={gem} />}
+      {/* The stone itself does not wait for these. */}
+      <Suspense>
+        <SimilarGems beside={gem} searchParams={searchParams} />
+      </Suspense>
     </>
   );
 }
 
-async function OtherGems({ beside }: { beside: PublicGem }) {
-  const gems = await findAvailableGems(beside, 3);
+function StockNotice({ gem }: { gem: PublicGem }) {
+  return gem.stock === "reserved" ? (
+    <Notice title="This gemstone is on hold">
+      It is reserved and cannot be quoted at the moment. The price is shown for information.
+    </Notice>
+  ) : (
+    <Notice title="This gemstone has been sold">
+      {gem.prices ? "The price shown is the last listed price." : "It stays here for reference."}
+    </Notice>
+  );
+}
+
+async function SimilarGems({
+  beside,
+  searchParams,
+}: { beside: PublicGem } & Pick<Props, "searchParams">) {
+  const explicit = parseCurrency((await searchParams)[CURRENCY_KEY]);
+  const gems = await findSimilarGems(beside, explicit ?? (await savedCurrency()));
   if (gems.length === 0) return null;
   return (
-    <section aria-labelledby="other-gems" className="mt-16 border-t border-line pt-10">
-      <h2 id="other-gems" className="mb-6 text-3xl font-semibold">
-        Available gemstones
+    <section aria-labelledby="similar-gems" className="mt-16 border-t border-line pt-10">
+      <h2 id="similar-gems" className="mb-6 text-3xl font-semibold">
+        Similar available gemstones
       </h2>
-      <div className={gemGridStyles}>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-10 min-[30rem]:grid-cols-2 lg:grid-cols-4">
         {gems.map((gem) => (
           <GemCard key={gem.reference} gem={gem} headingLevel="h3" />
         ))}
