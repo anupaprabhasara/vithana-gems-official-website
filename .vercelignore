@@ -6,3 +6,5 @@ scripts
 .local
 .env
 .env.*
+playwright.config.ts
+vitest.config.mts
