@@ -1,7 +1,6 @@
 import "server-only";
 import { updateTag } from "next/cache";
 import { CATALOGUE_TAG } from "./catalogue-cache";
-import { StorageUnavailableError } from "./media/storage";
 import { InventoryError, type Problem } from "./operations";
 
 export type Failure = {
@@ -34,12 +33,11 @@ export async function attempt<T>(
     if (error instanceof InventoryError) {
       return fail(error.message, error.problems, error.code === "conflict");
     }
-    if (error instanceof StorageUnavailableError) return fail(error.message);
     console.error("An administrator action failed.", error);
     return fail("Something went wrong. Please try again.");
   } finally {
     // Refreshes public pages and redraws the current one. Also after a failure,
-    // because a withdrawal can hide a file and then fail to delete it.
+    // because part of the work may have been saved.
     if (redraw) updateTag(CATALOGUE_TAG);
   }
 }

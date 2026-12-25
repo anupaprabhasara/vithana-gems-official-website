@@ -57,7 +57,7 @@ export function AssetReview({
   const [reference, setReference] = useState("");
   const photo = kind === "photo";
   const passed = state === "quarantined" || state === "approved" || state === "withdrawn";
-  const decidable = (state === "quarantined" || state === "withdrawn") && !asset.stillPublic;
+  const decidable = state === "quarantined" || state === "withdrawn";
 
   return (
     <div className="flex flex-col gap-4">
@@ -206,7 +206,7 @@ export function AssetReview({
         </details>
       )}
 
-      {(state === "approved" || asset.stillPublic) && (
+      {state === "approved" && (
         <button
           type="button"
           disabled={pending}
@@ -218,7 +218,7 @@ export function AssetReview({
           }
           className={buttonStyles.secondary}
         >
-          {asset.stillPublic ? "Delete the public copy" : "Withdraw"}
+          Withdraw
         </button>
       )}
 

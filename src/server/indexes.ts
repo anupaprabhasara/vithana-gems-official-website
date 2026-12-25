@@ -1,9 +1,13 @@
 import "server-only";
 import { connectDatabase } from "./database";
+import { AdminSession } from "./models/admin-session";
 import { Asset } from "./models/asset";
 import { Category } from "./models/category";
+import { Enquiry } from "./models/enquiry";
+import { FileChunk } from "./models/file-chunk";
 import { Gem } from "./models/gem";
 import { InventoryEvent } from "./models/inventory-event";
+import { RateCount } from "./models/rate-count";
 import { Redirect } from "./models/redirect";
 import { StoreSettingsModel } from "./models/store-settings";
 
@@ -14,6 +18,10 @@ export const models = [
   Redirect,
   StoreSettingsModel,
   InventoryEvent,
+  Enquiry,
+  RateCount,
+  FileChunk,
+  AdminSession,
 ];
 
 /**

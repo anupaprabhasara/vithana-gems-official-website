@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ADMIN_URL } from "../setup/admin";
+import { choose, ready } from "./storefront";
 import { expect, test } from "./test";
 
 // Runs against the production build with the 32 demo stones. Read-only.
@@ -11,26 +12,6 @@ const amounts = (page: Page) =>
     .getByText(/^(USD|LKR) [\d,]+\.\d\d$/)
     .filter({ visible: true })
     .allTextContents();
-
-/** Clicks are ignored until React has taken over the page. */
-async function ready(page: Page) {
-  await page.waitForFunction(() => {
-    const button = document.querySelector("header [aria-pressed]");
-    return button && Object.keys(button).some((key) => key.startsWith("__react"));
-  });
-}
-
-/** The selector is in the header on wide screens and in the menu on phones. */
-async function choose(page: Page, code: string) {
-  await ready(page);
-  const menuButton = page.getByRole("button", { name: "Menu", exact: true });
-  const inMenu = await menuButton.isVisible();
-  if (inMenu) await menuButton.click();
-  const button = page.getByRole("button", { name: code, exact: true });
-  await button.click();
-  await expect(button).toHaveAttribute("aria-pressed", "true");
-  if (inMenu) await page.getByRole("button", { name: "Close menu" }).click();
-}
 
 const isSorted = (list: string[]) => {
   const values = list.map((text) => Number(text.replace(/[^\d.]/g, "")));

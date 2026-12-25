@@ -15,7 +15,6 @@ import { objectIdSchema } from "@/lib/gem-input";
 import { moneyText } from "@/lib/money";
 import { connectDatabase } from "../database";
 import { loadRelations } from "../gems";
-import { mediaAvailable } from "../media/storage";
 import { Asset } from "../models/asset";
 import { Category } from "../models/category";
 import { Gem, type Evidence, type GemRecord } from "../models/gem";
@@ -78,15 +77,13 @@ export async function listGems(
   ]);
   const [categories, covers] = await Promise.all([
     Category.find({ _id: { $in: gems.map((gem) => gem.category) } }).lean(),
-    mediaAvailable()
-      ? Asset.find({
-          _id: { $in: gems.map((gem) => gem.cover) },
-          state: { $in: ["quarantined", "approved", "withdrawn"] },
-          cleanKey: { $ne: null },
-        })
-          .select({ _id: 1 })
-          .lean()
-      : [],
+    Asset.find({
+      _id: { $in: gems.map((gem) => gem.cover) },
+      state: { $in: ["quarantined", "approved", "withdrawn"] },
+      cleanKey: { $ne: null },
+    })
+      .select({ _id: 1 })
+      .lean(),
   ]);
   const names = new Map(categories.map(({ _id, name }) => [String(_id), name]));
   const viewable = new Set(covers.map(({ _id }) => String(_id)));

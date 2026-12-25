@@ -1,22 +1,12 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
-/** Only photographs in this site's own public store may be resized. */
-function publicPhotos(): URL[] {
-  const token = process.env.BLOB_PUBLIC_READ_WRITE_TOKEN ?? "";
-  const store = /^vercel_blob_rw_([A-Za-z0-9]+)_/.exec(token)?.[1].toLowerCase();
-  return store
-    ? [new URL(`https://${store}.public.blob.vercel-storage.com/photos/**`)]
-    : [];
-}
-
 const nextConfig: NextConfig = {
-  images: { remotePatterns: publicPhotos() },
+  // Only approved photographs may be resized. Reports and admin files may not.
+  images: { localPatterns: [{ pathname: "/photos/**", search: "" }] },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // Clerk otherwise reports usage data from development.
-  env: { NEXT_PUBLIC_CLERK_TELEMETRY_DISABLED: "1" },
   // The prompt pack and internal notes must never reach deployed output.
   outputFileTracingExcludes: {
     "/*": ["./.claude/**/*", "./docs/**/*", "./tests/**/*"],

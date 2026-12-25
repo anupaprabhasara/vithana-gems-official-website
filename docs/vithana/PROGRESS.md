@@ -1,20 +1,20 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 07 built and verified locally on 2026-12-25. Photographs and reports work with files on this computer; neither Vercel Blob store has been contacted. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. Gems and categories are managed at `/admin/gems` and `/admin/categories`. Visitors can browse `/gems` and each stone in USD or LKR; they cannot ask for a quotation yet. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
+**Current state:** Parts 01 to 09 are built, and were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so the seller finds requests at `/admin/enquiries`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 08, quotation and contact forms (`/vithana next`).
+**Next step:** Part 10, the enquiry inbox and first sales demo (`/vithana next`).
 
 ## Checklist
 
 - [x] 01 Create the full-stack project: **verified**
 - [x] 02 Build the database and business rules: **verified**
 - [x] 03 Design the storefront and navigation: **verified**
-- [x] 04 Secure the single administrator account: **verified** locally; real sign-in is a pending external check
-- [x] 05 Implement photography and certificate management: **verified** locally; both Blob stores are a pending external check
+- [x] 04 Secure the single administrator account: **verified** locally, with built-in sign-in
+- [x] 05 Implement photography and certificate management: **verified** locally; the real Blob store is a pending external check
 - [x] 06 Build the seller's inventory tools: **verified** locally
 - [x] 07 Connect the public catalogue and currencies: **verified** locally
-- [ ] 08 Build quotation and contact forms
-- [ ] 09 Deliver confirmation emails and recover failures
+- [x] 08 Build quotation and contact forms: **verified** locally
+- [x] 09 Confirm requests without email: **verified** locally
 - [ ] 10 Complete the enquiry inbox and first sales demo
 - [ ] 11 Give the seller control over site content
 - [ ] 12 Create the premium home page
@@ -22,13 +22,13 @@
 - [ ] 14 Polish gem detail, zoom and recommendations
 - [ ] 15 Add guest wishlists and comparison
 - [ ] 16 Complete the company and buyer information pages
-- [ ] 17 Build safe Excel and CSV catalogue transfers
+- [ ] 17 Build safe spreadsheet catalogue transfers
 - [ ] 18 Build dashboard reporting and follow-up views
 - [ ] 19 Set up SEO and link sharing
 - [ ] 20 Refine responsive design, motion and accessibility
 - [ ] 21 Review security, privacy and recovery
 - [ ] 22 Automate end-to-end tests and continuous integration
-- [ ] 23 Prepare real content and service configuration
+- [ ] 23 Prepare real content and configuration
 - [ ] 24 Prepare a release candidate and client preview
 - [ ] 25 Launch the approved production release
 - [ ] 26 Deliver the owner guide and operating checklist
@@ -47,14 +47,16 @@
 - A lab and report number are public only while an approved certificate file is attached.
 - Retired gem slugs point to the gem itself, so redirects cannot chain or loop, and no other gem can take them.
 - `revision` on each record guards against overwriting someone else's edit.
-- Clerk 7.15.3 (`@clerk/nextjs`), only on `/admin` and `/api/admin`. Its telemetry is off.
-- The guard requires the configured user ID and a verified second factor in the session itself, so a changed Clerk setting cannot let in a password alone. Impersonated sessions are refused.
+- Owner decision, 2026-12-25: no outside services but MongoDB and, by a later decision the same day, Vercel Blob for files. Any other needs a reason and the owner's approval first. Hosting is still to be chosen; no code depends on a particular host.
+- Sign-in uses only Node.js crypto and MongoDB: a generated password (scrypt hash in the environment) and an authenticator code (RFC 6238). Sessions last 12 hours and are stored as hashes. Details: `docs/vithana/ADMIN-ACCESS.md`.
+- The authenticator code was kept because sign-in already required a second factor. There are no backup codes: whoever controls the hosting settings runs `pnpm admin:setup` again.
 - Every refusal leads to `/admin/sign-in`, which explains it. The redirect may be streamed with status 200; the response holds no private data.
 - `createGem` and `updateGem` moved to `src/server/admin/gems.ts` and now require the administrator.
-- `@vercel/blob` 3.0.1 and `sharp` 0.35.6. Two stores with their own keys, `BLOB_PRIVATE_READ_WRITE_TOKEN` and `BLOB_PUBLIC_READ_WRITE_TOKEN`; `BLOB_READ_WRITE_TOKEN` is not used. Limits and behaviour: `docs/vithana/MEDIA.md`.
+- Files live in one private Vercel Blob store (`@vercel/blob` 3.0.1, `BLOB_PRIVATE_READ_WRITE_TOKEN`). No public store and no completion callback: `/photos/` serves approved photographs, and the browser starts the check. `sharp` 0.35.6 checks and redraws images.
+- With a database on this computer, files are kept in it and Blob is never used. The choice depends only on the database address, so demo data and tests cannot reach the real store.
+- Only `/photos/` addresses may be resized by `next/image`. A private report could otherwise have stayed in its cache after withdrawal.
 - Visitors only receive images that the server has redrawn. The visitor copy of a report must be an image, because covered text in a PDF can still be read. PDF originals stay private.
 - Files are not scanned for viruses, and the screens say so.
-- Local media needs `next dev` or a script, and a database on this computer. Its routes are named `*.dev.ts`, so production builds do not contain them.
 - The administrator guard also calls `io()`. Without it, Next.js logged prerender errors for database reads on `/admin`, which Part 04 had not noticed.
 - Gems are never deleted, only archived. An archived gem is locked until it is restored as a draft.
 - Every change to a saved gem goes through `revise` in `src/server/admin/gems.ts`, which repeats all rules. Prices, stock and publication are logged in `inventoryevents` in the same transaction.
@@ -69,21 +71,30 @@
 - Public gem reads are not cached, so availability is always current.
 - When sold prices are hidden, sold stones come last in price order, because their place would give the price away.
 - The catalogue uses page numbers with a fixed `_id` tie-break. Part 13 asks for a cursor.
+- Quotation requests and general messages share one `enquiries` collection. Their references are random (`Q-` and `M-`), so they reveal nothing about other requests.
+- A request saves the price on show and the stone's public facts, and adds one to the gem's private `quotationCount`. That write makes a simultaneous sale or price edit conflict, so one of the two retries.
+- Only a change of the price on show, or of availability, stops a request. A typed offer is cleared when the currency or the listed price changes, with a notice.
+- The browser keeps one key for each distinct request. An identical repeat gets the first answer, even after a sale or beyond the hourly limit.
+- Hourly limits: 20 requests from one network address and 10 for one email address. Counts are in MongoDB under a hash and are deleted after the hour. Part 21 should review the numbers.
+- A filled spam trap is refused openly instead of pretending success, because automatic form fillers can trigger it for real people.
+- Phone numbers need a country code. Offers may contain correct thousands commas.
+- `/admin/enquiries` is a plain list and detail page until Part 10.
 
 ## Notes for later parts
 
-- Admin upload grants and handlers go under `src/app/api/admin`; outside `/admin` and `/api/admin` the guard cannot read a session and fails.
-- Open the site locally as `localhost`, not `127.0.0.1`: Clerk's proxy step loops on the latter.
-
+- Part 10: replace the plain views in `src/server/admin/enquiries.ts` and `src/app/admin/(signed-in)/enquiries`. Without email the seller must notice requests here, so show the number of new ones on every admin page.
+- Admin route handlers go under `src/app/api/admin`, where the proxy marks answers as private.
 - If a public read is ever cached: tag it with `cacheTag(CATALOGUE_TAG)` from `src/server/catalogue-cache.ts`. All administrator actions already refresh that tag through `attempt`; nothing is cached yet, so this is untested end to end.
-- `GemDetail` in `src/components/gem` draws a stone for visitors and for the admin preview. Its children follow the price; Part 08 puts the quotation action there.
-- Part 08: clear a typed offer when `currency` from `useCurrency` changes, and say so. Every component that calls `useCurrency` needs a Suspense boundary.
+- `GemDetail` in `src/components/gem` draws a stone for visitors and for the admin preview. Its children follow the price.
+- Every component that calls `useCurrency` needs a Suspense boundary.
+- Existing databases need `pnpm db:indexes` once, for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
+- Part 21: decide how long enquiries are kept.
 - Part 13: use `minPrice` and `maxPrice` for price limits, which a change of currency already clears with a notice. Put `currency` in any address that has limits. Wrap price-ordered or price-filtered results in `InPriceOrder`.
 - Part 13: retired category slugs are kept as redirects with scope `category`; nothing follows them yet.
 - Part 14: `findAvailableGems` offers up to three stones, the same category first. Replace its ranking there.
 - Parts 16 and 21: mention the `currency` cookie in the privacy page.
 - Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
-- Part 17: import files belong in the private store.
+- Part 17: keep import files private through `src/server/media/storage.ts`. Reading Excel needs one package, which the owner should approve; CSV needs none.
 - Part 13: turn on `search` in `liveNavigation`; the form already opens `/gems?q=`.
 - Part 15: the header links to Wishlist and Compare have no counts yet.
 - Part 13: filters on origin, treatment and classification must follow the same evidence rule as `toPublicGem`, or they would reveal unproven claims.
@@ -91,6 +102,8 @@
 ## Awaiting owner confirmation
 
 Defaults are in `src/lib/settings.ts`: individual cut and polished gems; USD first; phone or WhatsApp required; last listed price visible on sold gems.
+
+> The evidence for Parts 04, 05, 08 and 09 describes the first version of that work, which used Clerk, Vercel Blob and Resend. "Simplification evidence" below replaces it.
 
 ## Part 01 evidence (2026-12-25)
 
@@ -208,15 +221,82 @@ If the database is unreachable, a gem or catalogue page shows "Try again" but an
 
 Changed paths: `src/lib/{currency,catalogue,site}.ts`, `src/server/{currency,gems}.ts`, `src/proxy.ts`, `src/app/(site)/`, `src/app/admin/(signed-in)/gems/[id]/preview/page.tsx`, `src/app/dev/components/page.dev.tsx`, `src/components/currency.tsx`, `src/components/gem/`, `src/components/site/site-shell.tsx`, `playwright.config.ts`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
 
+## Part 08 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit tests | 82 passed |
+| Integration tests | 97 passed |
+| `next build` | Pass |
+| Browser tests | 155 of 156 passed and 1 skipped (the Safari skip link, as in Part 03), over two runs |
+
+All checks ran in a temporary copy without `.env`, because `pnpm dev` was open here. The full browser run had one failure: a new test sold a demo stone while the dashboard test was counting stock. The enquiry tests now wait for the admin tests; those two groups were then run again and all 78 passed. An earlier run found a real fault, since fixed: correcting one field moved the focus to the next wrong one.
+
+Covered: no offer, optional phone, international numbers, currency changes, retry after a lost answer, simultaneous clicks, unavailable stones, a stale price, a sale and a price edit during saving, a repeat after the sale, general messages, limits, foreign origins and database failure.
+
+Changed paths: `src/lib/{countries,enquiry,site}.ts`, `src/server/{enquiries,enquiry-request,rate-limit,indexes}.ts`, `src/server/models/{enquiry,mail-task,rate-count,gem}.ts`, `src/app/api/{quotations,contact}/`, `src/app/(site)/{contact,gems/[slug]}/`, `src/components/enquiry/`, `playwright.config.ts`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
+
+## Part 09 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit tests | 85 passed |
+| Integration tests | 113 passed |
+| `next build` | Pass |
+| Browser tests | Full run: 157 passed, 2 failed, 1 skipped (the Safari skip link, as in Part 03). The 32 development-server tests, which include both failures, then passed in a run of their own |
+
+All checks ran in a temporary copy without `.env`, because `pnpm dev` was open here. The two failures, and one timeout in an earlier full run, were three different Part 06 inventory tests. Each waits for a page that the development server is still compiling, and the computer was overloaded at the time (load about 13 on 8 cores). None failed in a separate run, so load is the likely cause, not a proven one. No full run was free of failures; Part 22 should make these tests steadier, for example by running them after the others.
+
+Resend was replaced by a stand-in written from its documentation, so its real behaviour is untested. Covered: amounts and escaped input, both emails once under simultaneous workers, one failure of two, a lost answer, a stopped worker, an expired key with and without a sent email, limited attempts, an outage with the enquiry still visible, previews, missing settings, repeated, late, forged and old delivery reports, and unauthorised calls of the scheduled task. The tests led to a fix: a repeated email had its fields in another order, which Resend could refuse as a different message.
+
+Screenshots of both alerts, the list and an enquiry were inspected on desktop and phone sizes. No real mail program was tested.
+
+Changed paths: `src/server/mail/`, `src/server/models/{mail-task,mail-event}.ts`, `src/server/{env,indexes,enquiry-request}.ts`, `src/server/admin/enquiries.ts`, `src/app/api/{mail,tasks}/`, `src/app/admin/(signed-in)/enquiries/`, `src/lib/{admin,time}.ts`, `vercel.json`, `.env.example`, `tests/`, `README.md`, `src/server/README.md`, `docs/vithana/`.
+
+## Simplification evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit tests | 85 passed |
+| Integration tests | 95 passed |
+| `next build` | Pass |
+| Browser tests | All 154 accounted for over two runs: 153 passed and 1 skipped (the Safari skip link, as in Part 03) |
+
+All checks ran in a temporary copy without `.env`, because `pnpm dev` was open here. The first browser run had 129 passes and two failures, both of the new sign-in test, which did not wait for an answer; 22 enquiry tests wait for the admin tests and did not run. After the test was corrected, all 76 admin and enquiry tests passed in a second run on the same build.
+
+Covered: sign-in and sign-out through the real form in Chromium and WebKit, wrong, late and repeated codes, attempt limits, expired and ended sessions, changed credentials, uploads in parts, withdrawal, and photographs resized by the production build. The sign-in, gem and media screens were inspected. A real authenticator app, Atlas and a real host were not tested.
+
+Removed: `@clerk/nextjs`, `@vercel/blob`, `vercel.json`, `.vercelignore`, `src/server/mail/`, `src/app/api/{mail,tasks,media}/`, `src/app/dev/media/`, the mail models, both storage adapters, `docs/vithana/EMAIL.md` and eleven environment variables. Added: `src/server/admin/credentials.ts`, `src/server/photos.ts`, `src/server/models/{admin-session,file-chunk}.ts`, `src/app/photos/`, `scripts/admin-setup.ts`. The prompt pack, `AGENTS.md`, `README.md` and `docs/vithana/` follow the same rules.
+
+## Vercel Blob evidence (2026-12-25)
+
+The owner approved Vercel Blob for files after the simplification above, which had moved them into MongoDB.
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` and `tsc --noEmit` | Pass |
+| Unit and integration tests | 187 passed |
+| `next build` | Pass |
+| Browser tests | 153 passed and 1 skipped (the Safari skip link), in one run |
+
+All checks ran in a temporary copy without `.env`. The real library was tested with the network replaced; the browser tests used the local database for files, so the direct upload from a browser to Blob is untested.
+
+Changed paths: `src/server/media/{storage,blob-files,database-files}.ts`, `src/server/{env,admin/media}.ts`, `src/lib/media.ts`, `src/components/admin/media/{send-file,uploader}.ts*`, the upload, photo and report routes, `package.json`, `pnpm-lock.yaml`, `.env.example`, `tests/`, the prompt pack, `AGENTS.md`, `README.md`, `docs/vithana/`.
+
 ## Pending external checks
 
-- Vercel Blob: create both stores and work through the checklist in `docs/vithana/MEDIA.md`. The `BLOB_READ_WRITE_TOKEN` already in `.env` was not used or tested.
 
-- Clerk development instance, as seen on 2026-12-25: sign-up is public, no second factor is enabled and MFA is not required. The owner must change these and set `CLERK_ADMIN_USER_ID`; see `docs/vithana/ADMIN-ACCESS.md`.
-- Clerk, after that: sign in with a password and authenticator code, sign in with a backup code, sign out, and confirm that a second account is refused. Check too whether the first sign-in after MFA setup needs a repeat.
-- Clerk production instance and keys, and a paid plan for MFA there (Parts 23 to 25).
 
-- Atlas: connection, transactions and `pnpm db:indexes --from-env` are untested there. The `MONGODB_URI` in `.env` is a remote address without a database name, so the app would use `vithana`.
+- Sign-in: on 2026-12-25 the new credentials worked on the development site with Atlas, in and out, with a calculated code. The owner still has to try a real authenticator app.
+- Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
+- Hosting: choose a host for Node.js (Part 23), then check photograph upload, sign-in and the hourly limits there.
+- Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
 
 ## Prerequisites to note
 

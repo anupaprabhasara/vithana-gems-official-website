@@ -1,60 +1,43 @@
 # Administrator access
 
-One person can use `/admin`. Clerk checks who they are; this site then allows only the one Clerk user ID it is configured with, and only after a second factor. Anyone else is refused, even with a valid Clerk account.
+One person can use `/admin`, with a password and a six-digit code from an authenticator app. The site checks both itself. No outside sign-in service is involved.
 
 ## Set up
 
-Do this once for development and again for the production Clerk instance. Menu names are from Clerk's documentation in December 2026.
+Do this once for your own computer and again, with new values, for the live site.
 
-1. **User & authentication > Access mode:** choose **Invite-only** and save.
-2. **Multi-factor:** turn on **Authenticator app** and **Backup codes**, then **Require multi-factor authentication**, and save. Leave "Passkeys satisfy multi-factor authentication" off, because the site also checks for the second factor.
-3. **Users:** create the administrator, or send an invitation.
-4. Open that user and copy the ID that starts with `user_`.
-5. Put the values in `.env.local` (development) or the hosting dashboard (production), then restart or redeploy:
+1. Run `pnpm admin:setup`. It prints a new password, an authenticator key and two settings. They are shown once and stored nowhere.
+2. Save the password in a password manager.
+3. Add the key to an authenticator app as a time-based account.
+4. Put the two settings in `.env.local`, or in the hosting settings for the live site, then restart:
 
    ```
-   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-   CLERK_SECRET_KEY=
-   CLERK_ADMIN_USER_ID=
+   ADMIN_PASSWORD_HASH=
+   ADMIN_TOTP_SECRET=
    ```
 
-6. Sign in at `/admin/sign-in`, set up the authenticator app, and store the backup codes somewhere safe and offline. If the site then asks for a second step, sign out and in once more.
+5. Run `pnpm db:indexes` once if the database is new. One of the indexes makes each code usable only once.
+6. Sign in at `/admin/sign-in`.
 
-Clerk requires a paid plan for multi-factor authentication, and for custom session lengths, in production. Both are free to try in development.
-
-Development keys (`pk_test_`, `sk_test_`) must not be used on the live site. The two instances have different users, so the user ID differs too.
+The first setting is a hash, from which the password cannot be read. The second is the authenticator key itself, so treat it like a password.
 
 ## How access is decided
 
-`requireAdmin()` in `src/server/admin/access.ts` runs inside every private operation. It refuses when:
+`requireAdmin()` in `src/server/admin/access.ts` runs inside every private operation. It refuses when either setting is missing or malformed, and when the browser has no current session.
 
-- any of the three values is missing or malformed;
-- there is no valid session, it has expired, or MFA setup is unfinished;
-- the user ID is not the configured one, or someone is impersonating that user through Clerk;
-- the session never passed a second factor.
+- A session lasts 12 hours. The browser holds a random value in a cookie that scripts cannot read; the database holds only its hash.
+- A session also ends on **Sign out**, and when the password or key is changed.
+- Each code works once, and may be up to 30 seconds early or late.
+- One network address may try 10 times an hour. After the right password, 20 codes an hour may be tried in total. The page then keeps saying "not correct" without giving the reason, because the reason would confirm the password.
 
-`src/proxy.ts` only reads the session for `/admin` and `/api/admin` addresses, and marks those responses as private and not for search engines. Visitors' pages never contact Clerk.
-
-## Sessions and signing out
-
-- **Sign out** in the admin header ends the session in that browser.
-- By default Clerk ends a session after 7 days. **Sessions** in the dashboard has a shorter **Maximum lifetime** and an **Inactivity timeout**; a short inactivity timeout suits a shared or portable computer. Changes apply to new sessions only.
-- Lost device: in **Users**, open the administrator and use **Revoke all devices**. The site checks short-lived signed tokens, so a revoked session can keep working until its current token expires.
+`src/proxy.ts` marks admin responses as private and not for search engines. It does not decide access.
 
 ## Recovery
 
-- **Lost phone:** sign in with a backup code, then replace the authenticator from the account button in the admin header.
-- **No phone and no backup codes:** someone with access to the Clerk dashboard opens **Users**, selects the administrator, and removes the method under **Two step verifications**. Clerk asks for a new one at the next sign-in. Revoke all devices as well if the phone was stolen.
-- **Replacing the administrator:** create the new user, change `CLERK_ADMIN_USER_ID`, redeploy, then delete the old user. The old account loses access as soon as the new value is live.
+There is no "forgot password" link. Whoever controls the hosting settings can always get back in:
 
-The Clerk dashboard account can undo all of these protections. Give it its own strong password and MFA, and keep its recovery details with the owner.
+- **Lost password or phone, or a leaked value:** run `pnpm admin:setup` again, replace both settings and restart. Every earlier session ends at once.
+- **Lost or stolen computer:** do the same.
+- **New administrator:** do the same, and give the new values to that person only.
 
-## Changing the secret key
-
-Do this if the key may have been exposed. Old and new keys work side by side, so there is no downtime.
-
-1. In the Clerk dashboard, choose the right environment and open **API keys**.
-2. Under **Secret keys**, choose **Add new key** and copy it.
-3. Replace `CLERK_SECRET_KEY` everywhere it is set, then redeploy.
-4. Sign in to `/admin`, and check that the new key shows recent use.
-5. Delete the old key.
+The hosting account can undo all of these protections. Give it its own strong password and second factor.

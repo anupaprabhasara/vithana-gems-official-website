@@ -33,9 +33,9 @@ export function toPublicGem(
   );
   const photo = (id: unknown): PublicPhoto | null => {
     const asset = approved.get(String(id));
-    if (asset?.kind !== "photo" || !asset.publicUrl) return null;
-    const { publicUrl: url, width, height } = asset;
-    return { url, alt: asset.alt ?? gem.name, width, height };
+    if (asset?.kind !== "photo" || !asset.publicKey) return null;
+    const { publicKey, width, height } = asset;
+    return { url: `/photos/${publicKey}.jpg`, alt: asset.alt ?? gem.name, width, height };
   };
 
   const showTreatment =

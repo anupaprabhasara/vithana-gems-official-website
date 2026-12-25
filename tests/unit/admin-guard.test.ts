@@ -17,7 +17,7 @@ const firstCall = (guard: string) =>
   new RegExp(`\\{\\s*(?://[^\\n]*\\s*)*await ${guard}\\(\\);`);
 
 test("every administrator operation starts with the guard", () => {
-  const operations = named(/^server\/admin\/(?!access|session)/);
+  const operations = named(/^server\/admin\/(?!access|session|credentials)/);
   expect(operations.length).toBeGreaterThan(0);
   for (const { name, code } of operations) {
     for (const opening of openings(code)) {
@@ -37,14 +37,15 @@ test("every admin page starts with the guard", () => {
   }
   // Nothing but the sign-in page may sit outside the guarded group.
   const outside = named(/^app\/admin\/(?!\(signed-in\)).*(page|route)\.tsx?$/);
-  expect(outside.map(({ name }) => name)).toEqual(["app/admin/sign-in/[[...step]]/page.tsx"]);
+  expect(outside.map(({ name }) => name)).toEqual(["app/admin/sign-in/page.tsx"]);
 });
 
 test("every admin action and handler starts with the guard", () => {
   const entries = files.filter(
     ({ name, code }) =>
       /^app\/api\/admin\/.*route(\.dev)?\.ts$/.test(name) ||
-      (/^(app|components)\/admin\//.test(name) && /^"use server"/.test(code)),
+      // Signing in and out are the only actions open to everyone.
+      (/^(app|components)\/admin\/(?!sign-in\/)/.test(name) && /^"use server"/.test(code)),
   );
   expect(entries.length).toBeGreaterThan(0);
   for (const { name, code } of entries) {
@@ -54,12 +55,12 @@ test("every admin action and handler starts with the guard", () => {
   }
 });
 
-test("the storefront does not import the admin area or its provider", () => {
+test("the storefront does not import the admin area", () => {
   const storefront = files.filter(
-    ({ name }) => !/^((app|components|server)\/admin\/|app\/api\/admin\/|proxy\.ts)/.test(name),
+    ({ name }) => !/^((app|components|server)\/admin\/|app\/api\/admin\/)/.test(name),
   );
   for (const { name, code } of storefront) {
-    expect(code, name).not.toMatch(/from "(@clerk\/|[^"]*\/admin\/)/);
+    expect(code, name).not.toMatch(/from "[^"]*\/admin\//);
   }
 });
 

@@ -154,19 +154,15 @@ test("old slugs lead straight to the current one and stay reserved", async () =>
   });
 });
 
-test("saved settings apply, and private ones stay on the server", async () => {
-  expect(await getServerSettings()).toEqual({
-    ...defaultStoreSettings,
-    notificationEmail: null,
-  });
+test("saved settings apply, and only listed ones are public", async () => {
+  expect(await getServerSettings()).toEqual(defaultStoreSettings);
   await StoreSettingsModel.create({
     _id: "store",
     ...defaultStoreSettings,
     soldPriceDisplay: "hide",
-    notificationEmail: "owner@example.com",
   });
   const settings = await getServerSettings();
-  expect(settings.notificationEmail).toBe("owner@example.com");
+  expect(settings.soldPriceDisplay).toBe("hide");
   expect(Object.keys(toPublicSettings(settings)).sort()).toEqual([
     "defaultCurrency",
     "phoneOrWhatsApp",

@@ -37,7 +37,6 @@ const hideSoldPrices = () =>
     _id: "store",
     ...defaultStoreSettings,
     soldPriceDisplay: "hide",
-    notificationEmail: null,
   });
 
 test("the catalogue holds 24 stones a page and each published stone once", async () => {

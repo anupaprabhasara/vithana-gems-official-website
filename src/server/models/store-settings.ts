@@ -1,20 +1,12 @@
 import "server-only";
 import mongoose, { Schema, type Model } from "mongoose";
-import { z } from "zod";
 import { storeSettingsSchema, type StoreSettings } from "@/lib/settings";
-import { optionalText, revision, schemaOptions } from "./fields";
-
-/** Public choices plus values that only the server may read. */
-export const serverSettingsSchema = storeSettingsSchema.extend({
-  /** Where enquiry alerts go. */
-  notificationEmail: z.email().max(254).nullable(),
-});
-export type ServerSettings = z.infer<typeof serverSettingsSchema>;
+import { revision, schemaOptions } from "./fields";
 
 /** There is exactly one settings record. */
 export const SETTINGS_ID = "store";
 
-export type StoreSettingsRecord = ServerSettings & {
+export type StoreSettingsRecord = StoreSettings & {
   _id: typeof SETTINGS_ID;
   revision: number;
   createdAt: Date;
@@ -34,7 +26,6 @@ const schema = new Schema<StoreSettingsRecord>(
     defaultCurrency: choice("defaultCurrency"),
     phoneOrWhatsApp: choice("phoneOrWhatsApp"),
     soldPriceDisplay: choice("soldPriceDisplay"),
-    notificationEmail: optionalText,
     revision,
   },
   schemaOptions,

@@ -1,12 +1,6 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
-import {
-  NextResponse,
-  type NextFetchEvent,
-  type NextRequest,
-} from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { gemHref } from "@/lib/catalogue";
 import { sitePages } from "@/lib/site";
-import { configuredAdminId } from "@/server/env";
 import { locatePublicGem } from "@/server/gems";
 
 export const config = {
@@ -18,13 +12,10 @@ export const config = {
   ],
 };
 
-export default async function proxy(
-  request: NextRequest,
-  event: NextFetchEvent,
-) {
+export default async function proxy(request: NextRequest) {
   return request.nextUrl.pathname.startsWith(`${sitePages.gems.href}/`)
     ? answerGem(request)
-    : readAdminSession(request, event);
+    : markPrivate();
 }
 
 /**
@@ -51,32 +42,13 @@ async function answerGem(request: NextRequest) {
   }
 }
 
-const withSession = clerkMiddleware(
-  () => NextResponse.next(),
-  (request) => ({
-    signInUrl: "/admin/sign-in",
-    // Refuses a session issued to another site on a neighbouring subdomain.
-    authorizedParties: [ownOrigin(request)],
-  }),
-);
-
 /**
- * Reads the administrator's session for the guard in src/server/admin/access.ts.
- * It does not decide access itself. The storefront never passes through here.
+ * Keeps admin answers out of caches and search engines. It does not decide
+ * access: that is done beside the data, in src/server/admin/access.ts.
  */
-async function readAdminSession(request: NextRequest, event: NextFetchEvent) {
-  const response =
-    (configuredAdminId() && (await withSession(request, event))) ||
-    NextResponse.next();
+function markPrivate() {
+  const response = NextResponse.next();
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
-}
-
-/** `nextUrl` rewrites loopback addresses, so the Host header is used. */
-function ownOrigin(request: NextRequest) {
-  const protocol =
-    request.headers.get("x-forwarded-proto")?.split(",")[0] ??
-    request.nextUrl.protocol.replace(":", "");
-  return `${protocol}://${request.headers.get("host")}`;
 }

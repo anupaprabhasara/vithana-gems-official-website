@@ -14,7 +14,8 @@ export async function GET(
   const file = await readAssetFile(id, original ? "original" : "clean");
   if (!file) return new Response("File not found", { status: 404 });
   const body = view === "thumb" ? await thumbnail(file.body) : file.body;
-  return new Response(new Uint8Array(body), {
+  // Sent as a stream, because hosts may limit the size of a whole answer.
+  return new Response(new Blob([new Uint8Array(body)]).stream(), {
     headers: {
       "Content-Type": file.contentType,
       "X-Content-Type-Options": "nosniff",

@@ -93,6 +93,7 @@ export function Uploader({
         record = request.value.id;
         change(key, { id: record });
         await sendFile(
+          record,
           request.value.grant,
           file,
           (percent) => change(key, { percent }),

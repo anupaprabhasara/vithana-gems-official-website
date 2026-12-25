@@ -5,7 +5,7 @@ import { suggestSlug } from "@/lib/gem-form";
 import { connectDatabase } from "@/server/database";
 import { createIndexes } from "@/server/indexes";
 import { inspectFile } from "@/server/media/inspect";
-import { clearLocalMedia, localStorage } from "@/server/media/local-storage";
+import { removeFile, writeFile } from "@/server/media/storage";
 import type { AssetState } from "@/lib/media";
 import { Asset, type AssetRecord } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
@@ -304,10 +304,9 @@ async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise
 export async function resetDatabase(): Promise<void> {
   await openDisposableDatabase();
   await mongoose.connection.dropDatabase();
-  await clearLocalMedia();
 }
 
-/** Stores a stand-in as an upload would, on this computer only. */
+/** Stores a stand-in as an upload would. */
 async function putAsset({
   file,
   ...record
@@ -320,17 +319,17 @@ async function putAsset({
   if (!copy) throw new Error("A stand-in must be an image.");
   const storageKey = `originals/${_id}.jpg`;
   const cleanKey = `clean/${_id}.jpg`;
-  await localStorage.write(storageKey, file, "image/jpeg");
-  await localStorage.write(cleanKey, copy.body, "image/jpeg");
+  for (const [key, body] of [[storageKey, file], [cleanKey, copy.body]] as const) {
+    await removeFile(key);
+    await writeFile(key, body);
+  }
   const publicKey =
-    kind === "photo" && state === "approved" ? `photos/${_id}-demo.jpg` : null;
+    kind === "photo" && state === "approved" ? `${_id}-demo` : null;
   await put(Asset, {
     ...record,
     storageKey,
     cleanKey,
     publicKey,
-    publicUrl:
-      publicKey && (await localStorage.publish(publicKey, copy.body, "image/jpeg")),
     contentType: "image/jpeg",
     sizeBytes: file.length,
     width: copy.width,

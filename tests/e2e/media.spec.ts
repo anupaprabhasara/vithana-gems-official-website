@@ -81,7 +81,7 @@ test("an upload can be cancelled and tried again", async ({ page }, info) => {
   const { refuse } = listings[info.project.name];
   await openListing(page, refuse);
   let hold = true;
-  await page.route("**/local-upload", async (route) => {
+  await page.route("**/upload?part=*", async (route) => {
     // Holds the first attempt until it is cancelled.
     if (hold) return;
     await route.continue();
@@ -137,7 +137,7 @@ test("visitors get the approved report and nothing private", async ({ request })
   expect(report.headers()["cache-control"]).toContain("no-store");
   expect((await request.get("/api/gems/demo-hidden-draft/report")).status()).toBe(404);
   for (const path of ["originals/a.jpg", "..%2Fprivate%2Foriginals%2Fa.jpg", "../../.env"]) {
-    expect((await request.get(`/dev/media/${path}`)).status(), path).toBe(404);
+    expect((await request.get(`/photos/${path}`)).status(), path).toBe(404);
   }
 });
 

@@ -1,7 +1,7 @@
 import "server-only";
 import { slugSchema } from "@/lib/gem-input";
 import { connectDatabase } from "./database";
-import { mediaStorage } from "./media/storage";
+import { readFile } from "./media/storage";
 import { Asset } from "./models/asset";
 import { Gem } from "./models/gem";
 
@@ -24,6 +24,6 @@ export async function readApprovedReport(
   }).lean();
   // Never the original, which may show personal details.
   if (!report?.cleanKey) return null;
-  const body = await (await mediaStorage()).read(report.cleanKey);
+  const body = await readFile(report.cleanKey);
   return body && { body, reference: gem.reference };
 }

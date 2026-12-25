@@ -1,10 +1,10 @@
 # Vithana Gems
 
-Gemstone catalogue and quotation site for vithanagems.com. One Next.js project holds both the site and its backend.
+Gemstone catalogue and quotation site for vithanagems.com. One Next.js project holds both the site and its backend. MongoDB holds records and sign-in sessions, and Vercel Blob holds photographs and reports. No other service is used.
 
 ## Start locally
 
-You need Node.js 24 or newer (26 LTS recommended). No accounts or secret values are needed yet.
+You need Node.js 24 or newer (26 LTS recommended). No accounts are needed.
 
 ```bash
 npm install --global pnpm@12.30.1   # once
@@ -43,9 +43,13 @@ To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:inde
 
 Visitors browse at `/gems`, and each stone has its own page. With the local database running and seeded, open http://localhost:3000/gems. Add `?currency=LKR` or `?currency=USD` to any address to share it in that currency. A visitor's own choice is kept in a cookie named `currency`.
 
+## Quotation requests and messages
+
+Visitors ask for a quotation on the page of an available stone and send general messages at `/contact`. Both forms need the database. Each request is saved, and the page shows the visitor a reference. The site sends no email, so the administrator needs to look at `/admin/enquiries` regularly. After updating the project, run `pnpm db:indexes` (or `pnpm db:seed`) once, because these records rely on new indexes.
+
 ## Administrator sign-in
 
-The private area is at `/admin`. Until all three Clerk values are set it refuses everyone, and the rest of the site works as usual. Setup, recovery and key rotation: `docs/vithana/ADMIN-ACCESS.md`.
+The private area is at `/admin`. Run `pnpm admin:setup` once to make a password and an authenticator key, and put the two settings it prints in `.env.local`. Until then `/admin` refuses everyone, and the rest of the site works as usual. Details and recovery: `docs/vithana/ADMIN-ACCESS.md`.
 
 ## Gems and categories
 
@@ -53,11 +57,11 @@ The administrator adds, edits, publishes and archives gems at `/admin/gems`, and
 
 ## Photographs and reports
 
-Files are managed at `/admin/media`. With the local database they are kept in `.local/media`, and `pnpm db:seed` adds labelled stand-in pictures. Limits, review steps and the Vercel Blob setup: `docs/vithana/MEDIA.md`.
+Files are managed at `/admin/media`. They are stored in Vercel Blob or, with the local database, in that database, where `pnpm db:seed` adds labelled stand-in pictures. Limits, review steps and the Blob setup: `docs/vithana/MEDIA.md`.
 
 ## Environment files
 
-When a later part needs a service, copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.local`. Never put real values in `.env.example`.
+Copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.local`. Never put real values in `.env.example`.
 
 ## Checks
 

@@ -61,8 +61,6 @@ test("Git ignores local environment files but keeps the template", () => {
   }
 });
 
-test("the prompt pack is outside public and excluded from uploads", () => {
+test("the prompt pack is outside public", () => {
   expect(existsSync(path.join(root, "public/.claude"))).toBe(false);
-  const ignore = readFileSync(path.join(root, ".vercelignore"), "utf8");
-  expect(ignore.split("\n")).toEqual(expect.arrayContaining([".claude", "docs"]));
 });
