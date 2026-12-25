@@ -43,6 +43,10 @@ To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:inde
 
 The private area is at `/admin`. Until all three Clerk values are set it refuses everyone, and the rest of the site works as usual. Setup, recovery and key rotation: `docs/vithana/ADMIN-ACCESS.md`.
 
+## Photographs and reports
+
+Files are managed at `/admin/media`. With the local database they are kept in `.local/media`, and `pnpm db:seed` adds labelled stand-in pictures. Limits, review steps and the Vercel Blob setup: `docs/vithana/MEDIA.md`.
+
 ## Environment files
 
 When a later part needs a service, copy `.env.example` to `.env.local` and fill in values there. Git ignores `.env.local`. Never put real values in `.env.example`.

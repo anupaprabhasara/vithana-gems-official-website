@@ -1,37 +1,24 @@
 import "server-only";
-import mongoose, { type ClientSession } from "mongoose";
-import type { z } from "zod";
+import type { ClientSession } from "mongoose";
 import {
   createGemSchema,
   objectIdSchema,
   toGemFields,
   updateGemSchema,
 } from "@/lib/gem-input";
-import { connectDatabase } from "../database";
 import { assetIds, loadRelations, type Relational } from "../gems";
+import { Asset } from "../models/asset";
 import { Gem, type GemRecord } from "../models/gem";
 import { Redirect } from "../models/redirect";
+import {
+  inTransaction,
+  InventoryError,
+  parse,
+  refuse,
+  type Problem,
+} from "../operations";
 import type { GemRelations } from "../public-gem";
 import { requireAdmin } from "./access";
-
-export type Problem = { field: string; message: string };
-
-/** A refusal that is safe to show to the administrator. */
-export class InventoryError extends Error {
-  constructor(
-    readonly code: "invalid" | "duplicate" | "conflict" | "not-found",
-    readonly problems: Problem[],
-  ) {
-    super(problems.map((problem) => problem.message).join(" "));
-    this.name = "InventoryError";
-  }
-}
-
-const refuse = (
-  code: InventoryError["code"],
-  field: string,
-  message: string,
-) => new InventoryError(code, [{ field, message }]);
 
 const claimsByEvidence = [
   ["originEvidence", ["origin"]],
@@ -68,7 +55,8 @@ export async function createGem(input: unknown): Promise<GemRecord> {
     const fields = toGemFields(rest);
     const gem = new Gem({ ...fields, reference });
     await checkSlug(gem.slug, null, session);
-    checkRelations(gem, await loadRelations(gem, session));
+    checkRelations(gem, await loadRelations(gem, session), new Set());
+    await claimAssets(gem, new Set(), session);
     await gem.save({ session });
     return gem.toObject();
   });
@@ -106,7 +94,11 @@ export async function updateGem(
     }
 
     const relations = await loadRelations(gem, session);
-    checkRelations(gem, relations);
+    const held = assetSet(before);
+    checkRelations(gem, relations, held);
+    // A cover change is claimed too, because a published cover is protected.
+    if (String(gem.cover) !== String(before.cover)) held.delete(String(gem.cover));
+    await claimAssets(gem, held, session);
     if (gem.publication === "published") {
       const problems = publicationProblems(gem.toObject(), relations);
       if (problems.length) throw new InventoryError("invalid", problems);
@@ -132,37 +124,43 @@ export async function updateGem(
   });
 }
 
-function parse<T extends z.ZodType>(schema: T, input: unknown): z.output<T> {
-  const result = schema.safeParse(input);
-  if (result.success) return result.data;
-  throw new InventoryError(
-    "invalid",
-    result.error.issues.map((issue) => ({
-      field: String(issue.path[0] ?? ""),
-      message: issue.message,
-    })),
+const assetSet = (gem: Relational) => {
+  const { photos, others } = assetIds(gem);
+  return new Set([...photos, ...others].map(String));
+};
+
+/**
+ * Marks newly used files, so that withdrawing or cleaning one up at the same
+ * moment conflicts with this transaction instead of slipping past it. Call it
+ * for the cover as well before publishing a gem.
+ */
+async function claimAssets(
+  gem: Relational,
+  held: ReadonlySet<string>,
+  session: ClientSession,
+) {
+  const claimed = [...assetSet(gem)].filter((id) => !held.has(id));
+  if (!claimed.length) return;
+  await Asset.updateMany(
+    { _id: { $in: claimed } },
+    { $set: { claimedAt: new Date() } },
+    { session },
   );
 }
 
-async function inTransaction<T>(
-  work: (session: ClientSession) => Promise<T>,
-): Promise<T> {
-  await connectDatabase();
-  try {
-    return await mongoose.connection.withSession((session) =>
-      session.withTransaction(() => work(session)),
-    );
-  } catch (error) {
-    const duplicate = error as { code?: number; keyPattern?: object };
-    if (duplicate.code !== 11000) throw error;
-    const field = Object.keys(duplicate.keyPattern ?? {})[0] ?? "";
-    throw refuse("duplicate", field, `This ${field} is already in use.`);
-  }
-}
-
-function checkRelations(gem: Relational, relations: GemRelations) {
+/** `held` files are already in use and may stay whatever their state. */
+function checkRelations(
+  gem: Relational,
+  relations: GemRelations,
+  held: ReadonlySet<string>,
+) {
   const kinds = new Map(
-    relations.assets.map((asset) => [String(asset._id), asset.kind]),
+    relations.assets
+      .filter(
+        ({ _id, state }) =>
+          held.has(String(_id)) || state === "quarantined" || state === "approved",
+      )
+      .map((asset) => [String(asset._id), asset.kind]),
   );
   const { photos, others } = assetIds(gem);
   if (gem.category && !relations.category) {

@@ -30,3 +30,43 @@ export function configuredAdminId(): string | null {
   const result = adminAuthSchema.safeParse(process.env);
   return result.success ? result.data.CLERK_ADMIN_USER_ID : null;
 }
+
+const blobToken = z.string().regex(/^vercel_blob_rw_[A-Za-z0-9]+_[A-Za-z0-9]+$/);
+const blobSchema = z
+  .object({
+    BLOB_PRIVATE_READ_WRITE_TOKEN: blobToken,
+    BLOB_PUBLIC_READ_WRITE_TOKEN: blobToken,
+  })
+  // One store for both would put originals beside public files.
+  .refine(
+    (tokens) =>
+      blobStoreId(tokens.BLOB_PRIVATE_READ_WRITE_TOKEN) !==
+      blobStoreId(tokens.BLOB_PUBLIC_READ_WRITE_TOKEN),
+  );
+
+/** Undefined for a malformed key, which the pattern above refuses anyway. */
+const blobStoreId = (token: string) => token.split("_")[3]?.toLowerCase();
+
+/** The keys of the two file stores, or null unless both are set up. */
+export function blobTokens() {
+  const result = blobSchema.safeParse(process.env);
+  return result.success
+    ? {
+        private: result.data.BLOB_PRIVATE_READ_WRITE_TOKEN,
+        public: result.data.BLOB_PUBLIC_READ_WRITE_TOKEN,
+      }
+    : null;
+}
+
+/**
+ * Files may be kept on this computer only while developing against a database
+ * on this computer, so shared records can never point to local files.
+ */
+export function localMediaAllowed(): boolean {
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL) return false;
+  const uri = process.env.MONGODB_URI ?? "";
+  return (
+    URL.canParse(uri) &&
+    ["127.0.0.1", "localhost", "[::1]"].includes(new URL(uri).hostname)
+  );
+}

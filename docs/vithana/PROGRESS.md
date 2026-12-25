@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 04 built and verified locally on 2026-12-25. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. The public site is still a small home page. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
+**Current state:** Parts 01 to 05 built and verified locally on 2026-12-25. Photographs and reports work with files on this computer; neither Vercel Blob store has been contacted. `/admin` is closed to everyone until the owner finishes the Clerk setup in `docs/vithana/ADMIN-ACCESS.md`. The public site is still a small home page. Shared components can be seen at `/dev/components` during development. Atlas has not been contacted. No real content yet.
 
-**Next step:** Part 05, photography and certificates (`/vithana next`).
+**Next step:** Part 06, inventory tools (`/vithana next`).
 
 ## Checklist
 
@@ -10,7 +10,7 @@
 - [x] 02 Build the database and business rules: **verified**
 - [x] 03 Design the storefront and navigation: **verified**
 - [x] 04 Secure the single administrator account: **verified** locally; real sign-in is a pending external check
-- [ ] 05 Implement photography and certificate management
+- [x] 05 Implement photography and certificate management: **verified** locally; both Blob stores are a pending external check
 - [ ] 06 Build the seller's inventory tools
 - [ ] 07 Connect the public catalogue and currencies
 - [ ] 08 Build quotation and contact forms
@@ -51,13 +51,22 @@
 - The guard requires the configured user ID and a verified second factor in the session itself, so a changed Clerk setting cannot let in a password alone. Impersonated sessions are refused.
 - Every refusal leads to `/admin/sign-in`, which explains it. The redirect may be streamed with status 200; the response holds no private data.
 - `createGem` and `updateGem` moved to `src/server/admin/gems.ts` and now require the administrator.
+- `@vercel/blob` 3.0.1 and `sharp` 0.35.6. Two stores with their own keys, `BLOB_PRIVATE_READ_WRITE_TOKEN` and `BLOB_PUBLIC_READ_WRITE_TOKEN`; `BLOB_READ_WRITE_TOKEN` is not used. Limits and behaviour: `docs/vithana/MEDIA.md`.
+- Visitors only receive images that the server has redrawn. The visitor copy of a report must be an image, because covered text in a PDF can still be read. PDF originals stay private.
+- Files are not scanned for viruses, and the screens say so.
+- Local media needs `next dev` or a script, and a database on this computer. Its routes are named `*.dev.ts`, so production builds do not contain them.
+- The administrator guard also calls `io()`. Without it, Next.js logged prerender errors for database reads on `/admin`, which Part 04 had not noticed.
 
 ## Notes for later parts
 
 - Admin upload grants and handlers go under `src/app/api/admin`; outside `/admin` and `/api/admin` the guard cannot read a session and fails.
 - Open the site locally as `localhost`, not `127.0.0.1`: Clerk's proxy step loops on the latter.
 
-- Part 05: demo photos are approved records without a public address, so public galleries are empty until local media exists.
+- Part 06: `/admin/gems/[id]/photos` and its components in `src/components/admin/media` are ready to link from or place in the gem editor. Evidence files (kind `document`) can be uploaded, but choosing one for a claim needs the editor.
+- Part 06: publishing must also mark the cover as claimed (`claimAssets` in `src/server/admin/gems.ts`), so that it cannot be withdrawn at the same moment.
+- Part 07 and later: once public pages are cached, approving, withdrawing, describing or replacing a file must refresh them. The actions are in `src/app/admin/(signed-in)/media/actions.ts`.
+- Part 14: link a report to `/api/gems/[slug]/report` when `PublicGem.report` is not null.
+- Part 17: import files belong in the private store.
 - Part 06: publish, archive and stock changes have no service yet. `publicationProblems` in `src/server/admin/gems.ts` is the shared publication check. VG-001 to VG-007 are already seeded.
 - Part 07: turn on `gems` and `currency` in `liveNavigation`. `CurrencyProvider` holds the choice in memory only; saving it and reading the store default are still to do.
 - Part 13: turn on `search` in `liveNavigation`; the form already opens `/gems?q=`.
@@ -128,7 +137,27 @@ With the development keys in `.env`, the real sign-in form loaded without browse
 
 Changed paths: `src/server/admin/`, `src/server/{gems,env}.ts`, `src/server/README.md`, `src/proxy.ts`, `src/app/admin/`, `src/components/admin/`, `src/lib/admin.ts`, `next.config.ts`, `playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `.env.example`, `tests/`, `README.md`, `docs/vithana/`.
 
+## Part 05 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit tests | 50 passed |
+| Integration tests | 53 passed |
+| Browser tests | Production build passed, then 85 passed and 1 skipped (the Safari skip link, as in Part 03) |
+
+The commands behind the `pnpm` scripts were run directly. Browser tests ran in a temporary copy without `.env`, because `pnpm dev` was open here. That run also held two temporary screenshot tests, since removed, and the screenshots were inspected.
+
+The Blob adapter was tested with the real library, real upload permissions and real signature checks, but with the network replaced. The tests found and led to fixes for a malformed storage key that crashed instead of switching storage off, and an unexpected file path that answered 500 instead of 404. Dragging was tested with a mouse in Chromium; phones use the Earlier and Later buttons.
+
+An administrator file address opened without a session answers 500, not 403. It reveals nothing.
+
+Changed paths: `src/lib/{media,admin}.ts`, `src/server/{media/,admin/,models/asset.ts,env.ts,operations.ts,reports.ts}`, `src/app/api/`, `src/app/dev/media/`, `src/app/admin/(signed-in)/{media,gems}/`, `src/components/admin/media/`, `scripts/{fixtures,stand-ins}.ts`, `next.config.ts`, `playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `.env.example`, `tests/`, `README.md`, `docs/vithana/`.
+
 ## Pending external checks
+
+- Vercel Blob: create both stores and work through the checklist in `docs/vithana/MEDIA.md`. The `BLOB_READ_WRITE_TOKEN` already in `.env` was not used or tested.
 
 - Clerk development instance, as seen on 2026-12-25: sign-up is public, no second factor is enabled and MFA is not required. The owner must change these and set `CLERK_ADMIN_USER_ID`; see `docs/vithana/ADMIN-ACCESS.md`.
 - Clerk, after that: sign in with a password and authenticator code, sign in with a backup code, sign out, and confirm that a second account is refused. Check too whether the first sign-in after MFA setup needs a repeat.

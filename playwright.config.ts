@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_URL, PUBLISHABLE_KEY } from "./tests/setup/admin";
+import { ADMIN_URL, DEVELOPMENT_URL, PUBLISHABLE_KEY } from "./tests/setup/admin";
 import { serviceEnvNames } from "./tests/setup/service-env";
 
 const next = "node node_modules/next/dist/bin/next";
@@ -8,11 +8,15 @@ const next = "node node_modules/next/dist/bin/next";
 const build = `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='${PUBLISHABLE_KEY}' ${next} build`;
 const start = `${next} start -H 127.0.0.1 -p 3100`;
 
+const adminServer =
+  "node --import tsx --conditions=react-server tests/setup/admin-server.ts";
+
 const siteURL = "http://127.0.0.1:3100";
-const previewURL = "http://127.0.0.1:3101/dev/components";
+const previewURL = `${DEVELOPMENT_URL}/dev/components`;
 const previewTests = "**/preview.spec.ts";
 const adminTests = "**/admin.spec.ts";
-const ownServer = [previewTests, adminTests];
+const mediaTests = "**/media.spec.ts";
+const ownServer = [previewTests, adminTests, mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -44,6 +48,17 @@ export default defineConfig({
       use: { ...mobile, baseURL: ADMIN_URL },
       testMatch: adminTests,
     },
+    // Local files exist only in development.
+    {
+      name: "media-chromium",
+      use: { ...desktop, baseURL: DEVELOPMENT_URL },
+      testMatch: mediaTests,
+    },
+    {
+      name: "media-webkit",
+      use: { ...mobile, baseURL: DEVELOPMENT_URL },
+      testMatch: mediaTests,
+    },
     // The component preview exists only in development.
     {
       name: "preview-chromium",
@@ -66,14 +81,15 @@ export default defineConfig({
     {
       ...server,
       // The same build, with a local stand-in for the sign-in provider.
-      command: "node --import tsx --conditions=react-server tests/setup/admin-server.ts",
+      command: adminServer,
       url: `${ADMIN_URL}/admin/sign-in`,
       gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     },
     {
       ...server,
-      command: `${next} dev -H 127.0.0.1 -p 3101`,
+      command: `${adminServer} development`,
       url: previewURL,
+      gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
     },
   ],
 });

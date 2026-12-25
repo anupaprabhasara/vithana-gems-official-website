@@ -3,10 +3,14 @@ import { categoryInputSchema, createGemSchema, toGemFields } from "@/lib/gem-inp
 import type { PublicationState, StockState } from "@/lib/gem";
 import { connectDatabase } from "@/server/database";
 import { createIndexes } from "@/server/indexes";
-import { Asset } from "@/server/models/asset";
+import { inspectFile } from "@/server/media/inspect";
+import { clearLocalMedia, localStorage } from "@/server/media/local-storage";
+import type { AssetState } from "@/lib/media";
+import { Asset, type AssetRecord } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
 import { Gem } from "@/server/models/gem";
 import { assertDisposableDatabase } from "./local-database";
+import { standInPhoto, standInReport } from "./stand-ins";
 
 // Synthetic records for development and tests. None describes a real stone.
 
@@ -25,10 +29,17 @@ type Fixture = {
   gem: { reference: string; slug: string; name: string } & Record<string, unknown>;
   publication?: PublicationState;
   stock?: StockState;
+  /** Colours of the stand-in pictures. The first one is the cover. */
+  pictures: string[];
+  /** One more picture that still waits for the owner's review. */
+  unreviewed?: boolean;
+  report?: boolean;
 };
 
 const gems: Fixture[] = [
   {
+    pictures: ["#1d4f91", "#2f6bb5", "#173d70"],
+    report: true,
     gem: {
       reference: "VG-001",
       slug: "demo-blue-sapphire",
@@ -50,11 +61,14 @@ const gems: Fixture[] = [
       classification: "natural",
       classificationEvidence: { note: "Demo evidence, not a real document", asset: null },
       featured: true,
+      lab: "Demo Laboratory",
+      reportNumber: "DEMO-0001",
       priceUsd: "850.00",
       priceLkr: "265000.00",
     },
   },
   {
+    pictures: ["#2a5ca8"],
     // Same prices as VG-001. Its favourable claims have no evidence.
     gem: {
       reference: "VG-002",
@@ -72,6 +86,7 @@ const gems: Fixture[] = [
     },
   },
   {
+    pictures: ["#6a6f78"],
     // Every optional attribute is unknown.
     gem: {
       reference: "VG-003",
@@ -83,6 +98,7 @@ const gems: Fixture[] = [
     },
   },
   {
+    pictures: ["#8f1d2c"],
     stock: "reserved",
     gem: {
       reference: "VG-004",
@@ -96,6 +112,7 @@ const gems: Fixture[] = [
     },
   },
   {
+    pictures: ["#a3392f"],
     stock: "sold",
     gem: {
       reference: "VG-005",
@@ -110,6 +127,8 @@ const gems: Fixture[] = [
     },
   },
   {
+    pictures: ["#3d4fa0"],
+    unreviewed: true,
     publication: "draft",
     gem: {
       reference: "VG-006",
@@ -120,6 +139,7 @@ const gems: Fixture[] = [
     },
   },
   {
+    pictures: ["#4b6cb7"],
     publication: "archived",
     stock: "sold",
     gem: {
@@ -144,21 +164,43 @@ export async function seedDemoData(): Promise<number> {
   }
 
   for (const [index, fixture] of gems.entries()) {
-    // Part 05 adds local images. Until then the cover has no public address.
-    const cover = id(2, index + 1);
-    await put(Asset, {
-      _id: cover,
-      kind: "photo",
-      state: "approved",
-      storageKey: `demo/${fixture.gem.reference}.jpg`,
-      contentType: "image/jpeg",
-      alt: `Placeholder for ${fixture.gem.name}`,
-    });
+    const { name, reference: label } = fixture.gem;
+    const picture = async (number: number, colour: string, state: AssetState) => {
+      const _id = id(2 + number, index + 1);
+      await putAsset({
+        _id,
+        kind: "photo",
+        state,
+        file: await standInPhoto(colour, `${label}, view ${number + 1}`),
+        fileName: `${label.toLowerCase()}-view-${number + 1}.jpg`,
+        alt: state === "approved" ? `Stand-in ${number + 1} for ${name}` : null,
+      });
+      return _id;
+    };
+    const gallery: string[] = [];
+    for (const [number, colour] of fixture.pictures.entries()) {
+      gallery.push(await picture(number, colour, "approved"));
+    }
+    if (fixture.unreviewed) {
+      gallery.push(await picture(gallery.length, "#7a3da0", "quarantined"));
+    }
+    const reportAsset = fixture.report ? id(0x20, index + 1) : null;
+    if (reportAsset) {
+      await putAsset({
+        _id: reportAsset,
+        kind: "certificate",
+        state: "approved",
+        file: await standInReport(label),
+        fileName: `${label.toLowerCase()}-report.jpg`,
+        alt: null,
+      });
+    }
 
     const { reference, ...rest } = createGemSchema.parse({
       ...fixture.gem,
-      gallery: [cover],
-      cover,
+      gallery,
+      cover: gallery[0],
+      reportAsset,
     });
     const publication = fixture.publication ?? "published";
     await put(Gem, {
@@ -177,6 +219,39 @@ export async function seedDemoData(): Promise<number> {
 export async function resetDatabase(): Promise<void> {
   await openDisposableDatabase();
   await mongoose.connection.dropDatabase();
+  await clearLocalMedia();
+}
+
+/** Stores a stand-in as an upload would, on this computer only. */
+async function putAsset({
+  file,
+  ...record
+}: Pick<AssetRecord, "kind" | "state" | "fileName" | "alt"> & {
+  _id: string;
+  file: Buffer;
+}) {
+  const { _id, kind, state } = record;
+  const copy = await inspectFile(file, kind, "image/jpeg");
+  if (!copy) throw new Error("A stand-in must be an image.");
+  const storageKey = `originals/${_id}.jpg`;
+  const cleanKey = `clean/${_id}.jpg`;
+  await localStorage.write(storageKey, file, "image/jpeg");
+  await localStorage.write(cleanKey, copy.body, "image/jpeg");
+  const publicKey =
+    kind === "photo" && state === "approved" ? `photos/${_id}-demo.jpg` : null;
+  await put(Asset, {
+    ...record,
+    storageKey,
+    cleanKey,
+    publicKey,
+    publicUrl:
+      publicKey && (await localStorage.publish(publicKey, copy.body, "image/jpeg")),
+    contentType: "image/jpeg",
+    sizeBytes: file.length,
+    width: copy.width,
+    height: copy.height,
+    reviewedAt: state === "approved" ? day(1) : null,
+  });
 }
 
 async function openDisposableDatabase() {

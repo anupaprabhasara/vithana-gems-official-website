@@ -43,9 +43,10 @@ test("every admin page starts with the guard", () => {
 test("every admin action and handler starts with the guard", () => {
   const entries = files.filter(
     ({ name, code }) =>
-      /^app\/api\/admin\/.*route\.ts$/.test(name) ||
+      /^app\/api\/admin\/.*route(\.dev)?\.ts$/.test(name) ||
       (/^(app|components)\/admin\//.test(name) && /^"use server"/.test(code)),
   );
+  expect(entries.length).toBeGreaterThan(0);
   for (const { name, code } of entries) {
     for (const opening of openings(code)) {
       expect(opening, name).toMatch(firstCall("requireAdmin"));

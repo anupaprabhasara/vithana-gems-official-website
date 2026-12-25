@@ -1,10 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import {
   createGem,
-  InventoryError,
   publicationProblems,
   updateGem,
 } from "@/server/admin/gems";
+import { InventoryError } from "@/server/operations";
 import { findPublicGem } from "@/server/gems";
 import { createIndexes } from "@/server/indexes";
 import { Asset } from "@/server/models/asset";

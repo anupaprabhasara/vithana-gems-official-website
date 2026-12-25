@@ -7,3 +7,5 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `gems.ts` answers visitors and must not import from `admin/`.
 - `public-gem.ts` is the only way gem data may reach a visitor. Never pass a model record to a component.
 - `models/` stores null for an unknown value, prices in minor units, and carats and millimetres in thousandths.
+- `operations.ts` holds what every write shares: input parsing, transactions and refusals that are safe to show.
+- `media/` stores and checks files. `complete.ts` may run without a session, because it can only move a pending upload into review. `admin/media.ts` holds every decision about a file.

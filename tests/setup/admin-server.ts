@@ -1,13 +1,19 @@
 import { spawn } from "node:child_process";
 import { createSign, generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 import { disconnectDatabase } from "@/server/database";
 import { seedDemoData } from "../../scripts/fixtures";
 import { startReplicaSet } from "../../scripts/local-database";
-import { ADMIN_ID, KEY_SERVER_PORT, KEY_SERVER_URL, PUBLISHABLE_KEY } from "./admin";
+import { ADMIN_ID, PUBLISHABLE_KEY, servers } from "./admin";
 
-// Runs the production build against a stand-in for Clerk's key endpoint. The
-// app has no test mode: it verifies these sessions exactly as it does real ones.
+// Runs one of the servers in admin.ts against a stand-in for Clerk's key
+// endpoint, with a temporary database and media folder of its own. The app has no test mode: it verifies these sessions exactly as it does real ones.
+
+const { keys: keyServer, command } =
+  servers[process.argv[2] === "development" ? "development" : "built"];
 
 const KEY_ID = "ins_test";
 /** Clerk's own mark for a session token, as opposed to its other tokens. */
@@ -40,19 +46,21 @@ const keys = http.createServer(async (request, response) => {
   response.end();
 });
 await new Promise<void>((resolve) =>
-  keys.listen(KEY_SERVER_PORT, "127.0.0.1", resolve),
+  keys.listen(Number(new URL(keyServer).port), "127.0.0.1", resolve),
 );
 
 const database = await startReplicaSet(false);
 const address = new URL(database.getUri());
 address.pathname = "/vithana_test";
 process.env.MONGODB_URI = address.href;
+const files = mkdtempSync(path.join(os.tmpdir(), "vithana-media-"));
+process.env.LOCAL_MEDIA_DIR = files;
 await seedDemoData();
 await disconnectDatabase();
 
 const app = spawn(
   process.execPath,
-  ["node_modules/next/dist/bin/next", "start", "-H", "localhost", "-p", "3102"],
+  ["node_modules/next/dist/bin/next", ...command, "-H", "localhost"],
   {
     stdio: "inherit",
     env: {
@@ -60,7 +68,7 @@ const app = spawn(
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
       CLERK_SECRET_KEY: ["sk", "test", "local"].join("_"),
       CLERK_ADMIN_USER_ID: ADMIN_ID,
-      CLERK_API_URL: KEY_SERVER_URL,
+      CLERK_API_URL: keyServer,
     },
   },
 );
@@ -72,6 +80,7 @@ async function stop() {
   // closing. The library warns about that at length, then cleans up its files.
   console.warn = () => {};
   await database.stop();
+  rmSync(files, { recursive: true, force: true });
   process.exit();
 }
 process.once("SIGTERM", stop);

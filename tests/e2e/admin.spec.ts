@@ -1,33 +1,7 @@
-import type { APIResponse, BrowserContext, Page } from "@playwright/test";
-import { ADMIN_ID, ADMIN_URL, ISSUER, KEY_SERVER_URL } from "../setup/admin";
+import type { APIResponse, Page } from "@playwright/test";
+import { ADMIN_URL } from "../setup/admin";
+import { signIn } from "./sign-in";
 import { expect, test } from "./test";
-
-/** Gives the browser a session signed by the test key server. */
-async function signIn(context: BrowserContext, change: Record<string, unknown> = {}) {
-  const now = Math.floor(Date.now() / 1000);
-  const claims = {
-    v: 2,
-    iss: ISSUER,
-    azp: ADMIN_URL,
-    sid: "sess_test",
-    sub: ADMIN_ID,
-    sts: "active",
-    fva: [1, 1],
-    iat: now - 10,
-    nbf: now - 20,
-    exp: now + 600,
-    ...change,
-  };
-  const response = await fetch(`${KEY_SERVER_URL}/sign`, {
-    method: "POST",
-    body: JSON.stringify(claims),
-  });
-  const token = await response.text();
-  await context.addCookies([
-    { name: "__session", value: token, url: ADMIN_URL },
-    { name: "__client_uat", value: String(now - 7200), url: ADMIN_URL },
-  ]);
-}
 
 async function expectNoRecords(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Administrator sign-in");
@@ -68,6 +42,17 @@ for (const width of [320, 768, 1440]) {
     expect(scrollWidth).toBe(clientWidth);
   });
 }
+
+test("the production build has no local files", async ({ context, page }) => {
+  await signIn(context);
+  await page.goto("/admin/media");
+  await expect(page.getByText("File storage is not set up")).toBeVisible();
+  const id = "a".repeat(24);
+  const upload = await context.request.put(`/api/admin/media/${id}/local-upload`, { data: "x" });
+  expect(upload.status()).toBe(404);
+  expect((await context.request.get("/dev/media/photos/a.jpg")).status()).toBe(404);
+  expect((await context.request.post("/api/media/completed", { data: {} })).status()).toBe(404);
+});
 
 test("a visitor without a session is sent to sign in", async ({ page }) => {
   await page.goto("/admin");

@@ -74,10 +74,11 @@ Held in one validated object, `src/lib/settings.ts`.
 
 - `src/app` routes, `src/components` shared UI, `src/lib` code safe for browser and server, `src/server` server-only code. Server modules start with `import "server-only";`.
 - Public pages go in `src/app/(site)`, which supplies the header and footer. A page is linked only once it is listed in `liveNavigation` in `src/lib/site.ts`; add it in the part that builds it.
-- Routes named `*.dev.tsx` exist only under `next dev`.
+- Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
 - Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action, route handler and upload grant there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Storefront code never imports from these folders.
 - Never put administrator data in a `use cache` function. List a section in `src/lib/admin.ts` in the part that builds its page.
+- Files go through `src/server/media` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
 - Validate external input with Zod. Import from `src` using `@/`.
 - Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production.
 - Add each new environment variable, with an empty value, to `.env.example`; tests blank every name listed there. Real values go only in `.env.local` or provider dashboards.

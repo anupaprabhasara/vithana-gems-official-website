@@ -1,4 +1,5 @@
 import "server-only";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { configuredAdminId } from "../env";
 import { readSession } from "./session";
@@ -33,9 +34,12 @@ export async function getAdminAccess(): Promise<AdminAccess> {
 export async function requireAdmin(): Promise<void> {
   const access = await getAdminAccess();
   if (access !== "admin") throw new AdminAccessError(access);
+  // Private data must never be read ahead of a real request.
+  await io();
 }
 
 /** For pages and layouts: the sign-in page explains every refusal. */
 export async function requireAdminPage(): Promise<void> {
   if ((await getAdminAccess()) !== "admin") redirect("/admin/sign-in");
+  await io();
 }
