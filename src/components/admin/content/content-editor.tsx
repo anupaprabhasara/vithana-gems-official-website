@@ -13,7 +13,7 @@ import {
   type SavedContent,
 } from "@/lib/content";
 import type { ContentEditorData } from "@/server/admin/content";
-import { buttonStyles, textLinkStyles } from "../../ui/button";
+import { actionLinkStyles, buttonStyles } from "../../ui/button";
 import { Notice } from "../../ui/feedback";
 import { LOST_CONNECTION } from "../media/use-task";
 import { useUnsavedWarning } from "../use-unsaved-warning";
@@ -211,7 +211,7 @@ export function ContentEditor({
         <p className="mt-2">
           <Link
             href={`/admin/content/${contentKey}/preview`}
-            className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+            className={actionLinkStyles}
           >
             Preview the saved draft
           </Link>
@@ -282,7 +282,7 @@ export function ContentEditor({
                 <div className="flex flex-wrap items-center gap-4">
                   <Link
                     href={`/admin/content/${contentKey}/preview?version=${entry.revision}`}
-                    className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+                    className={actionLinkStyles}
                   >
                     Preview<span className="sr-only"> version {entry.revision}</span>
                   </Link>

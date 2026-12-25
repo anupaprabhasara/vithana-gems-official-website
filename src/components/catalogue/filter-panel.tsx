@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { SubmitEvent } from "react";
+import { useTransition, type ReactNode, type SubmitEvent } from "react";
 import { useCurrency } from "@/components/currency";
 import { buttonStyles } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
@@ -27,21 +27,29 @@ type Props = {
 };
 
 /** Beside the results on wide screens, and in a drawer on others. */
-export function FilterPanel(props: Props & { applied: number }) {
-  const { applied, ...panel } = props;
+export function FilterPanel(
+  props: Props & {
+    applied: number;
+    /** What stands beside the button on small screens. */
+    beside: ReactNode;
+  },
+) {
+  const { applied, beside, ...panel } = props;
   return (
     <>
-      <div className="lg:hidden">
+      {/* The drawer and the menu are closed while the stones they asked for are on the way. */}
+      <div className="flex items-start gap-3 transition-opacity has-data-pending:opacity-60 lg:hidden">
         <Drawer
           label="Filters"
           icon="filter"
           trigger={applied ? `Filters (${applied})` : "Filters"}
-          triggerClassName={buttonStyles.secondary}
+          triggerClassName={`${buttonStyles.secondary} flex-none px-4!`}
           surface="surface-white"
         >
           <h2 className="text-3xl font-semibold">Filters</h2>
           <FilterForm {...panel} />
         </Drawer>
+        {beside}
       </div>
       <aside aria-label="Filters" className="hidden lg:block">
         <h2 className="mb-4 text-3xl font-semibold">Filters</h2>
@@ -58,6 +66,7 @@ const resetOnHide = (form: HTMLFormElement | null) => () => form?.reset();
 function FilterForm({ query, facets }: Props) {
   const router = useRouter();
   const { currency } = useCurrency();
+  const [applying, startApplying] = useTransition();
   const { q, category, sort, lists, report } = query;
   const cleared = catalogueHref({ ...withoutFilters(query), q, sort }, currency);
 
@@ -68,7 +77,9 @@ function FilterForm({ query, facets }: Props) {
     for (const [name, value] of data) (params[name] ??= []).push(String(value));
     const next = parseCatalogueQuery(params);
     // The address names a currency only where it needs one.
-    router.push(catalogueHref({ ...next, currency: query.currency }, currency));
+    startApplying(() =>
+      router.push(catalogueHref({ ...next, currency: query.currency }, currency)),
+    );
   }
 
   const groups = listFilters.filter((key) => facets.lists[key].length > 0);
@@ -83,6 +94,7 @@ function FilterForm({ query, facets }: Props) {
       onSubmit={apply}
       className="flex flex-col gap-6"
     >
+      {applying && <span hidden data-pending />}
       {q && <input type="hidden" name="q" value={q} />}
       {category && <input type="hidden" name="category" value={category} />}
       <input type="hidden" name="sort" value={sort} />
@@ -129,8 +141,12 @@ function FilterForm({ query, facets }: Props) {
           </span>
         </label>
       </div>
-      <div className="sticky bottom-0 -mb-2 flex flex-wrap gap-3 bg-white py-3">
-        <button type="submit" className={`${buttonStyles.primary} flex-1`}>
+      <div className="sticky-bar -mb-2 flex flex-wrap gap-3 bg-white py-3">
+        <button
+          type="submit"
+          aria-busy={applying}
+          className={`${buttonStyles.primary} flex-1 aria-busy:opacity-60`}
+        >
           Apply
         </button>
         <Link

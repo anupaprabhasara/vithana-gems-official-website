@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicBanner, PublicBlock, PublicPage } from "@/server/public-content";
 import { GalleryFrame } from "../gem/gallery-frame";
-import { buttonStyles, textLinkStyles } from "../ui/button";
+import { actionLinkStyles, buttonStyles } from "../ui/button";
 
 /** An address was checked when it was saved. See `isSafeHref`. */
 export function ContentLink({
@@ -83,7 +83,7 @@ export function Blocks({ blocks }: { blocks: PublicBlock[] }) {
               <ContentLink
                 key={index}
                 href={block.href}
-                className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+                className={actionLinkStyles}
               >
                 {block.label}
               </ContentLink>

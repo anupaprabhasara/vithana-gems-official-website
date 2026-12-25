@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useState } from "react";
 import { sitePages } from "@/lib/site";
 import { GemCard, GemCardSkeleton, gemGridStyles, GemGridSkeleton } from "../gem/gem-card";
-import { buttonStyles, textLinkStyles } from "../ui/button";
+import { actionLinkStyles, buttonStyles } from "../ui/button";
 import { EmptyState, RetryMessage } from "../ui/feedback";
 import {
   CatalogueLink,
@@ -95,7 +95,7 @@ export function Wishlist() {
         {compared > 0 && (
           <Link
             href={sitePages.compare.href}
-            className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+            className={actionLinkStyles}
           >
             View comparison ({compared})
           </Link>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { contentStateLabels, contentTitles, isPageKey } from "@/lib/content";
 import { requireAdminPage } from "@/server/admin/access";
 import { listContent, listMissingContent } from "@/server/admin/content";
@@ -40,7 +40,7 @@ export default async function ContentPage() {
                 >
                   <Link
                     href={`/admin/content/${key}`}
-                    className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+                    className={actionLinkStyles}
                   >
                     {contentTitles[key]}
                   </Link>
@@ -64,7 +64,7 @@ export default async function ContentPage() {
               >
                 <Link
                   href={`/admin/content/${key}`}
-                  className={`${textLinkStyles} inline-flex min-h-11 items-center font-semibold`}
+                  className={`${actionLinkStyles} font-semibold`}
                 >
                   {contentTitles[key]}
                 </Link>

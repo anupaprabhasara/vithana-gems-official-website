@@ -8,7 +8,7 @@ import {
   StateControls,
   StoneControls,
 } from "@/components/admin/enquiries/enquiry-controls";
-import { buttonStyles, textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import type { ContactMethod } from "@/lib/enquiry";
 import { requireAdminPage } from "@/server/admin/access";
 import { getEnquiry } from "@/server/admin/enquiries";
@@ -33,7 +33,7 @@ export default async function EnquiryPage({
     <>
       <Link
         href={kind === "quotation" ? "/admin/enquiries" : "/admin/enquiries?kind=contact"}
-        className={textLinkStyles}
+        className={actionLinkStyles}
       >
         Back to enquiries
       </Link>

@@ -40,7 +40,7 @@ export function HomeOpening({
     <div className="surface-navy">
       {/* The words line up with the rest of the page, the photograph meets the edge. */}
       <div className={`mx-auto max-w-[90rem] ${shown ? "grid md:grid-cols-2" : ""}`}>
-        <div className="flex min-w-0 flex-col justify-center gap-6 px-5 py-12 text-lg sm:py-16 md:px-10 md:py-10 lg:py-16 min-[80rem]:pl-[calc((min(100vw,90rem)-80rem)/2+2.5rem)]">
+        <div className="flex min-w-0 flex-col justify-center gap-6 py-12 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] text-lg sm:py-16 md:py-10 md:pr-[max(2.5rem,env(safe-area-inset-right))] md:pl-[max(2.5rem,env(safe-area-inset-left))] lg:py-16 min-[80rem]:pl-[calc((min(100vw,90rem)-80rem)/2+2.5rem)]">
           <span aria-hidden="true" className="h-px w-16 bg-gold" />
           <Heading className="max-w-3xl text-[2.75rem] leading-none font-medium wrap-anywhere min-[23rem]:text-5xl lg:text-6xl xl:text-7xl">
             {page.title}

@@ -8,7 +8,7 @@ import { enquiryStates } from "@/lib/enquiry";
 import { NOTE_LENGTH, stateLabels } from "@/lib/inbox";
 import type { EnquiryView, StoneNow } from "@/server/admin/enquiries";
 import { StatusLabel } from "../../gem/status-label";
-import { buttonStyles, textLinkStyles } from "../../ui/button";
+import { actionLinkStyles, buttonStyles } from "../../ui/button";
 import { TextArea, TextField } from "../../ui/form";
 import { useTask } from "../media/use-task";
 import { useUnsavedWarning } from "../use-unsaved-warning";
@@ -65,7 +65,7 @@ export function StoneControls({ stone, won }: { stone: StoneNow; won: boolean })
       </p>
       <p>
         {price ? `Now listed at ${price}. ` : ""}
-        <Link href={`/admin/gems/${id}`} className={textLinkStyles}>
+        <Link href={`/admin/gems/${id}`} className={actionLinkStyles}>
           Open {reference}
         </Link>
       </p>

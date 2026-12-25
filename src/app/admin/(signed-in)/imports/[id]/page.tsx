@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TransferControls, UndoButton } from "@/components/admin/transfers/transfer-controls";
 import { TransferRows } from "@/components/admin/transfers/transfer-rows";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { sriLankanTime } from "@/lib/time";
 import { canConfirm, formatLabels, stones, transferFormats } from "@/lib/transfer";
@@ -28,7 +28,6 @@ export default async function TransferPage({
   const { kind, state, counts, fileName } = transfer;
   const undo = kind === "restore";
   const review = state === "review";
-  const linkStyles = `${textLinkStyles} inline-flex min-h-11 items-center`;
 
   const summary = [
     review && counts.error && `${counts.error} with problems`,
@@ -44,7 +43,7 @@ export default async function TransferPage({
   return (
     <>
       <p>
-        <Link href="/admin/imports" className={linkStyles}>
+        <Link href="/admin/imports" className={actionLinkStyles}>
           Spreadsheets
         </Link>
       </p>
@@ -95,7 +94,7 @@ export default async function TransferPage({
 
       <p className="mt-6 flex flex-wrap gap-x-6">
         {!undo && (
-          <a download href={`/api/admin/imports/${id}/file?content=original`} className={linkStyles}>
+          <a download href={`/api/admin/imports/${id}/file?content=original`} className={actionLinkStyles}>
             Uploaded file
           </a>
         )}
@@ -104,13 +103,13 @@ export default async function TransferPage({
             key={format}
             download
             href={`/api/admin/imports/${id}/file?content=snapshot&format=${format}`}
-            className={linkStyles}
+            className={actionLinkStyles}
           >
             Stones before the change, {formatLabels[format]}
           </a>
         ))}
         {transfer.source && (
-          <Link href={`/admin/imports/${transfer.source}`} className={linkStyles}>
+          <Link href={`/admin/imports/${transfer.source}`} className={actionLinkStyles}>
             The import itself
           </Link>
         )}
@@ -127,7 +126,7 @@ export default async function TransferPage({
       {pages > 1 && (
         <nav aria-label="Pages" className="mt-8 flex items-center gap-6">
           {page > 1 && (
-            <Link href={`/admin/imports/${id}?page=${page - 1}`} className={textLinkStyles}>
+            <Link href={`/admin/imports/${id}?page=${page - 1}`} className={actionLinkStyles}>
               Previous
             </Link>
           )}
@@ -135,7 +134,7 @@ export default async function TransferPage({
             Page {page} of {pages}
           </span>
           {page < pages && (
-            <Link href={`/admin/imports/${id}?page=${page + 1}`} className={textLinkStyles}>
+            <Link href={`/admin/imports/${id}?page=${page + 1}`} className={actionLinkStyles}>
               Next
             </Link>
           )}

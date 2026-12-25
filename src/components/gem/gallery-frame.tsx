@@ -37,6 +37,7 @@ export function GalleryFrame({
             fill
             sizes={sizes}
             loading={eager ? "eager" : "lazy"}
+            fetchPriority={eager ? "high" : undefined}
             onError={() => setFailed(photo.url)}
             className="object-contain"
           />

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { RowAction, RowState, TransferRowView, TransferView } from "@/lib/transfer";
-import { textLinkStyles } from "../../ui/button";
+import { actionLinkStyles } from "../../ui/button";
 
 const waiting: Record<RowAction, string> = {
   add: "New draft",
@@ -44,7 +44,7 @@ export function TransferRows({
             <p className="text-slate">{kind === "import" ? `Line ${row.line}` : "Undo"}</p>
             <p className="font-semibold wrap-anywhere">
               {row.gem ? (
-                <Link href={`/admin/gems/${row.gem}`} className={textLinkStyles}>
+                <Link href={`/admin/gems/${row.gem}`} className={actionLinkStyles}>
                   {row.reference}
                 </Link>
               ) : (

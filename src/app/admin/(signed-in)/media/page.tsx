@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AssetList, CleanupList } from "@/components/admin/media/asset-list";
 import { stateLabels } from "@/components/admin/media/labels";
 import { LibraryUploader } from "@/components/admin/media/uploader";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import type { AssetState } from "@/lib/media";
 import { requireAdminPage } from "@/server/admin/access";
@@ -59,7 +59,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
               <li key={gem.id}>
                 <Link
                   href={`/admin/gems/${gem.id}/photos`}
-                  className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+                  className={actionLinkStyles}
                 >
                   {gem.reference}, {gem.name}
                 </Link>
@@ -108,7 +108,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
         {library && library.pages > 1 && (
           <nav aria-label="Pages" className="mt-8 flex items-center gap-6">
             {page > 1 && (
-              <Link href={`/admin/media?show=${state}&page=${page - 1}`} className={textLinkStyles}>
+              <Link href={`/admin/media?show=${state}&page=${page - 1}`} className={actionLinkStyles}>
                 Previous
               </Link>
             )}
@@ -116,7 +116,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
               Page {page} of {library.pages}
             </span>
             {page < library.pages && (
-              <Link href={`/admin/media?show=${state}&page=${page + 1}`} className={textLinkStyles}>
+              <Link href={`/admin/media?show=${state}&page=${page + 1}`} className={actionLinkStyles}>
                 Next
               </Link>
             )}

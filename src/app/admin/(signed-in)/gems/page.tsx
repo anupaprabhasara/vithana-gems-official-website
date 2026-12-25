@@ -3,7 +3,7 @@ import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
 import { StatusLabel } from "@/components/gem/status-label";
-import { buttonStyles, textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import {
@@ -38,7 +38,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-medium sm:text-5xl">Gems</h1>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link href="/admin/imports" className={textLinkStyles}>
+          <Link href="/admin/imports" className={actionLinkStyles}>
             Import or export a spreadsheet
           </Link>
           <Link href="/admin/gems/new" className={buttonStyles.primary}>
@@ -52,7 +52,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
         action="/admin/gems"
         role="search"
         aria-label="Gems"
-        className="mt-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+        className="mt-8 grid grid-cols-[minmax(0,1fr)] items-end gap-4 min-[23rem]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[2fr_1fr_1fr_1fr_auto]"
       >
         <TextField
           marker=""
@@ -98,7 +98,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
       <p className="mt-8 flex flex-wrap gap-x-6">
         <span>{total === 1 ? "1 gem" : `${total} gems`}</span>
         {filtered && (
-          <Link href="/admin/gems" className={textLinkStyles}>
+          <Link href="/admin/gems" className={actionLinkStyles}>
             Clear search and filters
           </Link>
         )}
@@ -123,7 +123,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
       {pages > 1 && (
         <nav aria-label="Pages" className="mt-8 flex items-center gap-6">
           {query.page > 1 && (
-            <Link href={address(query, query.page - 1)} className={textLinkStyles}>
+            <Link href={address(query, query.page - 1)} className={actionLinkStyles}>
               Previous
             </Link>
           )}
@@ -131,7 +131,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
             Page {query.page} of {pages}
           </span>
           {query.page < pages && (
-            <Link href={address(query, query.page + 1)} className={textLinkStyles}>
+            <Link href={address(query, query.page + 1)} className={actionLinkStyles}>
               Next
             </Link>
           )}

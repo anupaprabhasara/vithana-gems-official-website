@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { socialNetworks } from "@/lib/content";
 import type { PublicBrand } from "@/server/public-content";
-import { textLinkStyles } from "../ui/button";
+import { actionLinkStyles } from "../ui/button";
 
 const tones = {
   navy: {
@@ -10,7 +10,7 @@ const tones = {
     list: "flex flex-wrap gap-x-12 gap-y-4",
   },
   white: {
-    link: `${textLinkStyles} inline-flex min-h-11 items-center`,
+    link: actionLinkStyles,
     text: "",
     list: "flex flex-col gap-4",
   },

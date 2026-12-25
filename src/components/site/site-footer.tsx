@@ -31,7 +31,7 @@ async function FooterContent({ navigation }: { navigation: SiteNavigation }) {
 }
 
 const linkStyles =
-  "inline-flex min-h-11 items-center text-white/85 decoration-gold underline-offset-4 hover:text-white hover:underline";
+  "inline-flex min-h-11 items-center text-white/85 wrap-anywhere decoration-gold underline-offset-4 hover:text-white hover:underline";
 
 /** Sits on navy. */
 export function BrandDetails({ brand }: { brand: PublicBrand }) {
@@ -49,7 +49,7 @@ export function FooterLinks({ groups }: { groups: SiteLinks["footer"] }) {
   return (
     <nav
       aria-label="Footer"
-      className="grid gap-8 border-t border-white/20 pt-8 min-[30rem]:grid-cols-2 lg:grid-cols-4"
+      className="grid gap-x-6 gap-y-8 border-t border-white/20 pt-8 min-[22rem]:grid-cols-2 lg:grid-cols-4"
     >
       {groups.map(({ title, links }, index) => (
         <div key={index}>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UploadForm } from "@/components/admin/transfers/upload-form";
-import { buttonStyles, textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/form";
 import { publicationLabels, publicationStates, stockLabels, stockStates } from "@/lib/gem";
 import { sriLankanTime } from "@/lib/time";
@@ -85,7 +85,7 @@ export default async function ImportsPage() {
               key={value}
               download
               href={`/api/admin/imports/template?format=${value}`}
-              className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+              className={actionLinkStyles}
             >
               Empty template, {label}
             </a>
@@ -140,7 +140,7 @@ export default async function ImportsPage() {
               <li key={id} className="border-b border-line py-3">
                 <Link
                   href={`/admin/imports/${id}`}
-                  className={`${textLinkStyles} font-semibold wrap-anywhere`}
+                  className={`${actionLinkStyles} font-semibold wrap-anywhere`}
                 >
                   {kind === "restore" ? `Undo of ${fileName}` : fileName}
                 </Link>

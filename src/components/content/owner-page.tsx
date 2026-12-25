@@ -9,11 +9,10 @@ import type { PublicPage } from "@/server/public-content";
 import { GalleryFrame } from "../gem/gallery-frame";
 import { splitHome } from "../home/opening";
 import { Breadcrumbs } from "../site/breadcrumbs";
-import { textLinkStyles } from "../ui/button";
+import { actionLinkStyles } from "../ui/button";
 import { Blocks, PageContent, Prose, sectionId } from "./page-content";
 
 const titleStyles = "text-5xl leading-none font-medium wrap-anywhere sm:text-6xl";
-const linkStyles = `${textLinkStyles} inline-flex min-h-11 items-center`;
 
 /** Says nothing about a page that is not published. */
 export async function ownerPageMetadata(page: OwnerPage): Promise<Metadata> {
@@ -66,7 +65,7 @@ async function Published({ page }: { page: OwnerPage }) {
           <ul className="mt-2 flex flex-wrap gap-x-10">
             {related.map((other) => (
               <li key={other}>
-                <Link href={sitePages[other].href} className={linkStyles}>
+                <Link href={sitePages[other].href} className={actionLinkStyles}>
                   {sitePages[other].label}
                 </Link>
               </li>

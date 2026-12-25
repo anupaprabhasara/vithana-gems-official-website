@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { formatCarats, type PublicGem } from "@/lib/gem";
-import { textLinkStyles } from "../ui/button";
+import { actionLinkStyles } from "../ui/button";
 import { GemFacts } from "./gem-facts";
 import { GemGallery } from "./gem-gallery";
 import { StatusLabel } from "./status-label";
@@ -51,7 +51,7 @@ export function GemDetail({
             href={reportHref}
             target="_blank"
             rel="noopener"
-            className={`${textLinkStyles} mt-2 inline-flex min-h-11 items-center`}
+            className={`${actionLinkStyles} mt-2`}
           >
             View the laboratory report (opens a new tab)
           </a>
@@ -79,8 +79,13 @@ const layout = "flex flex-col gap-y-6 lg:grid lg:grid-cols-2 lg:gap-x-14";
 
 export function GemDetailSkeleton() {
   return (
-    <div role="status">
+    // As high as the screen, so that the footer does not come into view and leave again.
+    <div role="status" className="min-h-dvh">
       <span className="sr-only">Loading gemstone</span>
+      {/* The place of the trail above the stone. */}
+      <div aria-hidden="true" className="mb-4 flex h-11 items-center motion-safe:animate-pulse">
+        <div className="h-5 w-64 bg-line" />
+      </div>
       <div
         aria-hidden="true"
         className={`${layout} motion-safe:animate-pulse`}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GemEditor } from "@/components/admin/gems/gem-editor";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { emptyGemForm } from "@/lib/gem-form";
 import { requireAdminPage } from "@/server/admin/access";
 import { listCategories } from "@/server/admin/categories";
@@ -15,7 +15,7 @@ export default async function NewGemPage() {
   const [categories, files] = await Promise.all([listCategories(), listEvidenceFiles(null)]);
   return (
     <>
-      <Link href="/admin/gems" className={textLinkStyles}>
+      <Link href="/admin/gems" className={actionLinkStyles}>
         Back to gems
       </Link>
       <h1 className="mt-4 text-4xl font-medium sm:text-5xl">Add a gem</h1>

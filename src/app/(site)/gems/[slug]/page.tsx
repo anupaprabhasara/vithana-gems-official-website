@@ -11,7 +11,7 @@ import { Price } from "@/components/gem/price";
 import { CountView } from "@/components/measure";
 import { SaveControls } from "@/components/saved/save-controls";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { JsonLd } from "@/components/site/json-ld";
 import { gemHref } from "@/lib/catalogue";
@@ -49,13 +49,15 @@ export default function GemPage({ params, searchParams }: Props) {
 }
 
 async function Listing({ params, searchParams }: Props) {
-  const found = await lookUp((await params).slug);
+  const { slug } = await params;
+  // Both reads belong to this visit, not to the part of the page prepared in advance.
+  await io();
+  const [found, { phoneOrWhatsApp }] = await Promise.all([lookUp(slug), getServerSettings()]);
   // The proxy has answered page loads already; this is for links in the site.
   if (!found) notFound();
   if (found.kind === "redirect") permanentRedirect(gemHref(found.slug));
   const { gem } = found;
   const { reference, name, cover, prices, quotable } = gem;
-  const { phoneOrWhatsApp } = await getServerSettings();
   return (
     <>
       <CountView gem={reference} />
@@ -115,7 +117,7 @@ async function Guides() {
           <li key={page}>
             <Link
               href={sitePages[page].href}
-              className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+              className={actionLinkStyles}
             >
               {sitePages[page].label}
             </Link>
@@ -140,7 +142,12 @@ async function SimilarGems({
       </h2>
       <div className="grid grid-cols-1 gap-x-6 gap-y-10 min-[30rem]:grid-cols-2 lg:grid-cols-4">
         {gems.map((gem) => (
-          <GemCard key={gem.reference} gem={gem} headingLevel="h3" />
+          <GemCard
+            key={gem.reference}
+            gem={gem}
+            headingLevel="h3"
+            sizes="(min-width: 64rem) 18rem, (min-width: 30rem) 50vw, 100vw"
+          />
         ))}
       </div>
     </section>

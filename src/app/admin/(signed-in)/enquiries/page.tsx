@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
 import { z } from "zod";
-import { buttonStyles, textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { SelectField, TextField } from "@/components/ui/form";
 import { enquiryKinds, enquiryStates, type EnquiryKind } from "@/lib/enquiry";
@@ -90,7 +90,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
         action={PATH}
         role="search"
         aria-label="Enquiries"
-        className="mt-8 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]"
+        className="mt-8 grid grid-cols-[minmax(0,1fr)] items-end gap-4 min-[23rem]:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]"
       >
         {kind !== "quotation" && <input type="hidden" name="kind" value={kind} />}
         <TextField
@@ -142,7 +142,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
       <p className="mt-8 flex flex-wrap gap-x-6">
         <span>{total === 1 ? "1 enquiry" : `${total} enquiries`}</span>
         {filtered && (
-          <Link href={everything} className={textLinkStyles}>
+          <Link href={everything} className={actionLinkStyles}>
             Clear search and filters
           </Link>
         )}
@@ -169,7 +169,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
       {pages > 1 && (
         <nav aria-label="Pages" className="mt-8 flex items-center gap-6">
           {query.page > 1 && (
-            <Link href={address(query, query.page - 1)} className={textLinkStyles}>
+            <Link href={address(query, query.page - 1)} className={actionLinkStyles}>
               Previous
             </Link>
           )}
@@ -177,7 +177,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
             Page {query.page} of {pages}
           </span>
           {query.page < pages && (
-            <Link href={address(query, query.page + 1)} className={textLinkStyles}>
+            <Link href={address(query, query.page + 1)} className={actionLinkStyles}>
               Next
             </Link>
           )}

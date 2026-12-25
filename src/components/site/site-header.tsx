@@ -42,9 +42,9 @@ export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
           )}
         </div>
         <Wordmark />
-        <div className="flex items-center justify-end lg:gap-2">
+        <div className="flex items-center justify-end lg:gap-2 xl:gap-6">
           {navigation.currency && (
-            <div className="hidden lg:mr-2 lg:block">
+            <div className="hidden lg:mr-2 lg:block xl:mr-0">
               <CurrencySelector />
             </div>
           )}

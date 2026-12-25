@@ -17,11 +17,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
       <header className="surface-navy border-b border-gold/60">
-        <div className="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
-          <p className="font-serif text-2xl font-semibold">
+        <div className="shell flex flex-wrap items-center justify-between gap-x-3 py-3">
+          <p className="font-serif text-lg font-semibold min-[23rem]:text-xl sm:text-2xl">
             Vithana Gems <span className="text-gold">Admin</span>
           </p>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4 sm:gap-5">
             <Link
               href="/"
               className="inline-flex min-h-11 items-center hover:text-gold"
@@ -32,7 +32,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <nav aria-label="Admin" className="border-t border-white/20">
-          <ul className="shell flex flex-wrap gap-x-8">
+          <ul className="shell flex flex-wrap gap-x-6 sm:gap-x-8">
             {adminSections.map(({ href, label }) => (
               <li key={href}>
                 <NavLink

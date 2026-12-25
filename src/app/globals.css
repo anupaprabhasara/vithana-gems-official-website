@@ -50,6 +50,14 @@
     outline: none;
   }
 
+  /* The only motion on the site: colours of what is pointed at or chosen. */
+  a,
+  button,
+  summary {
+    transition: 150ms ease-out;
+    transition-property: color, background-color, border-color, text-decoration-color, opacity;
+  }
+
   h1,
   h2,
   h3 {
@@ -63,6 +71,15 @@
     html:has(.action-bar > button) {
       scroll-padding-bottom: 6rem;
     }
+  }
+
+  /*
+   * The same for the bar of a form, in the page or in a drawer. A scroll margin on the
+   * fields would not do: in a text area the browser scrolls to the caret, not the field.
+   */
+  html:has(.sticky-bar),
+  dialog:has(.sticky-bar) {
+    scroll-padding-bottom: 7rem;
   }
 
   /* A modal dialog is open: hold the page still behind it. */
@@ -88,8 +105,15 @@
     max(1.25rem, env(safe-area-inset-right));
 
   @media (width >= 48rem) {
-    padding-inline: 2.5rem;
+    padding-inline: max(2.5rem, env(safe-area-inset-left))
+      max(2.5rem, env(safe-area-inset-right));
   }
+}
+
+/* Buttons that stay at the bottom while the form around them scrolls. */
+@utility sticky-bar {
+  position: sticky;
+  bottom: 0;
 }
 
 /*

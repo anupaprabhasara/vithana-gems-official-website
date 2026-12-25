@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import * as actions from "@/app/admin/(signed-in)/media/actions";
 import { formatFileSize, mediaRules, type AssetView } from "@/lib/media";
-import { buttonStyles, textLinkStyles } from "../../ui/button";
+import { actionLinkStyles, buttonStyles } from "../../ui/button";
 import { TextField } from "../../ui/form";
 import { stateLabels } from "./labels";
 import { useTask } from "./use-task";
@@ -85,7 +85,7 @@ export function AssetReview({
                 href={fileUrl(id, "full")}
                 target="_blank"
                 rel="noreferrer"
-                className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+                className={actionLinkStyles}
               >
                 Open at full size
               </a>
@@ -93,7 +93,7 @@ export function AssetReview({
             <a
               href={fileUrl(id, "original")}
               download
-              className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+              className={actionLinkStyles}
             >
               Download original
             </a>

@@ -10,7 +10,7 @@ import { GalleryFrame } from "../gem/gallery-frame";
 import { FactValue, gemFacts } from "../gem/gem-facts";
 import { Price } from "../gem/price";
 import { StatusLabel } from "../gem/status-label";
-import { buttonStyles, textLinkStyles } from "../ui/button";
+import { actionLinkStyles, buttonStyles } from "../ui/button";
 import { EmptyState, Notice, RetryMessage } from "../ui/feedback";
 import {
   CatalogueLink,
@@ -86,7 +86,7 @@ export function Comparison() {
           <p>A comparison needs two to {savedLimits.compare}.</p>
           <Link
             href={sitePages.gems.href}
-            className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+            className={actionLinkStyles}
           >
             Explore gemstones
           </Link>
@@ -158,7 +158,7 @@ function Table({
               {gems.map((gem) => (
                 <th key={gem.reference} scope="col" className={`${cell} text-left font-normal`}>
                   <span className="block text-slate">{gem.reference}</span>{" "}
-                  <span className="block font-serif text-xl leading-tight font-semibold sm:text-2xl">
+                  <span className="block font-serif text-xl leading-tight font-semibold lg:text-2xl">
                     {gem.name}
                   </span>
                 </th>
@@ -182,11 +182,11 @@ function Table({
             ))}
             {row("Actions", (gem) => (
               <div className="flex flex-col items-start">
-                <Link href={gemHref(gem.slug)} className={actionStyles}>
+                <Link href={gemHref(gem.slug)} className={actionLinkStyles}>
                   View gemstone<span className="sr-only"> {gem.name}</span>
                 </Link>
                 {gem.quotable && (
-                  <Link href={quotationHref(gem.slug)} className={actionStyles}>
+                  <Link href={quotationHref(gem.slug)} className={actionLinkStyles}>
                     Request a quotation<span className="sr-only"> {gem.name}</span>
                   </Link>
                 )}
@@ -202,8 +202,6 @@ function Table({
     </section>
   );
 }
-
-const actionStyles = `${textLinkStyles} inline-flex min-h-11 items-center`;
 
 export function ComparisonSkeleton() {
   return (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { NO_DATA } from "@/lib/report";
-import { textLinkStyles } from "../ui/button";
+import { actionLinkStyles } from "../ui/button";
 
 export function ReportSection({
   id,
@@ -76,7 +76,7 @@ export function BarTable({
           <tr key={key}>
             <th scope="row" className="w-full border-b border-line py-3 text-left font-normal wrap-anywhere">
               {href ? (
-                <Link href={href} className={textLinkStyles}>
+                <Link href={href} className={actionLinkStyles}>
                   {label}
                 </Link>
               ) : (

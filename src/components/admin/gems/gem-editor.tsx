@@ -223,8 +223,7 @@ export function GemEditor({
   };
 
   return (
-    <div ref={root} // The scroll margin keeps a focused field clear of the save bar.
-      className="mt-6 flex flex-col gap-12 [&_:is(input,select,textarea,button,a)]:scroll-mb-28">
+    <div ref={root} className="mt-6 flex flex-col gap-12">
       <div ref={status} tabIndex={-1} className="empty:hidden">
         {conflict ? (
           <ConflictNotice
@@ -401,7 +400,7 @@ export function GemEditor({
       )}
 
       {!archived && (
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-white py-4">
+        <div className="sticky-bar flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-white py-4">
           <button
             type="button"
             aria-disabled={pending || conflict || !dirty}

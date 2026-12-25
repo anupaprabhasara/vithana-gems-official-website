@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 19 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 20 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 20, responsive design, motion and accessibility (`/vithana next`).
+**Next step:** Part 21, security, privacy and recovery (`/vithana next`).
 
 ## Checklist
 
@@ -25,7 +25,7 @@
 - [x] 17 Build safe spreadsheet catalogue transfers: **verified** locally
 - [x] 18 Build dashboard reporting and follow-up views: **verified** locally
 - [x] 19 Set up SEO and link sharing: **verified** locally; search tools and real link previews wait for release
-- [ ] 20 Refine responsive design, motion and accessibility
+- [x] 20 Refine responsive design, motion and accessibility: **verified** locally; real devices, screen readers and field speed wait
 - [ ] 21 Review security, privacy and recovery
 - [ ] 22 Automate end-to-end tests and continuous integration
 - [ ] 23 Prepare real content and configuration
@@ -140,6 +140,9 @@
 - "noindex" depends on the host name alone, set in `next.config.ts`. `robots.txt` blocks nothing, so that "noindex" can be read.
 - The sitemap gives no dates: a stone's record also changes with each quotation request, which is private.
 - A report covers at most 366 days, and MongoDB does the adding up.
+- On screens below 1024 pixels the orders of the catalogue are behind one button beside the filters. It is a plain disclosure and works without a script. The number of stones and the active filters share one line, so a first filter does not push the stones down.
+- `axe-core` 4.14.1 (development only, MPL 2.0) was added for automatic accessibility tests. It was already installed as part of the linter and never reaches visitors.
+- Scroll padding, not scroll margins, keeps fields clear of the bars at the bottom, because in a text area the browser scrolls to the caret and ignores margins.
 
 ## Notes for later parts
 
@@ -154,7 +157,6 @@
 - Existing databases need `pnpm db:indexes` again since Part 18 (daily totals), Part 17 (imports) and Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
 - Part 21: decide how long enquiries are kept.
 - Any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
-- Part 20: on phones the five or six orders fill up to three rows above the results. Consider something shorter.
 - `findSimilarGems` ranks every available stone in the database for each page view. Look again if stock ever passes some 20,000.
 - Part 21: the suggested privacy text names the `currency` cookie, the two lists in the browser and the hourly counts. Check it against the final behaviour.
 - Part 21: imported files and their reviews are kept without an end. Decide how long.
@@ -530,6 +532,52 @@ Not tested: real crawlers, link previews in real apps, Google's Rich Results Tes
 
 Changed paths: `src/lib/{seo,site,catalogue}.ts`, `src/app/{layout.tsx,robots.ts,sitemap.ts,favicon.ico,icon.png,apple-icon.png}`, `src/app/(site)/{page,gems/page,gems/[slug]/page,wishlist/page,compare/page}.tsx`, `src/components/site/{breadcrumbs,json-ld}.tsx`, `src/components/gem/gem-facts.tsx`, `src/server/{content,gems}.ts`, `public/share.png`, `next.config.ts`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
+## Part 20 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .`, `tsc --noEmit` | Pass, no warnings |
+| Unit tests | 123 passed |
+| Integration tests | 176 passed, run alone |
+| `next build` | Pass |
+| Browser tests | 332 passed and 6 skipped, in three groups with servers and databases of their own (168, 106 and 58) |
+
+All checks ran in temporary copies without `.env.local`, because `pnpm dev` was open here. Skipped are the four tests named in Part 14, and two in WebKit: tabbing through a page, and layout shifts, which Safari does not report. The first full run had eight failures: two from the ports of the test copies, three from wrong assumptions of tests (the new test file twice, and the home page test, which needed the new sort button), two time limits while the development server was compiling, and one WebKit sign-in whose code was refused, as in Part 18. The server log also showed a prerender error caused by a change of this part on the gem page. All were settled before the last run, which had no failures and no such error. After it, only the category links were given a least width of 24 pixels; the build and the layout tests then passed again.
+
+37 pages and states were captured at 320, 375, 390, 768, 1024, 1440 and 1920 pixels and at 844 by 390, before and after, with a very long name and very large prices. Overview sheets of 22 of them were looked at before, and of 12 after.
+
+Found and corrected:
+
+- The focus could disappear behind the Apply bar of the filters and the Save bar of the gem editor (WCAG 2.4.11).
+- A stone's page moved while loading on a desktop. The space above it and the footer now keep their place.
+- On a phone held sideways, content reached under the notch.
+- Sorting, filtering and searching showed nothing while waiting.
+- The orders filled up to three rows on phones, and the first filter pushed the stones down.
+- In the header at 1280 pixels and more, the count of Compare touched the word Wishlist.
+- Standing links in the administration were 22 to 28 pixels high. Its search fields took one row each on phones.
+- Catalogue photographs on desktops were larger than needed.
+
+Speed in the laboratory: median of five loads, Chromium, production build and database on this computer. "Phone" is 390 pixels with a processor four times slower, 1.6 Mbit/s and 150 ms delay.
+
+| Page | LCP before | LCP after | CLS before | CLS after |
+| --- | --- | --- | --- | --- |
+| Home, phone | 896 ms | 784 ms | 0 | 0 |
+| Catalogue, phone | 848 ms | 792 ms | 0 | 0 |
+| Stone, phone | 1096 ms | 836 ms | 0 | 0 |
+| Home, desktop | 352 ms | 348 ms | 0 | 0 |
+| Catalogue, desktop | 372 ms | 376 ms | 0 | 0 |
+| Stone, desktop | 344 ms | 348 ms | 0.092 | 0 |
+
+The desktop loading times did not change. Photographs of the catalogue on a desktop went from 141 to 80 KB. No long tasks blocked the page. INP was not measured, and none of these are field results.
+
+Also checked by program: every tab stop of eleven pages at three sizes, the page position behind the menu, the forms on a screen 340 pixels high as with an open keyboard, slow answers, and a zoom of 200% as a width of 640 pixels.
+
+Known limits: another category or search moves stones that are in both lists to new places. With text alone enlarged to 200% on a 390-pixel phone the header is too wide; zooming the page is fine.
+
+Not tested: real phones, tablets, notches and keyboards, screen readers, real photographs, and Safari's own speed.
+
+Changed paths: `src/app/globals.css`, `src/app/(site)/gems/`, `src/app/admin/(signed-in)/`, `src/app/{not-found,dev/components/preview}.tsx`, `src/components/catalogue/{filter-panel,sort-menu}.tsx`, `src/components/ui/{button.ts,link-pending.tsx}`, `src/components/{admin,content,gem,home,saved,site}/`, `src/components/currency.tsx`, `playwright.config.ts`, `package.json`, `pnpm-lock.yaml`, `tests/e2e/{layout,home}.spec.ts`, `docs/vithana/`.
+
 ## Pending external checks
 
 
@@ -544,6 +592,7 @@ Changed paths: `src/lib/{seo,site,catalogue}.ts`, `src/app/{layout.tsx,robots.ts
 - Atlas, Parts 10, 11, 17 and 18: run `pnpm db:indexes --from-env` again for the inbox, content, import and daily total indexes.
 - Reports: real field readings and live totals exist only after release. The median needs MongoDB 7 or newer; check the Atlas version.
 - Spreadsheets: open an export and a template in real Excel, save, and upload them. Import a large file with Atlas and Vercel Blob, where each line takes longer than on this computer.
+- Layout: try the site on a real iPhone and Android phone, upright and sideways, with the keyboard open, and with VoiceOver or TalkBack.
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.

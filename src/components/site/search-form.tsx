@@ -3,6 +3,7 @@
 import Form from "next/form";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useId } from "react";
+import { useFormStatus } from "react-dom";
 import { MAX_SEARCH } from "@/lib/catalogue";
 import { sitePages } from "@/lib/site";
 import { Icon } from "../ui/icon";
@@ -45,13 +46,21 @@ function SearchBox({ words }: { words: string }) {
         placeholder="Search by name or ID"
         className="min-h-11 w-full min-w-0 bg-transparent px-1 placeholder:text-white/75"
       />
-      <button
-        type="submit"
-        aria-label="Search"
-        className="flex size-11 flex-none cursor-pointer items-center justify-center hover:text-gold"
-      >
-        <Icon name="search" />
-      </button>
+      <SearchButton />
     </Form>
+  );
+}
+
+function SearchButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      aria-label="Search"
+      aria-busy={pending}
+      className="flex size-11 flex-none cursor-pointer items-center justify-center hover:text-gold aria-busy:text-gold aria-busy:opacity-60"
+    >
+      <Icon name="search" />
+    </button>
   );
 }

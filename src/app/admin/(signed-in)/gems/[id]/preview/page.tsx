@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GemDetail } from "@/components/gem/gem-detail";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { formatMoney } from "@/lib/money";
 import { requireAdminPage } from "@/server/admin/access";
@@ -18,7 +18,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/gems/[id
   if (!gem || !editor) notFound();
   return (
     <>
-      <Link href={`/admin/gems/${id}`} className={textLinkStyles}>
+      <Link href={`/admin/gems/${id}`} className={actionLinkStyles}>
         Back to editing
       </Link>
       <div className="mt-4">

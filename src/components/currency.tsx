@@ -157,7 +157,7 @@ function CurrencyButtons({
   pending?: boolean;
 }) {
   return (
-    <div role="group" aria-label="Currency" aria-busy={pending} className="flex">
+    <div role="group" aria-label="Currency" aria-busy={pending} className="flex transition-opacity aria-busy:opacity-60">
       {currencies.map((code) => (
         <button
           key={code}

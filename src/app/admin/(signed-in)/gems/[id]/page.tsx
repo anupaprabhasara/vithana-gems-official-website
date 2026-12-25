@@ -5,7 +5,7 @@ import { GemEditor } from "@/components/admin/gems/gem-editor";
 import { ReportEditor } from "@/components/admin/media/gallery-editor";
 import { GemPhotographs } from "@/components/admin/media/gem-media";
 import { StatusLabel } from "@/components/gem/status-label";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { publicationLabels } from "@/lib/gem";
 import { requireAdminPage } from "@/server/admin/access";
 import { listCategories } from "@/server/admin/categories";
@@ -27,7 +27,7 @@ export default async function EditGemPage({ params }: PageProps<"/admin/gems/[id
   const editable = saved.publication !== "archived";
   return (
     <>
-      <Link href="/admin/gems" className={textLinkStyles}>
+      <Link href="/admin/gems" className={actionLinkStyles}>
         Back to gems
       </Link>
       <h1 className="mt-4 text-4xl font-medium wrap-anywhere sm:text-5xl">{saved.values.name}</h1>

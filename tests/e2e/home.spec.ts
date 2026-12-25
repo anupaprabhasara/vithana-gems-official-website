@@ -18,7 +18,7 @@ test("every link on the home page works", async ({ page, request }) => {
   }
 });
 
-test("a category leads to its own stones and back to all", async ({ page }) => {
+test("a category leads to its own stones and back to all", async ({ page, isMobile }) => {
   await page.goto("/");
   const row = section(page, "Explore by category").getByRole("link", { name: /^Demo Garnets/ });
   const count = Number(/(\d+) gemstones/.exec((await row.textContent())!)![1]);
@@ -29,6 +29,7 @@ test("a category leads to its own stones and back to all", async ({ page }) => {
   await expect(categories.locator("[aria-current]")).toHaveText("Demo Garnets");
 
   // The category stays when the order and the currency change.
+  if (isMobile) await page.getByText("Sort: Newest").click();
   await page.getByRole("link", { name: "Price, low to high" }).click();
   await expect(page).toHaveURL("/gems?category=demo-garnets&sort=price-asc");
   await choose(page, "LKR");

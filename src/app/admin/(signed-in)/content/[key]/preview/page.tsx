@@ -8,7 +8,7 @@ import { GemCard, gemGridStyles } from "@/components/gem/gem-card";
 import { HomeOpening, splitHome } from "@/components/home/opening";
 import { Story } from "@/components/home/sections";
 import { BrandDetails, FooterLinks } from "@/components/site/site-footer";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { contentTitles, parseContentKey } from "@/lib/content";
 import { requireAdminPage } from "@/server/admin/access";
@@ -31,7 +31,7 @@ export default async function ContentPreviewPage({
   if (!preview) notFound();
   return (
     <>
-      <Link href={`/admin/content/${key}`} className={textLinkStyles}>
+      <Link href={`/admin/content/${key}`} className={actionLinkStyles}>
         Back to editing
       </Link>
       <div className="mt-4">

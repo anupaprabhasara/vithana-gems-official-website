@@ -51,7 +51,8 @@ Royal luxury: deep navy, restrained gold and white. The values live in `src/app/
 - **Photos:** square frames that hold their space. The whole stone is shown, never cropped. A click or tap on a stone's photograph opens it on the whole screen, on navy, with zoom.
 - **Home page:** words and photograph stand side by side and never overlap. Categories are an index of names, featured stones are cards and newest stones are rows, so sections do not repeat. The header stays on screen; on wide screens only its row of links does.
 - **Controls:** at least 44 pixels high. The focus ring is navy on white and gold on navy, through `surface-white` and `surface-navy`.
-- **Motion:** short colour changes only, and none when the visitor asks for reduced motion.
+- **Motion:** short colour changes only, set once in `globals.css`, and none when the visitor asks for reduced motion.
+- **Waiting:** a link or button whose answer takes time turns paler at once (`LinkPending`, `aria-busy`). A loading placeholder is as high as the screen, so the footer does not jump.
 - **Wording:** a missing fact is stated ("Weight not specified"), never guessed.
 
 ## Stack
@@ -82,6 +83,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - Public pages go in `src/app/(site)`, which supplies the header and footer. The pages in `ownerPages` in `src/lib/site.ts` exist only while the owner has published them: `src/proxy.ts` answers 404 otherwise, and links come from `openPages` in `src/server/content.ts`. Never link to one of them without checking `openPages`.
 - Read the currency through `savedCurrency` on the server and `useCurrency` in the browser, inside a Suspense boundary. Call `await io();` before a public database read in a page. A page whose address may not exist needs its 404 from `src/proxy.ts`.
 - A catalogue address is read and written only by `parseCatalogueQuery` and `catalogueHref` in `src/lib/catalogue.ts`. A new filter on a fact that `toPublicGem` may hide needs the same rule in `stated` in `src/server/catalogue.ts`.
+- A text link that stands alone uses `actionLinkStyles` (44 pixels high); `textLinkStyles` is for links inside a sentence. Buttons that stay at the bottom of a form use `sticky-bar`, which keeps the focused field clear of them. New kinds of page belong in `tests/e2e/layout.spec.ts`.
 - Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
 - Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action and route handler there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Only signing in and out are open to everyone. See `docs/vithana/ADMIN-ACCESS.md`. Storefront code never imports from these folders.

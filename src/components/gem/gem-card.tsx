@@ -11,17 +11,21 @@ import { StatusLabel } from "./status-label";
 export const gemGridStyles =
   "grid grid-cols-1 gap-x-6 gap-y-10 min-[30rem]:grid-cols-2 lg:grid-cols-3 lg:gap-x-8";
 
-const sizes = "(min-width: 64rem) 25rem, (min-width: 30rem) 50vw, 100vw";
+/** For three stones side by side on wide screens. */
+const threeAcross = "(min-width: 64rem) 24rem, (min-width: 30rem) 50vw, 100vw";
 
 export function GemCard({
   gem,
   headingLevel: Heading = "h2",
   eager,
+  sizes = threeAcross,
   controls = <SaveControls gem={gem} />,
 }: {
   gem: PublicGem;
   headingLevel?: "h2" | "h3";
   eager?: boolean;
+  /** How wide the photograph is drawn, when the grid is another one. */
+  sizes?: string;
   /** Buttons below the price. */
   controls?: ReactNode;
 }) {

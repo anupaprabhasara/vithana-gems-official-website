@@ -13,7 +13,7 @@ const siteURL = "http://127.0.0.1:3100";
 const previewURL = `${DEVELOPMENT_URL}/dev/components`;
 const previewTests = "**/preview.spec.ts";
 // Both need the production build with a database.
-const adminTests = ["**/admin.spec.ts", "**/catalogue.spec.ts", "**/search.spec.ts", "**/home.spec.ts"];
+const adminTests = ["**/admin.spec.ts", "**/layout.spec.ts", "**/catalogue.spec.ts", "**/search.spec.ts", "**/home.spec.ts"];
 // These use the same database and change it, so they wait for the tests above.
 const enquiryTests = ["**/enquiries.spec.ts", "**/gem-detail.spec.ts", "**/saved.spec.ts"];
 // The sales demo sells VG-001 and counts new requests, so it runs alone at the end.

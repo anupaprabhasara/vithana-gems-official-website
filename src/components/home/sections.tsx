@@ -10,12 +10,12 @@ import { GalleryFrame } from "../gem/gallery-frame";
 import { GemCard, gemGridStyles } from "../gem/gem-card";
 import { Price } from "../gem/price";
 import { SaveControls } from "../saved/save-controls";
-import { textLinkStyles } from "../ui/button";
+import { actionLinkStyles } from "../ui/button";
 
 // Every section leaves itself out when it has nothing to show.
 
 const headingStyles = "text-4xl leading-tight font-medium sm:text-5xl";
-const linkStyles = `${textLinkStyles} inline-flex min-h-11 items-center`;
+const linkStyles = actionLinkStyles;
 
 function Section({
   id,
@@ -201,7 +201,7 @@ function Step({
     <li className="flex min-w-0 flex-col items-start gap-2 border-l-2 border-gold pl-6">
       <h3 className="text-2xl font-semibold wrap-anywhere">{title}</h3>
       {text && <p className="max-w-prose wrap-anywhere">{text}</p>}
-      <Link href={href} className={linkStyles}>
+      <Link href={href} className={actionLinkStyles}>
         {label}
       </Link>
     </li>

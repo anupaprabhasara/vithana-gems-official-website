@@ -12,7 +12,7 @@ import { stockMoves, type PublicationState, type StockState } from "@/lib/gem";
 import type { SavedGem } from "@/lib/gem-form";
 import type { Problem } from "@/server/operations";
 import { StatusLabel } from "../../gem/status-label";
-import { buttonStyles, textLinkStyles } from "../../ui/button";
+import { actionLinkStyles, buttonStyles } from "../../ui/button";
 import { SelectField, TextField } from "../../ui/form";
 import { useTask } from "../media/use-task";
 
@@ -115,7 +115,7 @@ export function PublicationControls({ id, saved, problems, blocked }: Props & { 
         )}
         <Link
           href={`/admin/gems/${id}/preview`}
-          className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+          className={actionLinkStyles}
         >
           Preview
         </Link>

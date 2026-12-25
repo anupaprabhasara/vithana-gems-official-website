@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContentEditor } from "@/components/admin/content/content-editor";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { contentTitles, isSuggestion, parseContentKey } from "@/lib/content";
 import { ownerPages } from "@/lib/site";
@@ -36,7 +36,7 @@ export default async function ContentItemPage({ params }: PageProps<"/admin/cont
     ownerPages.some((page) => page === key) && ["unpublished", "withdrawn"].includes(state);
   return (
     <>
-      <Link href="/admin/content" className={textLinkStyles}>
+      <Link href="/admin/content" className={actionLinkStyles}>
         All content
       </Link>
       <h1 className="mt-4 text-4xl font-medium sm:text-5xl">{contentTitles[key]}</h1>

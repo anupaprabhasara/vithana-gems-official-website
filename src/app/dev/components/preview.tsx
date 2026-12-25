@@ -8,7 +8,7 @@ import {
   GemGridSkeleton,
 } from "@/components/gem/gem-card";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
-import { buttonStyles, textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles, buttonStyles } from "@/components/ui/button";
 import { EmptyState, Notice, RetryMessage } from "@/components/ui/feedback";
 import { ActiveFilters, FilterGroup } from "@/components/ui/filters";
 import { SelectField, TextArea, TextField } from "@/components/ui/form";
@@ -98,7 +98,7 @@ function ButtonsDemo() {
       <button type="button" disabled className={buttonStyles.primary}>
         Disabled
       </button>
-      <a href="#main" className={textLinkStyles}>
+      <a href="#main" className={actionLinkStyles}>
         Text link
       </a>
       <span role="status">Pressed {presses} times</span>

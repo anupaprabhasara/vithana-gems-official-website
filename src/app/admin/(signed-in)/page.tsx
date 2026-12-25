@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { StatusLabel } from "@/components/gem/status-label";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { publicationLabels } from "@/lib/gem";
 import { sriLankanTime } from "@/lib/time";
@@ -25,7 +25,7 @@ export default async function OverviewPage() {
       <h1 className="text-4xl font-medium sm:text-5xl">Overview</h1>
       <p className="mt-3 flex flex-wrap gap-x-6">
         <span className="text-slate">As of {sriLankanTime(new Date())}, Sri Lankan time</span>
-        <Link href="/admin/reports" className={textLinkStyles}>
+        <Link href="/admin/reports" className={actionLinkStyles}>
           See the reports
         </Link>
       </p>
@@ -142,7 +142,7 @@ const line = "grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-2";
 function GemLink({ id, reference, name }: { id: string; reference: string; name: string }) {
   return (
     <p className="min-w-0 wrap-anywhere">
-      <Link href={`/admin/gems/${id}`} className={textLinkStyles}>
+      <Link href={`/admin/gems/${id}`} className={actionLinkStyles}>
         {name}
       </Link>{" "}
       <span className="text-slate">{reference}</span>
@@ -174,7 +174,7 @@ async function Drafts() {
       </ul>
       <Link
         href="/admin/gems?listing=draft"
-        className={`${textLinkStyles} mt-3 inline-flex min-h-11 items-center`}
+        className={`${actionLinkStyles} mt-3`}
       >
         Show all drafts
       </Link>
@@ -202,7 +202,7 @@ async function Recent() {
       </ul>
       <Link
         href="/admin/gems"
-        className={`${textLinkStyles} mt-3 inline-flex min-h-11 items-center`}
+        className={`${actionLinkStyles} mt-3`}
       >
         Show all gems, last changed first
       </Link>

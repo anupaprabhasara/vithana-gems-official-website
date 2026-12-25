@@ -4,6 +4,7 @@ import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { FilterPanel } from "@/components/catalogue/filter-panel";
+import { SortMenu } from "@/components/catalogue/sort-menu";
 import { PageContent } from "@/components/content/page-content";
 import { ClearedLimitsNotice, InPriceOrder } from "@/components/currency";
 import { GemCard, GemGridSkeleton } from "@/components/gem/gem-card";
@@ -12,6 +13,7 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { ActiveFilters } from "@/components/ui/filters";
+import { LinkPending } from "@/components/ui/link-pending";
 import {
   appliedFilters,
   catalogueHref,
@@ -100,14 +102,24 @@ async function Introduction() {
 
 /** Room for the filters beside two or three stones. */
 const layout = "grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-6 lg:grid-cols-[16rem_minmax(0,1fr)]";
+const photoSizes = "(min-width: 80rem) 18rem, (min-width: 64rem) 28rem, (min-width: 30rem) 50vw, 100vw";
 const gridStyles =
   "grid grid-cols-1 gap-x-6 gap-y-10 min-[30rem]:grid-cols-2 xl:grid-cols-3 xl:gap-x-8";
 
 function LoadingResults() {
   return (
-    <div className={layout}>
-      <div className="hidden lg:block" />
-      <GemGridSkeleton className={gridStyles} />
+    // As high as the screen, so that the footer does not come into view and leave again.
+    <div className="min-h-dvh">
+      {/* The places of the categories, the orders and the line above the stones. */}
+      <div className="mb-6 h-11" />
+      <div className={layout}>
+        <div className="h-11" />
+        <div>
+          <div className="mb-6 hidden h-13 lg:block" />
+          <div className="mb-6 h-11" />
+          <GemGridSkeleton className={gridStyles} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -162,13 +174,6 @@ async function Results({
   const filters = appliedFilters(query, facets, currency);
   const cards = (
     <div className="flex flex-col gap-8">
-      <p role="status" className="text-slate">
-        {total === 0
-          ? "No gemstones found"
-          : gems.length === 0
-            ? `${total} ${total === 1 ? "gemstone" : "gemstones"}`
-            : `Showing ${first} to ${first + gems.length - 1} of ${total}`}
-      </p>
       {total === 0 ? (
         <NothingFound {...{ query, filters, href }} removals={result.removals} />
       ) : gems.length === 0 ? (
@@ -186,7 +191,7 @@ async function Results({
         <>
           <div className={gridStyles}>
             {gems.map((gem, index) => (
-              <GemCard key={gem.reference} gem={gem} eager={index < 3} />
+              <GemCard key={gem.reference} gem={gem} eager={index < 3} sizes={photoSizes} />
             ))}
           </div>
           <Pagination
@@ -210,13 +215,34 @@ async function Results({
         <p className="max-w-prose text-lg wrap-anywhere">{category.description}</p>
       )}
       <div className={layout}>
-        <FilterPanel query={query} facets={facets} applied={filters.length} />
+        <FilterPanel
+          query={query}
+          facets={facets}
+          applied={filters.length}
+          beside={
+            <SortMenu current={gemSortLabels[query.sort]}>
+              <SortLinks query={query} href={href} className="flex flex-col" linkClassName="px-4" />
+            </SortMenu>
+          }
+        />
         <div className="flex min-w-0 flex-col gap-6">
-          <ActiveFilters
-            filters={filters.map(({ label, without }) => ({ label, href: href(without) }))}
-            clearHref={href(withoutFilters(query))}
-          />
-          <SortLinks query={query} href={href} />
+          <nav aria-label="Sort by" className="hidden border-b border-line pb-2 lg:block">
+            <SortLinks query={query} href={href} className="flex flex-wrap gap-x-6" />
+          </nav>
+          {/* One line, so that the first filter does not push the stones down. */}
+          <div className="flex min-h-11 flex-wrap items-center gap-x-6 gap-y-2">
+            <p role="status" className="text-slate">
+              {total === 0
+                ? "No gemstones found"
+                : gems.length === 0
+                  ? `${total} ${total === 1 ? "gemstone" : "gemstones"}`
+                  : `Showing ${first} to ${first + gems.length - 1} of ${total}`}
+            </p>
+            <ActiveFilters
+              filters={filters.map(({ label, without }) => ({ label, href: href(without) }))}
+              clearHref={href(withoutFilters(query))}
+            />
+          </div>
           {dependsOnCurrency(query) ? <InPriceOrder of={currency}>{cards}</InPriceOrder> : cards}
         </div>
       </div>
@@ -266,7 +292,7 @@ function NothingFound({
 }
 
 const choiceStyles =
-  "inline-flex min-h-11 items-center border-b-2 border-transparent wrap-anywhere hover:border-line aria-[current]:border-gold aria-[current]:font-semibold";
+  "inline-flex min-h-11 min-w-6 items-center border-b-2 border-transparent wrap-anywhere hover:border-line aria-[current]:border-gold aria-[current]:font-semibold has-data-pending:border-gold has-data-pending:opacity-60";
 
 function CategoryLinks({
   query,
@@ -290,6 +316,7 @@ function CategoryLinks({
               className={choiceStyles}
             >
               {name}
+              <LinkPending />
             </Link>
           </li>
         ))}
@@ -298,27 +325,38 @@ function CategoryLinks({
   );
 }
 
-function SortLinks({ query, href }: { query: CatalogueQuery; href: Href }) {
+function SortLinks({
+  query,
+  href,
+  className,
+  linkClassName = "",
+}: {
+  query: CatalogueQuery;
+  href: Href;
+  className: string;
+  linkClassName?: string;
+}) {
   return (
-    <nav aria-label="Sort by" className="border-b border-line pb-2">
-      <ul className="flex flex-wrap gap-x-6">
-        {gemSorts
-          .filter((sort) => sort !== "relevance" || query.q)
-          .map((sort) => (
-            <li key={sort}>
-              <Link
-                href={href({ ...query, sort, cursor: null })}
-                aria-current={sort === query.sort ? "true" : undefined}
-                className={choiceStyles}
-              >
-                {gemSortLabels[sort]}
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </nav>
+    <ul className={className}>
+      {gemSorts
+        .filter((sort) => sort !== "relevance" || query.q)
+        .map((sort) => (
+          <li key={sort}>
+            <Link
+              href={href({ ...query, sort, cursor: null })}
+              aria-current={sort === query.sort ? "true" : undefined}
+              className={`${choiceStyles} ${linkClassName}`}
+            >
+              {gemSortLabels[sort]}
+              <LinkPending />
+            </Link>
+          </li>
+        ))}
+    </ul>
   );
 }
+
+const pageLinkStyles = `${buttonStyles.secondary} has-data-pending:opacity-60`;
 
 function Pagination({ previous, next }: { previous: string | null; next: string | null }) {
   if (!previous && !next) return null;
@@ -328,13 +366,15 @@ function Pagination({ previous, next }: { previous: string | null; next: string 
       className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6"
     >
       {previous && (
-        <Link rel="prev" href={previous} className={buttonStyles.secondary}>
+        <Link rel="prev" href={previous} className={pageLinkStyles}>
           Previous
+          <LinkPending />
         </Link>
       )}
       {next && (
-        <Link rel="next" href={next} className={`${buttonStyles.secondary} ml-auto`}>
+        <Link rel="next" href={next} className={`${pageLinkStyles} ml-auto`}>
           Next
+          <LinkPending />
         </Link>
       )}
     </nav>

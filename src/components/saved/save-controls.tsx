@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { PublicGem } from "@/lib/gem";
 import { savedLimits, savedLists, type SavedList } from "@/lib/saved";
 import { sitePages } from "@/lib/site";
-import { textLinkStyles } from "../ui/button";
+import { actionLinkStyles } from "../ui/button";
 import { Icon } from "../ui/icon";
 import { addSaved, removeSaved, useSaved } from "./saved-gems";
 
@@ -56,7 +56,7 @@ export function SaveControls({
         <p role="status" className="mt-1">
           <Link
             href={sitePages.compare.href}
-            className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+            className={actionLinkStyles}
           >
             View comparison ({references!.length} of {savedLimits.compare})
           </Link>
@@ -67,7 +67,7 @@ export function SaveControls({
           Your {names[tried]} is full. It holds up to {savedLimits[tried]} gemstones.{" "}
           <Link
             href={sitePages[tried].href}
-            className={`${textLinkStyles} inline-flex min-h-11 items-center`}
+            className={actionLinkStyles}
           >
             Remove one first
           </Link>

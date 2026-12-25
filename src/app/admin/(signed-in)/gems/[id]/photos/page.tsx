@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReportEditor } from "@/components/admin/media/gallery-editor";
 import { GemPhotographs } from "@/components/admin/media/gem-media";
-import { textLinkStyles } from "@/components/ui/button";
+import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { requireAdminPage } from "@/server/admin/access";
 import { getGemMedia } from "@/server/admin/media";
@@ -21,10 +21,10 @@ export default async function GemPhotosPage({
   return (
     <>
       <p className="flex flex-wrap gap-x-6 gap-y-2">
-        <Link href="/admin/media" className={textLinkStyles}>
+        <Link href="/admin/media" className={actionLinkStyles}>
           Back to media
         </Link>
-        <Link href={`/admin/gems/${media.id}`} className={textLinkStyles}>
+        <Link href={`/admin/gems/${media.id}`} className={actionLinkStyles}>
           Edit this gem
         </Link>
       </p>
