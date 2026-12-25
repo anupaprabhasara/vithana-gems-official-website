@@ -1,5 +1,7 @@
 # Vithana Gems
 
+Running the shop: `docs/vithana/OWNER-GUIDE.md`. Looking after the site: `docs/vithana/OPERATIONS.md`. What exists and how it is proved: `docs/vithana/INVENTORY.md`. **A push to `main` may go live at once:** see `docs/vithana/RELEASE.md`.
+
 Gemstone catalogue and quotation site for vithanagems.com. One Next.js project holds both the site and its backend. MongoDB holds records and sign-in sessions, and Vercel Blob holds photographs and reports. No other service is used.
 
 ## Start locally

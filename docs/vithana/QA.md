@@ -7,7 +7,7 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | Suite | Passed | Failed | Skipped | Command |
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
-| Unit | 131 | 0 | 0 | `pnpm test:unit` |
+| Unit | 134 | 0 | 0 | `pnpm test:unit` |
 | Integration, with a replica set of its own | 192 | 0 | 0 | `pnpm test:integration` |
 | Production build and browsers | 542 | 0 | 10 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
@@ -15,6 +15,8 @@ What is tested automatically, how to repeat it, and what a person still has to c
 The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
 
 **On GitHub** all four jobs passed on 2026-12-25 for commit `ca08797`, with 542 browser tests passed and 10 skipped. The first run had 3 failures in WebKit. Two led to a correction (below). The third, the place of the page after the menu closes, did not return, but its cause is unknown.
+
+The next run, for commit `483f25c`, **failed**: one WebKit test of 552, "an upload can be cancelled and tried again". The same revision passed all tests on this computer, and the cause is unknown. See "Evidence" in `RELEASE.md`.
 
 The ten skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), and layout shifts, which only Chromium measures (2).
 

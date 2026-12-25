@@ -39,7 +39,7 @@ How the site presents itself to search engines and link previews, and what to ch
 
 ## Decisions for the owner
 
-- **Preferred address.** The code uses `https://vithanagems.com`, without `www`. No redirect from `www` is active. Confirm this first, then set the redirect at the host in Part 25.
+- **Preferred address.** The code uses `https://vithanagems.com`, without `www`. At the host it is the other way round today: `vithanagems.com` redirects to `www`, which contradicts every canonical address. Confirm the preferred one, then correct it as in `RELEASE.md`, "Domain".
 - **Prices in search results.** To show them, the listed price must be one that a buyer can accept as it stands.
 
 ## After launch

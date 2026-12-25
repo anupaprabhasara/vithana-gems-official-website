@@ -1,6 +1,8 @@
 # Launch checklist
 
-What must be ready before vithanagems.com opens, who does it, and how it is proved. State of 2026-12-25. Nothing here has been bought, created or deployed.
+What must be ready before vithanagems.com opens, who does it, and how it is proved. State of 2026-12-25.
+
+**Correction, same day:** an empty copy of the site is already public at `www.vithanagems.com`. A Vercel project is connected to this repository and deploys pushes to `main`. Nobody approved that as a launch. Read `RELEASE.md` first; it goes before anything below that assumes a new project.
 
 What you need to supply is in `INTAKE.md`. The release itself is Part 25 and needs your explicit yes.
 
@@ -74,7 +76,7 @@ Its main drawback is the price of fixed addresses; see "Access list" below. The 
 | Files | Vercel Blob, private, in Mumbai: $0.025 for each GB stored, $0.067 for each GB sent, $5 for a million writes, $0.40 for a million reads | Counts towards the $20 included. 500 stones with 5 photographs of about 10 MB each, copies included, are 25 GB, or about $0.63 of storage |
 | Live database | Atlas Flex: 5 GB, 8 daily backups, up to 500 operations a second | $8 to $30, by use |
 | Preview database | Atlas Free: 0.5 GB. Paused after 30 days without use | $0 |
-| Domain | Already registered or not: to be told by the owner | Not known |
+| Domain | Registered at Porkbun until 2027-12-24 | Not known |
 
 So about **$28 to $50 a month**, without the domain, tax or unusual traffic. Resizing photographs is billed by use as well and is not estimated here. Do not use the free Atlas plan for the live shop: Atlas gives no dependable backup for it, and pauses it when idle. The smallest dedicated plan starts at about $57 and is not needed at the start.
 
@@ -116,7 +118,7 @@ Do this first, with made-up or approved draft material only and never with a rea
 3. Function region: Mumbai (`bom1`) or Singapore (`sin1`), as above. The default is in the United States.
 4. Environment variables, for **Preview** only and marked as secret: the four settings, and `ENABLE_EXPERIMENTAL_COREPACK` with the value `1`, so that the build uses exactly our version of pnpm.
 5. Deployment Protection: keep "Standard Protection" with Vercel Authentication, so only people of your account can open the preview.
-6. **Do not connect the GitHub repository yet.** Once it is connected, every push to `main` becomes a public release. The Vercel and Netlify apps on GitHub may already see this repository, although neither has released anything (checked on 2026-12-25). Whoever has no use for Netlify should remove its app under GitHub, Settings, Applications.
+6. **Do not connect the GitHub repository to the preview's project.** The existing Vercel project is connected, and pushes to `main` become public there; how to stop that is in `RELEASE.md`. Whoever has no use for Netlify should remove its app under GitHub, Settings, Applications.
 
 **The commands**
 
@@ -126,7 +128,7 @@ Not run yet: they need the approved host, an account and your yes. They follow V
 git clone https://github.com/anupaprabhasara/vithana-gems-official-website.git ../vithana-preview
 cd ../vithana-preview && git checkout <approved version>
 npx vercel login
-npx vercel link                       # a new project; do not connect Git
+npx vercel link                       # a new project, not the existing one; do not connect Git
 
 # Each asks for its value and does not show it
 npx vercel env add MONGODB_URI --environment preview --sensitive

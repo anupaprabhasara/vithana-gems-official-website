@@ -2,7 +2,7 @@
 
 For the owner. It takes about 45 minutes. You try the main things a visitor and the seller do, and write down what you see. Everything here is made up: the stones, the prices and the buyer.
 
-**No preview is online yet.** Until a host is approved (`LAUNCH.md`), the site is tried on the computer that holds the project. Phones cannot reach it there, so the checks on real phones wait for the online preview.
+**No private preview is online yet.** An empty copy is public at `www.vithanagems.com` (`RELEASE.md`); do not use it for this trial. Until there is a preview, the site is tried on the computer that holds the project. Phones cannot reach it there, so the checks on real phones wait for the online preview.
 
 **Nobody has accepted anything yet.** The boxes are empty until you fill them in. Automatic tests are not your approval.
 

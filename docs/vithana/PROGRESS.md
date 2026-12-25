@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 23 are built, and the release candidate of Part 24 is ready to try on this computer with `pnpm demo` and `ACCEPTANCE.md`. No preview is online and nobody has accepted it yet. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). All tests run in Chromium, Firefox and WebKit from a clean copy, and a GitHub workflow repeats them after each push; look at its first complete result (`QA.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). A launch checklist (`LAUNCH.md`), an intake sheet (`INTAKE.md`), a stone template and `pnpm config:check` are ready. Not deployed. No real content yet, and no host approved.
+**Current state:** All 26 parts have been worked on. Parts 01 to 23 and 26 are done; 24 (preview) and 25 (release) wait for the owner. The owner's guide is `OWNER-GUIDE.md`, the maintainer's `OPERATIONS.md`, and `INVENTORY.md` lists every requirement with its route and proof. The site is built, and the release candidate of Part 24 is ready to try on this computer with `pnpm demo` and `ACCEPTANCE.md`. Nobody has accepted it yet. **An empty, unapproved copy is already public at `www.vithanagems.com`: a Vercel project deploys pushes to `main` (found in Part 25, see `RELEASE.md`).** No private preview exists. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). All tests run in Chromium, Firefox and WebKit from a clean copy, and a GitHub workflow repeats them after each push; look at its first complete result (`QA.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). A launch checklist (`LAUNCH.md`), an intake sheet (`INTAKE.md`), a stone template and `pnpm config:check` are ready. No real content yet, and no host approved.
 
-**Next step:** the owner tries the candidate with `ACCEPTANCE.md`, approves a host and starts filling in `INTAKE.md`. Then the preview can go online with the commands in `LAUNCH.md`, section 3. `/vithana next` continues with Part 25, which prepares the release without opening the site.
+**Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
 ## Checklist
 
@@ -30,8 +30,8 @@
 - [x] 22 Automate end-to-end tests and continuous integration: **verified**, locally and on GitHub
 - [x] 23 Prepare real content and configuration: **verified** locally; the host, the accounts and all real content wait for the owner
 - [ ] 24 Prepare a release candidate and client preview: **partial**. The candidate is verified locally; the online preview waits for an approved host, accounts and the owner's yes
-- [ ] 25 Launch the approved production release
-- [ ] 26 Deliver the owner guide and operating checklist
+- [ ] 25 Launch the approved production release: **PENDING (blocked)**. Preflight, checklist and rollback are in `RELEASE.md`; sign-off, authorisation, live setup and content are missing
+- [x] 26 Deliver the owner guide and operating checklist: **verified** locally; the calendar in `OPERATIONS.md` starts with the approved release
 
 ## Decisions
 
@@ -672,13 +672,60 @@ All of this ran in clean copies without `.env.local`. The browser tests ran in t
 
 The WebKit failure seen once on GitHub (the page 68 pixels higher after the menu closes) is still unexplained. Late fonts are not the cause: in 12 tries, 8 of them with fonts held back, the page never moved.
 
-**Review of the candidate:** no credentials, private files, forgotten debug output or unexpected binary files are tracked; the only development page is left out of the build. The prompt pack in `.claude/` is unchanged by this release, but it has been in the public repository since an earlier commit. It holds no secrets, and the owner may decide whether it should stay. Nothing on GitHub starts a deployment today, and there has been none. The GitHub apps of Vercel and Netlify can see the repository.
+**Review of the candidate:** no credentials, private files, forgotten debug output or unexpected binary files are tracked; the only development page is left out of the build. The prompt pack in `.claude/` is unchanged by this release, but it has been in the public repository since an earlier commit. It holds no secrets, and the owner may decide whether it should stay. (Wrong, corrected in Part 25: pushes to `main` are deployed by Vercel.) The GitHub apps of Vercel and Netlify can see the repository.
 
 **Not done:** no commit, push or deployment, because none was authorised. No access protection, isolation, photographs or sign-in were checked online, and no real phone was used.
 
 Changed paths: `package.json`, `README.md`, `docs/vithana/{ACCEPTANCE,LAUNCH,PROGRESS,QA}.md`.
 
+## Part 25 evidence (2026-12-25)
+
+**Production is PENDING.** No sign-off and no authorisation exist, so nothing was pushed, deployed, promoted or changed at Vercel, in DNS or in a database. The complete record is `docs/vithana/RELEASE.md`.
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass |
+| `pnpm test:unit` | 131 passed |
+| `pnpm test:integration` | 192 passed, in two halves |
+| `pnpm test:e2e:built` | 542 passed, 10 skipped, in two groups with servers of their own |
+| `pnpm test:load` | Pass with 1,000 and 10,000 stones; at most 7 connections |
+| GitHub, commit `483f25c` | Browser job **failed**: 1 of 552, the repeated upload in WebKit. Not reproduced here, cause unknown |
+| `pnpm config:check --connect` | The same open items as in Part 23 |
+| Public pages and DNS, read only | The site is public, see below |
+
+**Correction of Parts 23 and 24:** they said that nothing had been deployed. GitHub's list of deployments is empty, but Vercel marks commits as deployed since `5e1221d`, and the domain, registered on 2026-12-24, serves the shop. It is empty, may be listed by search engines, takes contact messages without a privacy page, and redirects `vithanagems.com` to `www` against its own canonical addresses.
+
+All tests ran in clean copies without `.env.local`. No file of the site was changed.
+
+Changed paths: `docs/vithana/{RELEASE,PROGRESS,LAUNCH,QA,SEO,ACCEPTANCE,BRIEF}.md`.
+
+## Part 26 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `pnpm lint`, `pnpm typecheck` | Pass |
+| `pnpm test:unit` | 134 passed, 3 of them new |
+| `pnpm test:integration` | 192 passed, in two halves |
+| `pnpm build` and browser tests | Build passed. 542 passed, 10 skipped, in two groups with servers of their own |
+| `pnpm test:load` | Pass with 1,000 and 10,000 stones; at most 7 connections |
+| The main path of `OWNER-GUIDE.md`, sections 1 to 8, played by a script against `pnpm demo` | Each step worked as written. The pictures come from this run and show made-up data |
+| `pnpm audit`, `pnpm outdated` | No known vulnerabilities. Only TypeScript is older than the latest, on purpose |
+| Addresses in the public sitemap | All three answer 200 |
+
+All tests ran in clean copies without `.env.local`. No file of the site was changed. The failed browser job on GitHub for `483f25c` has not been repeated; the test passed here again.
+
+**Found while writing:** a new laboratory report waits for review under Photographs, "Not in the listing yet", and not beside its upload field. It works, and the guide explains it. Moving it would be a small improvement for later.
+
+`tests/unit/handover.test.ts` fails when a button named in the owner's guide no longer exists, when a document leads to a missing file, or when the inventory names a missing test or page.
+
+**Not done:** nothing was committed, pushed, scheduled or sent. Who holds the four accounts and how they are recovered is not known, so those fields in `OPERATIONS.md` are open.
+
+Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA,RELEASE}.md`, `docs/vithana/images/`, `tests/unit/handover.test.ts`, `README.md`.
+
 ## Pending external checks
+
+- Live copy: the owner decides whether it stays open, stops automatic releases, and finds out which database, file store and sign-in it uses (`RELEASE.md`).
+- GitHub: repeat the failed browser job of commit `483f25c`. If the repeated upload fails again in WebKit, look for the cause.
 
 
 
@@ -688,7 +735,7 @@ Changed paths: `package.json`, `README.md`, `docs/vithana/{ACCEPTANCE,LAUNCH,PRO
 - Settings: run `pnpm config:check --connect` for the online database, and later for preview and live. It only reads.
 - Atlas: whether the Free and Flex plans are offered in Mumbai and allow `$median` and snapshot reads is not confirmed.
 - Texts: the owner supplies and approves the content listed in `CONTENT.md`; the policies need legal advice.
-- Preferred address: the owner confirms `vithanagems.com` without `www`. No redirect is active until then.
+- Preferred address: the owner confirms `vithanagems.com` without `www`. At the host `vithanagems.com` redirects to `www` today, the other way round (`RELEASE.md`, "Domain").
 - Search tools and link previews: the checks after launch in `docs/vithana/SEO.md`. Real crawlers, WhatsApp, Facebook and the Rich Results Test are untested.
 - Acceptance: the owner fills in `ACCEPTANCE.md`.
 - Preview: create it with the commands in `LAUNCH.md`, section 3, which have not been run, then do "Test the preview" there. The first Vercel deployment of a project is always public.
