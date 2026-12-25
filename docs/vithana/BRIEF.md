@@ -38,7 +38,7 @@ Durable scope for vithanagems.com. Read this before every part.
 
 ## Administration
 
-The administrator manages content, stock, enquiries, email follow-up, reports, search visibility and spreadsheet transfers.
+The administrator manages content, stock, enquiries, follow-up, reports, search visibility and spreadsheet transfers.
 
 ## Visual direction
 
@@ -56,8 +56,13 @@ Royal luxury: deep navy, restrained gold and white. The values live in `src/app/
 ## Stack
 
 - Next.js App Router for all UI and backend work, strict TypeScript, React, Tailwind CSS, ESLint, pnpm.
-- MongoDB Atlas with Mongoose. Vercel hosting and managed storage.
-- Default services: Vercel Blob (files), Resend (email), Clerk (administrator sign-in with MFA). Keep an equivalent working integration if it satisfies the same contracts.
+- MongoDB (Atlas when live) with Mongoose. It holds records, sign-in sessions and limits.
+- Vercel Blob, one private store, holds photographs and reports. A database on this computer holds them itself, so development and tests need no account.
+- MongoDB and Vercel Blob are the only approved outside services.
+- Sign-in and rate limits are our own small modules on Node.js and MongoDB. The site sends no email.
+- The site needs a host that runs Node.js. No code depends on a particular one, and the owner has not chosen one yet.
+- **Any other service needs approval first.** Explain why it is required and what it costs, and integrate it only after the owner says yes.
+- Keep packages few. Use what Next.js, React, Node.js and the browser offer before adding one, and choose the simplest design that keeps the behaviour and security.
 
 ## Provisional choices: awaiting owner confirmation
 
@@ -77,14 +82,16 @@ Held in one validated object, `src/lib/settings.ts`.
 - Read the currency through `savedCurrency` on the server and `useCurrency` in the browser, inside a Suspense boundary. Call `await io();` before a public database read in a page. A page whose address may not exist needs its 404 from `src/proxy.ts`.
 - Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
-- Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action, route handler and upload grant there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Storefront code never imports from these folders.
+- Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation, server action and route handler there starts with `await requireAdmin();`, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Only signing in and out are open to everyone. See `docs/vithana/ADMIN-ACCESS.md`. Storefront code never imports from these folders.
 - Never put administrator data in a `use cache` function. List a section in `src/lib/admin.ts` in the part that builds its page.
 - Server actions that change inventory return `attempt(...)` from `src/server/action-result.ts`, which also refreshes public pages. Forms that can lose work call `useUnsavedWarning`.
-- Files go through `src/server/media` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
+- Files are stored through `src/server/media/storage.ts` only. A visitor may receive a cleaned and approved copy, never an original. See `docs/vithana/MEDIA.md`.
+- Visitors' requests go through `src/server/enquiries.ts` only. Their rules are in `src/lib/enquiry.ts`, shared by browser and server. Never log personal details, and never change a saved snapshot.
+- The page itself confirms a request with a reference. Never promise the visitor an email from the site.
 - Validate external input with Zod. Import from `src` using `@/`.
 - Tests: `tests/unit/*.test.ts`, `tests/integration/*.test.ts`, `tests/e2e/*.spec.ts`. Browser tests import `test` from `tests/e2e/test.ts`, which blocks outside requests. Tests never contact production.
-- Add each new environment variable, with an empty value, to `.env.example`; tests blank every name listed there. Real values go only in `.env.local` or provider dashboards.
+- Add each new environment variable, with an empty value, to `.env.example`; tests blank every name listed there. Real values go only in `.env.local` or the hosting settings.
 - Read the guides in `node_modules/next/dist/docs/` before using a Next.js API. Cache Components is on. Error boundaries receive `retry`.
-- `.claude/` is the prompt pack. Never edit it during a build, serve it or deploy it.
+- `.claude/` is the prompt pack. Never edit it during a build or serve it.
 - Never invent gemstones, prices, testimonials, contact details, certificates or policies. Record what is missing in PROGRESS.md.
 - Do not push, deploy, change DNS, buy services or touch production data without explicit owner authorisation.

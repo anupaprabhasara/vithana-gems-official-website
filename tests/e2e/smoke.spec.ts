@@ -78,6 +78,21 @@ test("the admin area stays shut when sign-in is not set up", async ({ page }) =>
   await expect(page.getByRole("navigation", { name: "Admin" })).toHaveCount(0);
 });
 
+test("a message that cannot be saved stays in the form", async ({ page }) => {
+  await page.goto("/contact");
+  await page.getByLabel("Your name").fill("Test Visitor");
+  await page.getByLabel("Email").fill("visitor@example.com");
+  await page.getByLabel("Subject").fill("A question");
+  await page.getByLabel("Message").fill("Do you post abroad?");
+  const send = page.getByRole("button", { name: "Send message" });
+  await send.click();
+  const alert = page.getByRole("main").getByRole("alert");
+  await expect(alert).toContainText("could not confirm that this was saved");
+  await expect(page.getByLabel("Message")).toHaveValue("Do you post abroad?");
+  await expect(page.getByText("has been received")).toHaveCount(0);
+  await expect(send).toBeEnabled();
+});
+
 test("the catalogue offers another try when the database is away", async ({ page }) => {
   for (const address of ["/gems", "/gems/any-stone"]) {
     await page.goto(address);

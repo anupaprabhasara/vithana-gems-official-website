@@ -19,51 +19,31 @@ export function databaseUri(): string {
   return result.data.MONGODB_URI;
 }
 
-const adminAuthSchema = z.object({
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().regex(/^pk_(test|live)_./),
-  CLERK_SECRET_KEY: z.string().regex(/^sk_(test|live)_./),
-  CLERK_ADMIN_USER_ID: z.string().regex(/^user_[A-Za-z0-9]+$/),
+const adminSchema = z.object({
+  ADMIN_PASSWORD_HASH: z.string().regex(/^scrypt:[\w-]{22}:[\w-]{43}$/),
+  ADMIN_TOTP_SECRET: z.string().regex(/^[A-Z2-7]{32}$/),
 });
 
-/** The administrator's Clerk ID, or null unless sign-in is fully set up. */
-export function configuredAdminId(): string | null {
-  const result = adminAuthSchema.safeParse(process.env);
-  return result.success ? result.data.CLERK_ADMIN_USER_ID : null;
-}
+export type AdminCredentials = { passwordHash: string; totpSecret: string };
 
-const blobToken = z.string().regex(/^vercel_blob_rw_[A-Za-z0-9]+_[A-Za-z0-9]+$/);
-const blobSchema = z
-  .object({
-    BLOB_PRIVATE_READ_WRITE_TOKEN: blobToken,
-    BLOB_PUBLIC_READ_WRITE_TOKEN: blobToken,
-  })
-  // One store for both would put originals beside public files.
-  .refine(
-    (tokens) =>
-      blobStoreId(tokens.BLOB_PRIVATE_READ_WRITE_TOKEN) !==
-      blobStoreId(tokens.BLOB_PUBLIC_READ_WRITE_TOKEN),
-  );
-
-/** Undefined for a malformed key, which the pattern above refuses anyway. */
-const blobStoreId = (token: string) => token.split("_")[3]?.toLowerCase();
-
-/** The keys of the two file stores, or null unless both are set up. */
-export function blobTokens() {
-  const result = blobSchema.safeParse(process.env);
+/** What `pnpm admin:setup` printed, or null unless both values are set. */
+export function adminCredentials(): AdminCredentials | null {
+  const result = adminSchema.safeParse(process.env);
   return result.success
     ? {
-        private: result.data.BLOB_PRIVATE_READ_WRITE_TOKEN,
-        public: result.data.BLOB_PUBLIC_READ_WRITE_TOKEN,
+        passwordHash: result.data.ADMIN_PASSWORD_HASH,
+        totpSecret: result.data.ADMIN_TOTP_SECRET,
       }
     : null;
 }
 
-/**
- * Files may be kept on this computer only while developing against a database
- * on this computer, so shared records can never point to local files.
- */
-export function localMediaAllowed(): boolean {
-  if (process.env.NODE_ENV === "production" || process.env.VERCEL) return false;
+/** The key of the private file store, or null when it is missing or malformed. */
+export function blobToken(): string | null {
+  const token = process.env.BLOB_PRIVATE_READ_WRITE_TOKEN ?? "";
+  return /^vercel_blob_rw_[A-Za-z0-9]+_[A-Za-z0-9]+$/.test(token) ? token : null;
+}
+
+export function usesLocalDatabase(): boolean {
   const uri = process.env.MONGODB_URI ?? "";
   return (
     URL.canParse(uri) &&

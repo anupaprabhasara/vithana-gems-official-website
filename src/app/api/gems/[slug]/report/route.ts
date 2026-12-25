@@ -14,7 +14,8 @@ export async function GET(
   try {
     const report = await readApprovedReport(slug);
     if (!report) return new Response("Report not found", { status: 404, headers });
-    return new Response(new Uint8Array(report.body), {
+    // A stream, because Vercel limits the size of a whole answer.
+    return new Response(new Blob([new Uint8Array(report.body)]).stream(), {
       headers: {
         ...headers,
         "Content-Type": "image/jpeg",

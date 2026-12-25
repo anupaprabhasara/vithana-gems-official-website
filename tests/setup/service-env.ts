@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-/** The Blob library falls back to these by itself. The site never sets them. */
+/** The Blob library falls back to these by itself. The site never uses them. */
 const libraryNames = ["BLOB_READ_WRITE_TOKEN", "BLOB_STORE_ID", "VERCEL_OIDC_TOKEN"];
 
 /** Every variable in .env.example and the names above. Tests blank them all. */

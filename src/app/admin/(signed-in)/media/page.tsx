@@ -4,7 +4,7 @@ import { AssetList, CleanupList } from "@/components/admin/media/asset-list";
 import { stateLabels } from "@/components/admin/media/labels";
 import { LibraryUploader } from "@/components/admin/media/uploader";
 import { textLinkStyles } from "@/components/ui/button";
-import { EmptyState, Notice } from "@/components/ui/feedback";
+import { EmptyState } from "@/components/ui/feedback";
 import type { AssetState } from "@/lib/media";
 import { requireAdminPage } from "@/server/admin/access";
 import {
@@ -13,7 +13,6 @@ import {
   listCleanup,
   listGemsForMedia,
 } from "@/server/admin/media";
-import { mediaAvailable } from "@/server/media/storage";
 
 export const metadata: Metadata = { title: "Media" };
 export const instant = false;
@@ -28,7 +27,6 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
   const cleanup = query.show === "unused";
   const state = tabs.find((tab) => tab === query.show) ?? "quarantined";
   const page = Math.min(Math.max(Math.trunc(Number(query.page)) || 1, 1), 10_000);
-  const available = mediaAvailable();
   const [unused, library, gems] = await Promise.all([
     cleanup ? listCleanup() : null,
     cleanup ? null : listAssets({ state, page }),
@@ -47,14 +45,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
         <h2 id="add" className="mb-4 text-2xl font-semibold">
           Add files
         </h2>
-        {available ? (
-          <LibraryUploader />
-        ) : (
-          <Notice tone="error" title="File storage is not set up">
-            Files cannot be uploaded or shown until both stores are connected. The steps are in
-            docs/vithana/MEDIA.md.
-          </Notice>
-        )}
+        <LibraryUploader />
       </section>
 
       {gems.length > 0 && (

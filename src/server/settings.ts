@@ -1,23 +1,18 @@
 import "server-only";
-import { defaultStoreSettings, type StoreSettings } from "@/lib/settings";
+import { defaultStoreSettings, storeSettingsSchema, type StoreSettings } from "@/lib/settings";
 import { connectDatabase } from "./database";
-import {
-  serverSettingsSchema,
-  SETTINGS_ID,
-  StoreSettingsModel,
-  type ServerSettings,
-} from "./models/store-settings";
+import { SETTINGS_ID, StoreSettingsModel } from "./models/store-settings";
 
-/** For server use only: includes private values. */
-export async function getServerSettings(): Promise<ServerSettings> {
+/** For server use only: later settings may be private. */
+export async function getServerSettings(): Promise<StoreSettings> {
   await connectDatabase();
   const saved = await StoreSettingsModel.findById(SETTINGS_ID).lean();
-  if (!saved) return { ...defaultStoreSettings, notificationEmail: null };
-  return serverSettingsSchema.strip().parse(saved);
+  if (!saved) return { ...defaultStoreSettings };
+  return storeSettingsSchema.strip().parse(saved);
 }
 
 /** The choices a browser may receive. New settings stay private until listed. */
-export function toPublicSettings(settings: ServerSettings) {
+export function toPublicSettings(settings: StoreSettings) {
   return {
     defaultCurrency: settings.defaultCurrency,
     phoneOrWhatsApp: settings.phoneOrWhatsApp,

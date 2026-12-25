@@ -16,7 +16,7 @@ import {
 } from "@/lib/media";
 import { connectDatabase } from "../database";
 import { addToGallery, completeUpload, type Completion } from "../media/complete";
-import { mediaStorage } from "../media/storage";
+import { fileSize, grantUpload, readFile, removeFile } from "../media/storage";
 import { Asset, type AssetRecord } from "../models/asset";
 import { Gem, type GemRecord } from "../models/gem";
 import { inTransaction, parse, refuse } from "../operations";
@@ -41,13 +41,12 @@ const altSchema = z
   .min(1, "Describe the photograph in a few words.")
   .max(300);
 
-/** Creates the pending record, then permission to upload exactly that file. */
+/** Creates the pending record, which allows the upload of exactly that file. */
 export async function requestUpload(
   input: unknown,
-): Promise<{ id: string; grant: UploadGrant }> {
+): Promise<{ id: string; grant: UploadGrant | null }> {
   await requireAdmin();
   const upload = parse(uploadRequestSchema, input);
-  const storage = await mediaStorage();
   const expiresAt = new Date(Date.now() + UPLOAD_MINUTES * 60_000);
   await connectDatabase();
 
@@ -78,11 +77,18 @@ export async function requestUpload(
   }
 
   const id = new mongoose.Types.ObjectId();
-  const asset = await Asset.create({
+  const storageKey = `originals/${id}.${extensions[upload.type]}`;
+  const grant = await grantUpload({
+    key: storageKey,
+    contentType: upload.type,
+    size: upload.size,
+    expiresAt,
+  });
+  await Asset.create({
     _id: id,
     kind: upload.kind,
     state: "pending",
-    storageKey: `originals/${id}.${extensions[upload.type]}`,
+    storageKey,
     fileName: upload.fileName,
     contentType: upload.type,
     sizeBytes: upload.size,
@@ -90,40 +96,34 @@ export async function requestUpload(
     replaces: upload.replaces,
     uploadExpiresAt: expiresAt,
   });
-  const grant = await storage.grantUpload({
-    id: String(id),
-    key: asset.storageKey,
-    contentType: upload.type,
-    size: upload.size,
-    expiresAt,
-  });
   return { id: String(id), grant };
 }
 
-/** Runs the file checks now, without waiting for the provider's message. */
+/** Checks the file once the browser has sent it. */
 export async function finishUpload(id: string): Promise<Completion> {
   await requireAdmin();
   return completeUpload(parse(objectIdSchema, id));
 }
 
-/** A file that still arrives after this is ignored. */
+/** A file that still arrives after this is never used. */
 export async function cancelUpload(id: string): Promise<void> {
   await requireAdmin();
   const _id = parse(objectIdSchema, id);
   await connectDatabase();
-  await Asset.updateOne(
+  const cancelled = await Asset.findOneAndUpdate(
     { _id, state: "pending" },
     {
       $set: { state: "rejected", problem: "The upload was cancelled." },
       $inc: { revision: 1 },
     },
-  );
+  ).lean();
+  if (cancelled) await removeFile(cancelled.storageKey);
 }
 
 /** What the local upload address may accept, or null. */
-export async function openLocalUpload(
+export async function openUpload(
   id: string,
-): Promise<{ key: string; size: number; contentType: string } | null> {
+): Promise<{ key: string; size: number } | null> {
   await requireAdmin();
   const _id = parse(objectIdSchema, id);
   await connectDatabase();
@@ -132,13 +132,7 @@ export async function openLocalUpload(
     state: "pending",
     uploadExpiresAt: { $gt: new Date() },
   }).lean();
-  return (
-    asset && {
-      key: asset.storageKey,
-      size: asset.sizeBytes ?? 0,
-      contentType: asset.contentType,
-    }
-  );
+  return asset && { key: asset.storageKey, size: asset.sizeBytes ?? 0 };
 }
 
 const approvalSchema = z.strictObject({
@@ -148,7 +142,7 @@ const approvalSchema = z.strictObject({
 });
 
 /**
- * The owner's decision. A photograph gets a new public copy; a report stays
+ * The owner's decision. A photograph gets a public name; a report stays
  * private and is served by `readApprovedReport`; a document is only filed.
  */
 export async function approveAsset(id: string, input: unknown): Promise<void> {
@@ -158,47 +152,34 @@ export async function approveAsset(id: string, input: unknown): Promise<void> {
   if (!confirmed) return;
   const description = asset.kind === "photo" ? parseAlt(alt) : null;
 
-  const storage = await mediaStorage();
-  let published: { publicKey: string; publicUrl: string } | null = null;
-  if (asset.kind !== "document") {
-    // Publishes the very copy that was on screen, not the original.
-    const copy = asset.cleanKey && (await storage.read(asset.cleanKey));
-    if (!copy) throw refuse("not-found", "file", "The file could not be found.");
-    if (asset.kind === "photo") {
-      if (asset.publicKey) await storage.unpublish(asset.publicKey);
-      // A new name every time, so no cache can show an older version.
-      const publicKey = `photos/${asset._id}-${randomBytes(8).toString("hex")}.jpg`;
-      const publicUrl = await storage.publish(publicKey, copy, "image/jpeg");
-      published = { publicKey, publicUrl };
-    }
-  }
+  // A photograph or report is shown as its cleaned copy, never the original.
+  const missing =
+    asset.kind !== "document" &&
+    (!asset.cleanKey || (await fileSize(asset.cleanKey)) === null);
+  if (missing) throw refuse("not-found", "file", "The file could not be found.");
+  // A new name every time, so no cache can bring back an earlier approval.
+  const publicKey =
+    asset.kind === "photo" ? `${asset._id}-${randomBytes(8).toString("hex")}` : null;
 
-  try {
-    await inTransaction(async (session) => {
-      const approved = await Asset.findOneAndUpdate(
-        { _id: asset._id, revision, state: asset.state },
-        {
-          $set: {
-            state: "approved",
-            alt: description,
-            problem: null,
-            reviewedAt: new Date(),
-            ...published,
-          },
-          $inc: { revision: 1 },
+  await inTransaction(async (session) => {
+    const approved = await Asset.findOneAndUpdate(
+      { _id: asset._id, revision, state: asset.state },
+      {
+        $set: {
+          state: "approved",
+          alt: description,
+          problem: null,
+          reviewedAt: new Date(),
+          publicKey,
         },
-        { session, returnDocument: "after" },
-      ).lean();
-      if (!approved) throw changedElsewhere();
-      // Only the first approval places it; later ones respect the owner's edits.
-      if (!asset.reviewedAt) await placeInListing(approved, session);
-    });
-  } catch (error) {
-    const saved =
-      published && (await Asset.exists({ _id: asset._id, publicKey: published.publicKey }));
-    if (published && !saved) await storage.unpublish(published.publicKey);
-    throw error;
-  }
+        $inc: { revision: 1 },
+      },
+      { session, returnDocument: "after" },
+    ).lean();
+    if (!approved) throw changedElsewhere();
+    // Only the first approval places it; later ones respect the owner's edits.
+    if (!asset.reviewedAt) await placeInListing(approved, session);
+  });
 }
 
 async function placeInListing(asset: AssetRecord, session: ClientSession) {
@@ -248,51 +229,28 @@ export async function rejectAsset(id: string, input: unknown): Promise<void> {
   });
 }
 
-/**
- * Takes an approved file away from visitors. Calling it again finishes a
- * withdrawal whose public copy could not be deleted the first time.
- */
+/** Takes an approved file away from visitors. Its public address stops at once. */
 export async function withdrawAsset(id: string, revision: number): Promise<void> {
   await requireAdmin();
-  const asset = await findForReview(id, parse(revisionSchema, revision), [
-    "approved",
-    "withdrawn",
-  ]);
-  if (asset.state === "approved") {
-    await inTransaction(async (session) => {
-      const covers = await Gem.find({ cover: asset._id, publication: "published" })
-        .select({ reference: 1 })
-        .session(session)
-        .lean();
-      if (covers.length) {
-        const names = covers.map((gem) => gem.reference).join(", ");
-        throw refuse(
-          "invalid",
-          "cover",
-          `This is the cover of ${names}. Choose another cover there first.`,
-        );
-      }
-      await moveState(asset._id, revision, "approved", session, {
-        state: "withdrawn",
-        publicUrl: null,
-      });
+  const asset = await findForReview(id, parse(revisionSchema, revision), ["approved"]);
+  await inTransaction(async (session) => {
+    const covers = await Gem.find({ cover: asset._id, publication: "published" })
+      .select({ reference: 1 })
+      .session(session)
+      .lean();
+    if (covers.length) {
+      const names = covers.map((gem) => gem.reference).join(", ");
+      throw refuse(
+        "invalid",
+        "cover",
+        `This is the cover of ${names}. Choose another cover there first.`,
+      );
+    }
+    await moveState(asset._id, revision, "approved", session, {
+      state: "withdrawn",
+      publicKey: null,
     });
-  }
-  if (!asset.publicKey) return;
-  try {
-    await (await mediaStorage()).unpublish(asset.publicKey);
-  } catch (error) {
-    console.error("A public photograph could not be deleted.", error);
-    throw refuse(
-      "invalid",
-      "file",
-      "It is hidden from listings, but its public copy could not be deleted. Try again.",
-    );
-  }
-  await Asset.updateOne(
-    { _id: asset._id, publicKey: asset.publicKey, state: "withdrawn" },
-    { $set: { publicKey: null } },
-  );
+  });
 }
 
 /** Changes the description that screen readers and search engines receive. */
@@ -437,7 +395,7 @@ export async function readAssetFile(
   }).lean();
   const clean = version === "clean";
   const key = clean ? asset?.cleanKey : asset?.storageKey;
-  const body = key && (await (await mediaStorage()).read(key));
+  const body = key && (await readFile(key));
   if (!asset || !body) return null;
   const contentType = clean ? "image/jpeg" : asset.contentType;
   return { body, contentType, extension: extensions[contentType as FileType] };
@@ -476,22 +434,20 @@ export async function listCleanup(): Promise<AssetView[]> {
 export async function deleteUnused(ids: string[]): Promise<number> {
   await requireAdmin();
   const chosen = parse(z.array(objectIdSchema).min(1, "Choose at least one file.").max(200), ids);
-  const storage = await mediaStorage();
   let deleted = 0;
   for (const _id of chosen) {
     const asset = await inTransaction(async (session) => {
       if (await Gem.exists(uses([_id])).session(session)) return null;
       return Asset.findOneAndUpdate(
         { $and: [{ _id }, removable()] },
-        { $set: { state: "deleting", publicUrl: null } },
+        { $set: { state: "deleting", publicKey: null } },
         { session },
       ).lean();
     });
     if (!asset) continue;
     // The record goes last. After a failure it stays listed for another try.
-    if (asset.publicKey) await storage.unpublish(asset.publicKey);
-    if (asset.cleanKey) await storage.remove(asset.cleanKey);
-    await storage.remove(asset.storageKey);
+    if (asset.cleanKey) await removeFile(asset.cleanKey);
+    await removeFile(asset.storageKey);
     await Asset.deleteOne({ _id, state: "deleting" });
     deleted += 1;
   }
@@ -552,7 +508,6 @@ async function toViews(assets: AssetRecord[]): Promise<AssetView[]> {
     viewable:
       asset.cleanKey !== null &&
       ["quarantined", "approved", "withdrawn"].includes(asset.state),
-    stillPublic: asset.state === "withdrawn" && asset.publicKey !== null,
     usedBy: gems
       .filter((gem) =>
         [

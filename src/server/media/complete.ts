@@ -6,7 +6,7 @@ import { Asset, type AssetRecord } from "../models/asset";
 import { Gem } from "../models/gem";
 import { inTransaction } from "../operations";
 import { FileRefusedError, inspectFile, type CleanCopy } from "./inspect";
-import { mediaStorage } from "./storage";
+import { fileSize, readFile, writeFile } from "./storage";
 
 export type Completion = {
   state: AssetState | "not-uploaded" | "unknown";
@@ -21,19 +21,14 @@ const NOT_UPLOADED: Completion = { state: "not-uploaded", problem: null };
 
 /**
  * Checks an uploaded file and moves its record to quarantine or rejection.
- * Both the provider's message and the administrator's browser lead here, in
- * any order and any number of times; only a pending record can change.
- *
- * It is safe without an administrator session: it reads one fixed location
- * and can make nothing public. The caller must have verified the message.
+ * It may run any number of times, even at once; only a pending record changes.
  */
 export async function completeUpload(id: string): Promise<Completion> {
   await connectDatabase();
   const asset = await Asset.findById(id).lean();
   if (asset?.state !== "pending") return outcome(asset);
 
-  const storage = await mediaStorage();
-  const size = await storage.size(asset.storageKey);
+  const size = await fileSize(asset.storageKey);
   if (size === null) return NOT_UPLOADED;
 
   let copy: CleanCopy | null;
@@ -42,18 +37,18 @@ export async function completeUpload(id: string): Promise<Completion> {
     if (size !== asset.sizeBytes) {
       throw new FileRefusedError("The upload is incomplete or was changed.");
     }
-    const file = await storage.read(asset.storageKey);
+    const file = await readFile(asset.storageKey);
     if (!file) return NOT_UPLOADED;
     copy = await inspectFile(file, asset.kind, asset.contentType);
   } catch (error) {
-    // A storage failure is not the file's fault: the check can run again.
+    // A database failure is not the file's fault: the check can run again.
     if (!(error instanceof FileRefusedError)) throw error;
     return settle(asset, { state: "rejected", problem: error.message });
   }
 
   if (!copy) return settle(asset, { state: "quarantined" });
   const cleanKey = `clean/${asset._id}.jpg`;
-  await storage.write(cleanKey, copy.body, "image/jpeg");
+  await writeFile(cleanKey, copy.body);
   const { width, height } = copy;
   return settle(asset, { state: "quarantined", cleanKey, width, height });
 }

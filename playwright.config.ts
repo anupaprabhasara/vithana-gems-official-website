@@ -1,11 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_URL, DEVELOPMENT_URL, PUBLISHABLE_KEY } from "./tests/setup/admin";
+import { ADMIN_URL, DEVELOPMENT_URL } from "./tests/setup/admin";
 import { serviceEnvNames } from "./tests/setup/service-env";
 
 const next = "node node_modules/next/dist/bin/next";
-// Next.js fixes this public value while building. It is made up and names no
-// real account; the servers below still start without any key.
-const build = `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY='${PUBLISHABLE_KEY}' ${next} build`;
+const build = `${next} build`;
 const start = `${next} start -H 127.0.0.1 -p 3100`;
 
 const adminServer =
@@ -16,9 +14,11 @@ const previewURL = `${DEVELOPMENT_URL}/dev/components`;
 const previewTests = "**/preview.spec.ts";
 // Both need the production build with a database.
 const adminTests = ["**/admin.spec.ts", "**/catalogue.spec.ts"];
-// Both need local files, which exist only in development.
+// These use the same database and change it, so they wait for the tests above.
+const enquiryTests = "**/enquiries.spec.ts";
+// These change many stones, so they use the development server's database.
 const mediaTests = ["**/media.spec.ts", "**/inventory.spec.ts"];
-const ownServer = [previewTests, ...adminTests, ...mediaTests];
+const ownServer = [previewTests, ...adminTests, enquiryTests, ...mediaTests];
 
 const desktop = devices["Desktop Chrome"];
 const mobile = devices["iPhone 13"];
@@ -51,6 +51,18 @@ export default defineConfig({
       testMatch: adminTests,
     },
     {
+      name: "enquiry-chromium",
+      use: { ...desktop, baseURL: ADMIN_URL },
+      testMatch: enquiryTests,
+      dependencies: ["admin-chromium", "admin-webkit"],
+    },
+    {
+      name: "enquiry-webkit",
+      use: { ...mobile, baseURL: ADMIN_URL },
+      testMatch: enquiryTests,
+      dependencies: ["admin-chromium", "admin-webkit"],
+    },
+    {
       name: "media-chromium",
       use: { ...desktop, baseURL: DEVELOPMENT_URL },
       testMatch: mediaTests,
@@ -81,7 +93,7 @@ export default defineConfig({
     },
     {
       ...server,
-      // The same build, with a local stand-in for the sign-in provider.
+      // The same build, with a temporary database and a test administrator.
       command: adminServer,
       url: `${ADMIN_URL}/admin/sign-in`,
       gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },

@@ -7,14 +7,12 @@ export type AssetRecord = {
   _id: Types.ObjectId;
   kind: AssetKind;
   state: AssetState;
-  /** Private location of the untouched original. Never send it to a browser. */
+  /** Name of the untouched original in the file store. Never send it to a browser. */
   storageKey: string;
-  /** Private location of the cleaned copy that the owner reviews. */
+  /** Name of the cleaned copy that the owner reviews and visitors see. */
   cleanKey: string | null;
-  /** Location in the public store. Kept until that copy is really gone. */
+  /** Name in the public address while approved. Photographs only. */
   publicKey: string | null;
-  /** Optimised public copy. Photographs only; reports stay private. */
-  publicUrl: string | null;
   alt: string | null;
   contentType: string;
   sizeBytes: number | null;
@@ -44,8 +42,7 @@ const schema = new Schema<AssetRecord>(
     state: { type: String, enum: assetStates, required: true, default: "pending" },
     storageKey: { type: String, required: true },
     cleanKey: optionalText,
-    publicKey: optionalText,
-    publicUrl: {
+    publicKey: {
       ...optionalText,
       validate: {
         validator(this: unknown, value: string | null) {

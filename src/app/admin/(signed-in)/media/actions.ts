@@ -9,7 +9,7 @@ import type { Completion } from "@/server/media/complete";
 
 export async function requestUpload(
   input: UploadRequest,
-): Promise<Result<{ id: string; grant: UploadGrant }>> {
+): Promise<Result<{ id: string; grant: UploadGrant | null }>> {
   await requireAdmin();
   return attempt(() => media.requestUpload(input), false);
 }

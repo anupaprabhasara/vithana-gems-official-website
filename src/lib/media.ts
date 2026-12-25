@@ -68,6 +68,11 @@ export const MAX_PIXELS = 64_000_000;
 export const MAX_GALLERY = 30;
 /** Uploads that may be open at once. */
 export const MAX_PENDING = 60;
+/**
+ * Bytes per request and per record while files live in the local database.
+ * Next.js reads no more than 10 MB of a request when a proxy is in use.
+ */
+export const UPLOAD_PART = 3 * MB;
 /** How long the browser may take to send one file. */
 export const UPLOAD_MINUTES = 60;
 
@@ -96,10 +101,8 @@ export const uploadRequestSchema = z
   });
 export type UploadRequest = z.input<typeof uploadRequestSchema>;
 
-/** Permission to send one file to one place, for a limited time. */
-export type UploadGrant =
-  | { via: "blob"; pathname: string; token: string }
-  | { via: "local"; url: string };
+/** Lets the browser send one file straight to Vercel Blob, for a limited time. */
+export type UploadGrant = { pathname: string; token: string };
 
 /** What the administrator's screens receive. It names no storage location. */
 export type AssetView = {
@@ -117,8 +120,6 @@ export type AssetView = {
   createdAt: string;
   /** A cleaned copy exists and can be shown. */
   viewable: boolean;
-  /** The public copy could not be removed yet. */
-  stillPublic: boolean;
   /** References of the gems that use it. */
   usedBy: string[];
 };

@@ -28,7 +28,7 @@ If `docs/vithana/PROGRESS.md` is missing, no part has been recorded yet: for `st
 ## Running a part
 
 1. Read `docs/vithana/BRIEF.md` and `docs/vithana/PROGRESS.md` (Part 01 creates them), then the part's file in full.
-2. Check the actual code, not only the log. If the user named a part and an earlier one it depends on is unfinished or broken, say which and ask whether to do that one first. An external check that is merely pending (missing credentials, provider not set up) does not block later parts.
+2. Check the actual code, not only the log. If the user named a part and an earlier one it depends on is unfinished or broken, say which and ask whether to do that one first. An external check that is merely pending (missing credentials, database or host not set up) does not block later parts.
 3. Implement that part only, including its tests.
 4. Run the checks the part asks for. Fix failures at their cause.
 5. Update `docs/vithana/PROGRESS.md` with changed paths, commands, actual results and pending external checks. Mark the part verified, partial or blocked according to the evidence.
@@ -36,10 +36,17 @@ If `docs/vithana/PROGRESS.md` is missing, no part has been recorded yet: for `st
 
 For Part 01, `.claude/` is the prompt pack: a folder holding only `.claude/` and system files such as `.DS_Store` is an empty project. Scaffold in place and preserve `.claude/`.
 
+## Architecture limits
+
+- Next.js, MongoDB and Vercel Blob are the whole stack. MongoDB holds records, sign-in sessions and limits; Vercel Blob holds photographs and reports. They are the only approved outside services.
+- Do not add another service (sign-in, email, scheduling, analytics, monitoring and so on). If a part cannot be done without one, stop, explain why and what it would cost, and ask the user. Integrate it only after an explicit yes.
+- Prefer built-in features of Next.js, React, Node.js and the browser over a new package. Name any package you add, and why, in the closing report.
+- Choose the simplest design that keeps the required behaviour and security. If a part's text asks for more machinery than that, say so and build the simple version.
+
 ## Release limits
 
 - Do not push, deploy, change DNS, buy services or touch production data unless the part allows it and the user has explicitly authorised that action. Running this skill, including `/vithana 25`, is not authorisation. Without it, follow the part's PENDING path.
-- Never ask for secret values in chat. Name the variable and have the user set it in the ignored local environment file or the provider dashboard.
+- Never ask for secret values in chat. Name the variable and have the user set it in the ignored local environment file or the hosting settings.
 - Never invent gemstones, prices, testimonials, contact details, certificates or policies. Record what is missing for the owner.
 
 ## Closing report

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GemEditor } from "@/components/admin/gems/gem-editor";
 import { ReportEditor } from "@/components/admin/media/gallery-editor";
-import { GemPhotographs, StorageMissing } from "@/components/admin/media/gem-media";
+import { GemPhotographs } from "@/components/admin/media/gem-media";
 import { StatusLabel } from "@/components/gem/status-label";
 import { textLinkStyles } from "@/components/ui/button";
 import { publicationLabels } from "@/lib/gem";
@@ -11,7 +11,6 @@ import { requireAdminPage } from "@/server/admin/access";
 import { listCategories } from "@/server/admin/categories";
 import { getGemEditor } from "@/server/admin/gem-views";
 import { getGemMedia, listEvidenceFiles } from "@/server/admin/media";
-import { mediaAvailable } from "@/server/media/storage";
 
 export const metadata: Metadata = { title: "Edit gem" };
 export const instant = false;
@@ -42,10 +41,8 @@ export default async function EditGemPage({ params }: PageProps<"/admin/gems/[id
         problems={problems}
         categories={categories}
         files={files}
-        photographs={
-          !editable ? null : mediaAvailable() ? <GemPhotographs media={media} /> : <StorageMissing />
-        }
-        report={editable && mediaAvailable() ? <ReportEditor media={media} /> : null}
+        photographs={editable ? <GemPhotographs media={media} /> : null}
+        report={editable ? <ReportEditor media={media} /> : null}
       />
       <section aria-labelledby="history" className="mt-12">
         <h2 id="history" className="text-2xl font-semibold">

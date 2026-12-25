@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Suspense } from "react";
+import { QuotationRequest } from "@/components/enquiry/quotation-form";
 import { GemCard, gemGridStyles } from "@/components/gem/gem-card";
 import { GemDetail, GemDetailSkeleton } from "@/components/gem/gem-detail";
 import { Price } from "@/components/gem/price";
@@ -11,6 +12,7 @@ import { gemHref } from "@/lib/catalogue";
 import type { PublicGem } from "@/lib/gem";
 import { sitePages } from "@/lib/site";
 import { findAvailableGems, findPublicGem } from "@/server/gems";
+import { getServerSettings } from "@/server/settings";
 
 type Props = PageProps<"/gems/[slug]">;
 
@@ -47,6 +49,8 @@ async function Listing({ params }: Pick<Props, "params">) {
   if (!found) notFound();
   if (found.kind === "redirect") permanentRedirect(gemHref(found.slug));
   const { gem } = found;
+  const { reference, name, cover, prices, quotable } = gem;
+  const { phoneOrWhatsApp } = await getServerSettings();
   return (
     <>
       <Breadcrumbs trail={[sitePages.home, sitePages.gems]} current={gem.name} />
@@ -69,6 +73,12 @@ async function Listing({ params }: Pick<Props, "params">) {
                 : "It stays here for reference."}
             </Notice>
           )}
+          {/* Always here, so that a form in use survives a change of stock. */}
+          <QuotationRequest
+            key={reference}
+            gem={{ reference, name, cover, prices, quotable }}
+            phoneRule={phoneOrWhatsApp}
+          />
         </GemDetail>
       </div>
       {!gem.quotable && <OtherGems beside={gem} />}

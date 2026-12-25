@@ -1,5 +1,5 @@
 import type { APIResponse, Page } from "@playwright/test";
-import { ADMIN_URL } from "../setup/admin";
+import { ADMIN_URL, servers, TEST_PASSWORD } from "../setup/admin";
 import { signIn } from "./sign-in";
 import { expect, test } from "./test";
 
@@ -43,15 +43,17 @@ for (const width of [320, 768, 1440]) {
   });
 }
 
-test("the production build has no local files", async ({ context, page }) => {
-  await signIn(context);
-  await page.goto("/admin/media");
-  await expect(page.getByText("File storage is not set up")).toBeVisible();
-  const id = "a".repeat(24);
-  const upload = await context.request.put(`/api/admin/media/${id}/local-upload`, { data: "x" });
-  expect(upload.status()).toBe(404);
-  expect((await context.request.get("/dev/media/photos/a.jpg")).status()).toBe(404);
-  expect((await context.request.post("/api/media/completed", { data: {} })).status()).toBe(404);
+test("a photograph reaches visitors, resized, from the production build", async ({ page }) => {
+  await page.goto("/gems/demo-blue-sapphire");
+  const photo = page.getByRole("main").getByRole("img").first();
+  await expect(photo).toHaveAttribute("src", /_next\/image\?url=%2Fphotos%2F/);
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  // Only photographs may pass through the resizer, which keeps copies.
+  const report = encodeURIComponent("/api/gems/demo-blue-sapphire/report");
+  const resized = await page.request.get(`/_next/image?url=${report}&w=640&q=75`);
+  expect(resized.status()).toBe(400);
 });
 
 test("a visitor without a session is sent to sign in", async ({ page }) => {
@@ -60,75 +62,77 @@ test("a visitor without a session is sent to sign in", async ({ page }) => {
   await expectNoRecords(page);
 });
 
-test("another account is refused", async ({ context, page }) => {
-  await signIn(context, { sub: "user_someoneElse" });
-  await page.goto("/admin");
+test("the administrator signs in with password and code, then out", async ({
+  page,
+  context,
+}, info) => {
+  // The browsers share one administrator, and each code works only once.
+  const offset = info.project.name.endsWith("webkit") ? -1 : 1;
+  const code = async () => (await fetch(`${servers.built.control}/code/${offset}`)).text();
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": `test-${crypto.randomUUID()}` });
+  await page.goto("/admin/sign-in");
+  const submit = async (password: string, digits: string) => {
+    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Authenticator code").fill(digits);
+    await page.getByRole("button", { name: "Sign in" }).click();
+  };
+  const refused = async () => {
+    // The form is emptied once the answer is there.
+    await expect(page.getByLabel("Password")).toHaveValue("");
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("not correct");
+  };
+  await submit("not the password", await code());
+  await refused();
+  await submit(TEST_PASSWORD, "12345");
+  await refused();
   await expectNoRecords(page);
-  await expect(page.getByText("This account has no access")).toBeVisible();
-});
+  expect(await context.cookies()).toEqual([]);
 
-test("a password alone is refused", async ({ context, page }) => {
-  await signIn(context, { fva: [1, -1] });
-  await page.goto("/admin");
-  await expectNoRecords(page);
-  await expect(page.getByText("A second sign-in step is required")).toBeVisible();
-});
-
-test("a session waiting for MFA setup is refused", async ({ context, page }) => {
-  await signIn(context, { sts: "pending" });
-  await page.goto("/admin");
+  await submit(TEST_PASSWORD, await code());
+  await expect(page).toHaveURL("/admin");
+  await expect(page.getByText("Available")).toBeVisible();
+  const [cookie] = await context.cookies();
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/admin/sign-in");
-  await expectNoRecords(page);
+  expect(await context.cookies()).toEqual([]);
+  // The old cookie is worthless even if somebody kept it.
+  await context.addCookies([cookie]);
+  await expectRefused(await context.request.get("/admin"));
 });
 
 /** Reads the raw response: nothing private may be in it, even unseen. */
-async function expectRefused(response: APIResponse, reason: string) {
-  // Proves which check refused it, so a broken fixture cannot pass by accident.
-  expect(response.headers()["x-clerk-auth-reason"]).toBe(reason);
+async function expectRefused(response: APIResponse) {
   const body = await response.text();
   expect(body).toContain("/admin/sign-in");
   expect(body).not.toMatch(/id="stock"|Available|Reserved|Counting gems/);
 }
 
-const past = Math.floor(Date.now() / 1000) - 3600;
-for (const [name, change, reason] of [
-  [
-    "an expired session",
-    { iat: past - 60, nbf: past - 60, exp: past },
-    "session-token-expired-refresh-non-eligible-no-refresh-cookie",
-  ],
-  [
-    "a session issued to another site",
-    { azp: "http://other.example.test" },
-    "token-invalid-authorized-parties",
-  ],
+for (const [name, change] of [
+  ["an expired session", { expiresAt: new Date(Date.now() - 1000) }],
+  ["a session that was signed out", { endedAt: new Date() }],
+  ["a session from before the password changed", { credentials: "old" }],
 ] as const) {
   test(`${name} is refused`, async ({ context }) => {
     await signIn(context, change);
-    await expectRefused(await context.request.get("/admin"), reason);
+    await expectRefused(await context.request.get("/admin"));
   });
 }
 
-test("a session with a forged signature is refused", async ({ context }) => {
-  await signIn(context);
-  const token = (await context.cookies()).find(({ name }) => name === "__session")!.value;
-  const [header, , signature] = token.split(".");
-  await signIn(context, { sub: "user_someoneElse" });
-  const other = (await context.cookies()).find(({ name }) => name === "__session")!.value;
-  // Another session's claims under the administrator's signature.
-  const value = [header, other.split(".")[1], signature].join(".");
-  await context.addCookies([{ name: "__session", value, url: ADMIN_URL }]);
-  await expectRefused(await context.request.get("/admin"), "token-invalid-signature");
-});
-
-test("request data cannot switch the check off", async ({ request }) => {
+test("made-up cookies and request data do not open the admin area", async ({
+  context,
+  request,
+}) => {
+  await context.addCookies([
+    { name: "vithana_admin", value: "a".repeat(43), url: ADMIN_URL },
+  ]);
+  await expectRefused(await context.request.get("/admin"));
   const response = await request.get("/admin?admin=true&bypass=1", {
     headers: {
-      "x-clerk-auth-status": "signed-in",
       "x-middleware-subrequest": "src/proxy:src/proxy:src/proxy:src/proxy:src/proxy",
     },
   });
-  await expectRefused(response, "session-token-and-uat-missing");
+  await expectRefused(response);
 });
 
 test("private responses are neither cached nor indexed", async ({ context }) => {
@@ -149,7 +153,7 @@ test("the storefront stays anonymous", async ({ context, page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  expect(await page.content()).not.toMatch(/clerk|\/admin/i);
+  expect(await page.content()).not.toMatch(/\/admin/i);
   expect(outside).toEqual([]);
   expect(await context.cookies()).toEqual([]);
 });

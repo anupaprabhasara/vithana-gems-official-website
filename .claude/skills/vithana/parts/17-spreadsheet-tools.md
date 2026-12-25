@@ -1,8 +1,8 @@
-Vithana Gems | Part 17 of 26 | Build safe Excel and CSV catalogue transfers
+Vithana Gems | Part 17 of 26 | Build safe spreadsheet catalogue transfers
 
 Read the local instructions, docs/vithana/BRIEF.md and docs/vithana/PROGRESS.md. Inspect the existing code and Git changes. Implement this part directly in the same full-stack Next.js project. Preserve prior features and unrelated edits. Resolve missing local prerequisites first. Keep secrets private and demo data isolated.
 
-Build /admin/imports with protected UTF-8 CSV and Excel .xlsx template downloads, file upload, validation, change preview, confirmation, progress, row-level results and filtered catalogue export in both formats. Use a maintained parser compatible with the runtime and document supported file sizes. Reuse the gem editor’s validation and media approval rules. Never expose private contacts, private evidence or storage keys in public catalogue exports.
+Build /admin/imports with protected UTF-8 CSV and Excel .xlsx template downloads, file upload, validation, change preview, confirmation, progress, row-level results and filtered catalogue export in both formats. CSV needs no package. Excel files need one maintained parser: before adding it, tell the owner its name, size and purpose and ask. Without it, support CSV only and explain how to save a workbook as CSV UTF-8. Document supported file sizes. Keep uploaded files private in the existing file store. Reuse the gem editor’s validation and media approval rules. Never expose private contacts, private evidence or storage keys in public catalogue exports.
 
 Define stable columns for ID, category, name, all gem measurements and attributes, USD and LKR decimal prices, stock, description and approved media references. Preserve identifiers with leading zeros. Document required columns, unit conventions and valid status values. Match on gem ID. Blank optional cells preserve existing values on edits. Provide an explicit clear operation only where permitted. Start new entries as drafts and never silently unpublish or overwrite live records.
 

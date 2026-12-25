@@ -1,62 +1,71 @@
 import { spawn } from "node:child_process";
-import { createSign, generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { randomBytes, randomInt } from "node:crypto";
 import http from "node:http";
-import os from "node:os";
-import path from "node:path";
+import { hashPassword, totpCode, totpStep } from "@/server/admin/credentials";
+import { credentialsId, sessionId } from "@/server/admin/session";
 import { disconnectDatabase } from "@/server/database";
+import { AdminSession } from "@/server/models/admin-session";
+import { Enquiry } from "@/server/models/enquiry";
+import { Gem } from "@/server/models/gem";
 import { seedDemoCatalogue } from "../../scripts/fixtures";
 import { startReplicaSet } from "../../scripts/local-database";
-import { ADMIN_ID, PUBLISHABLE_KEY, servers } from "./admin";
+import { servers, TEST_PASSWORD, TEST_TOTP_SECRET } from "./admin";
 
-// Runs one of the servers in admin.ts against a stand-in for Clerk's key
-// endpoint, with a temporary database and media folder of its own. The app has no test mode: it verifies these sessions exactly as it does real ones.
+// Runs one of the servers in admin.ts with a temporary database of its own.
+// The app has no test mode: it checks these sessions exactly as it does real ones.
 
-const { keys: keyServer, command } =
+const { control, command } =
   servers[process.argv[2] === "development" ? "development" : "built"];
 
-const KEY_ID = "ins_test";
-/** Clerk's own mark for a session token, as opposed to its other tokens. */
-const SESSION_CATEGORY = "cl_B7d4PD111AAA";
-const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const encode = (value: object) =>
-  Buffer.from(JSON.stringify(value)).toString("base64url");
+const credentials = {
+  passwordHash: await hashPassword(TEST_PASSWORD),
+  totpSecret: TEST_TOTP_SECRET,
+};
 
-function sign(claims: object) {
-  const header = { alg: "RS256", cat: SESSION_CATEGORY, kid: KEY_ID, typ: "JWT" };
-  const content = `${encode(header)}.${encode(claims)}`;
-  const signature = createSign("RSA-SHA256").update(content).sign(privateKey);
-  return `${content}.${signature.toString("base64url")}`;
+async function openSession(change: object) {
+  const token = randomBytes(32).toString("base64url");
+  await AdminSession.create({
+    _id: sessionId(token),
+    credentials: credentialsId(credentials),
+    // Far from any real code, so the sign-in form can be tested alongside.
+    totpStep: randomInt(1_000_000_000) + 1_000_000_000,
+    expiresAt: new Date(Date.now() + 600_000),
+    ...change,
+  });
+  return token;
 }
 
-const keys = http.createServer(async (request, response) => {
-  if (request.url === "/v1/jwks") {
-    const jwk = publicKey.export({ format: "jwk" });
-    response.setHeader("Content-Type", "application/json");
-    return response.end(
-      JSON.stringify({ keys: [{ ...jwk, kid: KEY_ID, alg: "RS256", use: "sig" }] }),
-    );
+const controls = http.createServer(async (request, response) => {
+  let body = "";
+  for await (const chunk of request) body += chunk;
+  if (request.url === "/session") return response.end(await openSession(JSON.parse(body)));
+  // The authenticator app: /code/-1, /code/0 or /code/1 for a neighbouring step.
+  if (request.url?.startsWith("/code/")) {
+    const offset = Number(request.url.slice("/code/".length));
+    return response.end(totpCode(TEST_TOTP_SECRET, totpStep(Date.now()) + offset));
   }
-  if (request.url === "/sign" && request.method === "POST") {
-    let body = "";
-    for await (const chunk of request) body += chunk;
-    return response.end(sign(JSON.parse(body)));
+  // What the seller does elsewhere while a visitor has the page open.
+  if (request.url === "/change-gem") {
+    const { reference, ...change } = JSON.parse(body);
+    await Gem.updateOne({ reference }, { $set: change, $inc: { revision: 1 } });
+    return response.end();
+  }
+  if (request.url?.startsWith("/enquiries/")) {
+    const email = decodeURIComponent(request.url.slice("/enquiries/".length));
+    return response.end(JSON.stringify(await Enquiry.find({ email }).lean()));
   }
   response.statusCode = 404;
   response.end();
 });
 await new Promise<void>((resolve) =>
-  keys.listen(Number(new URL(keyServer).port), "127.0.0.1", resolve),
+  controls.listen(Number(new URL(control).port), "127.0.0.1", resolve),
 );
 
 const database = await startReplicaSet(false);
 const address = new URL(database.getUri());
 address.pathname = "/vithana_test";
 process.env.MONGODB_URI = address.href;
-const files = mkdtempSync(path.join(os.tmpdir(), "vithana-media-"));
-process.env.LOCAL_MEDIA_DIR = files;
 await seedDemoCatalogue();
-await disconnectDatabase();
 
 const app = spawn(
   process.execPath,
@@ -65,22 +74,20 @@ const app = spawn(
     stdio: "inherit",
     env: {
       ...process.env,
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: PUBLISHABLE_KEY,
-      CLERK_SECRET_KEY: ["sk", "test", "local"].join("_"),
-      CLERK_ADMIN_USER_ID: ADMIN_ID,
-      CLERK_API_URL: keyServer,
+      ADMIN_PASSWORD_HASH: credentials.passwordHash,
+      ADMIN_TOTP_SECRET: credentials.totpSecret,
     },
   },
 );
 
 async function stop() {
   app.kill();
-  keys.close();
+  controls.close();
   // Playwright signals the whole process group, so MongoDB may already be
   // closing. The library warns about that at length, then cleans up its files.
   console.warn = () => {};
+  await disconnectDatabase().catch(() => {});
   await database.stop();
-  rmSync(files, { recursive: true, force: true });
   process.exit();
 }
 process.once("SIGTERM", stop);

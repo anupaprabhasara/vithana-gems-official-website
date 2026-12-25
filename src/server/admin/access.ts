@@ -1,15 +1,10 @@
 import "server-only";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
-import { configuredAdminId } from "../env";
-import { readSession } from "./session";
+import { adminCredentials } from "../env";
+import { hasSession } from "./session";
 
-export type AdminAccess =
-  | "admin"
-  | "unconfigured"
-  | "signed-out"
-  | "forbidden"
-  | "second-factor-missing";
+export type AdminAccess = "admin" | "unconfigured" | "signed-out";
 
 export class AdminAccessError extends Error {
   constructor(readonly reason: Exclude<AdminAccess, "admin">) {
@@ -19,17 +14,14 @@ export class AdminAccessError extends Error {
 }
 
 export async function getAdminAccess(): Promise<AdminAccess> {
-  const adminId = configuredAdminId();
-  if (!adminId) return "unconfigured";
-  const session = await readSession();
-  if (!session) return "signed-out";
-  if (session.userId !== adminId || session.impersonated) return "forbidden";
-  return session.secondFactorVerified ? "admin" : "second-factor-missing";
+  const credentials = adminCredentials();
+  if (!credentials) return "unconfigured";
+  return (await hasSession(credentials)) ? "admin" : "signed-out";
 }
 
 /**
- * The first line of every administrator operation, server action, route
- * handler and upload grant. Throws unless the one administrator is signed in.
+ * The first line of every administrator operation, server action and route
+ * handler. Throws unless the one administrator is signed in.
  */
 export async function requireAdmin(): Promise<void> {
   const access = await getAdminAccess();

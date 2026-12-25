@@ -18,7 +18,6 @@ export function assertDisposableDatabase(uri: string | undefined): void {
     url?.protocol === "mongodb:" &&
     ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) &&
     /^\/vithana_(dev|test)(_[a-z0-9]+)?$/.test(url.pathname) &&
-    !process.env.VERCEL &&
     process.env.NODE_ENV !== "production";
   if (!safe) {
     throw new Error(

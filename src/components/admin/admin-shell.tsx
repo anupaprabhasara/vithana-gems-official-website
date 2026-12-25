@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { adminSections } from "@/lib/admin";
 import { NavLink } from "../site/nav-link";
-import { AccountButton, SignOutButton } from "./auth";
+import { SignOutButton } from "./sign-out-button";
 
 /** Everything around a signed-in admin page. It is not an access check. */
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -27,7 +27,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
               View site
             </Link>
             <SignOutButton className="min-h-11 cursor-pointer hover:text-gold disabled:cursor-not-allowed disabled:opacity-60" />
-            <AccountButton />
           </div>
         </div>
         <nav aria-label="Admin" className="border-t border-white/20">

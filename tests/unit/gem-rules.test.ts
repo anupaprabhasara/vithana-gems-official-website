@@ -29,7 +29,7 @@ function asset(change: Partial<AssetRecord>): AssetRecord {
     state: "approved",
     storageKey: "private/key",
     cleanKey: "private/clean",
-    publicKey: "public/key",
+    publicKey: "photo",
     fileName: "SECRET NAME.jpg",
     gem: null,
     replaces: null,
@@ -37,7 +37,6 @@ function asset(change: Partial<AssetRecord>): AssetRecord {
     problem: null,
     reviewedAt: null,
     claimedAt: null,
-    publicUrl: "/photo.jpg",
     alt: null,
     contentType: "image/jpeg",
     sizeBytes: null,
@@ -105,10 +104,10 @@ test("favourable claims need evidence and disclosures do not", () => {
 });
 
 test("photos and reports appear only once approved, in gallery order", () => {
-  const first = asset({ publicUrl: "/first.jpg" });
-  const second = asset({ publicUrl: "/second.jpg" });
-  const waiting = asset({ state: "quarantined", publicUrl: "/waiting.jpg" });
-  const report = asset({ kind: "certificate", publicUrl: null });
+  const first = asset({ publicKey: "first" });
+  const second = asset({ publicKey: "second" });
+  const waiting = asset({ state: "quarantined", publicKey: "waiting" });
+  const report = asset({ kind: "certificate", publicKey: null });
   const record = gem({
     gallery: [second._id, waiting._id, first._id],
     cover: second._id,
@@ -122,8 +121,8 @@ test("photos and reports appear only once approved, in gallery order", () => {
     { category: null, assets: [first, second, waiting, report] },
     show,
   );
-  expect(visible?.gallery.map((photo) => photo.url)).toEqual(["/second.jpg", "/first.jpg"]);
-  expect(visible?.cover?.url).toBe("/second.jpg");
+  expect(visible?.gallery.map((photo) => photo.url)).toEqual(["/photos/second.jpg", "/photos/first.jpg"]);
+  expect(visible?.cover?.url).toBe("/photos/second.jpg");
   expect(visible?.report).toEqual({ lab: "Test lab", number: "0042" });
   expect(JSON.stringify(visible)).not.toContain("private/key");
 

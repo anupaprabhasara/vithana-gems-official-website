@@ -19,3 +19,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Vithana Gems
 
 Read `docs/vithana/BRIEF.md` for scope and conventions and `docs/vithana/PROGRESS.md` for current state before changing code.
+
+Next.js, MongoDB and Vercel Blob are the whole stack. MongoDB holds records, sign-in sessions and limits; Vercel Blob holds photographs and reports. They are the only approved outside services. Do not add another service without explaining why it is required and getting the owner's approval first. Prefer built-in features over new packages, and the simplest design that keeps behaviour and security.

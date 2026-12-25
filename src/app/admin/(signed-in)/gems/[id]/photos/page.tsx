@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReportEditor } from "@/components/admin/media/gallery-editor";
-import { GemPhotographs, StorageMissing } from "@/components/admin/media/gem-media";
+import { GemPhotographs } from "@/components/admin/media/gem-media";
 import { textLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { requireAdminPage } from "@/server/admin/access";
 import { getGemMedia } from "@/server/admin/media";
-import { mediaAvailable } from "@/server/media/storage";
 
 export const metadata: Metadata = { title: "Listing photographs" };
 export const instant = false;
@@ -36,10 +35,6 @@ export default async function GemPhotosPage({
       {media.publication === "archived" ? (
         <div className="mt-8">
           <Notice title="This listing is archived">Its photographs cannot be changed.</Notice>
-        </div>
-      ) : !mediaAvailable() ? (
-        <div className="mt-8">
-          <StorageMissing />
         </div>
       ) : (
         <>

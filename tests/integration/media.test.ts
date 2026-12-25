@@ -1,14 +1,17 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { PUT as putPart } from "@/app/api/admin/media/[id]/upload/route";
 import { GET as getReport } from "@/app/api/gems/[slug]/report/route";
-import { mediaRules, type AssetKind } from "@/lib/media";
+import { GET as getPhoto } from "@/app/photos/[file]/route";
+import { mediaRules, UPLOAD_PART, type AssetKind } from "@/lib/media";
 import { updateGem } from "@/server/admin/gems";
 import * as media from "@/server/admin/media";
 import { findPublicGem } from "@/server/gems";
-import { localStorage, readLocalPublic } from "@/server/media/local-storage";
-import { mediaStorage } from "@/server/media/storage";
+import { fileSize, readFile, writeFile } from "@/server/media/storage";
 import { Asset } from "@/server/models/asset";
+import { FileChunk } from "@/server/models/file-chunk";
 import { Gem } from "@/server/models/gem";
+import { readPublicPhoto } from "@/server/photos";
 import { resetDatabase, seedDemoData } from "../../scripts/fixtures";
 import { setUpTestDatabase } from "../setup/database";
 
@@ -27,11 +30,12 @@ beforeEach(async () => {
 afterEach(() => {
   access.allowed = true;
   vi.restoreAllMocks();
-  vi.unstubAllEnvs();
 });
 
 const load = async (reference: string) => (await Gem.findOne({ reference }).lean())!;
 const asset = async (id: string) => (await Asset.findById(id).lean())!;
+const address = ({ publicKey }: { publicKey: string | null }) => `/photos/${publicKey}.jpg`;
+const publicFile = (publicKey: string) => readPublicPhoto(`${publicKey}.jpg`);
 const gallery = async (reference: string) => (await load(reference)).gallery.map(String);
 const picture = (colour = "#1d4f91") =>
   sharp({ create: { width: 900, height: 900, channels: 3, background: colour } })
@@ -54,7 +58,7 @@ async function request(file: Buffer, options: Options = {}) {
 async function upload(options: Options = {}, file?: Buffer) {
   const body = file ?? (await picture());
   const id = await request(body, options);
-  await localStorage.write((await asset(id)).storageKey, body, "");
+  await writeFile((await asset(id)).storageKey, body);
   return { id, result: await media.finishUpload(id) };
 }
 const approve = async (id: string, alt: string | null = "A blue stone") =>
@@ -96,10 +100,10 @@ test("an upload stays private until it is approved", async () => {
 
   await media.approveAsset(id, input);
   const approved = await asset(id);
-  expect(await publicPhotos("demo-blue-sapphire")).toContain(approved.publicUrl);
+  expect(await publicPhotos("demo-blue-sapphire")).toContain(address(approved));
   // What was reviewed is exactly what was published.
-  expect(await readLocalPublic(approved.publicKey!)).toEqual(
-    await localStorage.read(approved.cleanKey!),
+  expect(await publicFile(approved.publicKey!)).toEqual(
+    await readFile(approved.cleanKey!),
   );
   const found = JSON.stringify(await findPublicGem("demo-blue-sapphire"));
   expect(found).not.toMatch(/originals\/|clean\/|My stone|fileName|problem/);
@@ -111,7 +115,7 @@ test("two approvals at once publish one file", async () => {
   expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
   const { publicKey, state } = await asset(id);
   expect(state).toBe("approved");
-  expect(await readLocalPublic(publicKey!)).not.toBeNull();
+  expect(await publicFile(publicKey!)).not.toBeNull();
 });
 
 test("a refused file never enters the listing", async () => {
@@ -148,13 +152,13 @@ test("an interrupted upload can be checked again, and repeats change nothing", a
   const id = await request(file, { gem: "VG-006" });
   expect((await media.finishUpload(id)).state).toBe("not-uploaded");
   expect((await asset(id)).state).toBe("pending");
-  await localStorage.write((await asset(id)).storageKey, file, "");
-  // The provider's message and the browser may arrive together.
+  await writeFile((await asset(id)).storageKey, file);
+  // Several checks may run at once.
   await Promise.all([media.finishUpload(id), media.finishUpload(id), media.finishUpload(id)]);
   const { revision } = await load("VG-006");
   expect((await gallery("VG-006")).filter((item) => item === id)).toHaveLength(1);
 
-  // Once removed by the owner, a late message does not put it back.
+  // Once removed by the owner, a late check does not put it back.
   const kept = (await gallery("VG-006")).filter((item) => item !== id);
   await updateGem(String((await load("VG-006"))._id), revision, { gallery: kept });
   expect((await media.finishUpload(id)).state).toBe("quarantined");
@@ -165,8 +169,8 @@ test("a file that arrives after cancelling is ignored", async () => {
   const file = await picture();
   const id = await request(file, { gem: "VG-006" });
   await media.cancelUpload(id);
-  expect(await media.openLocalUpload(id)).toBeNull();
-  await localStorage.write((await asset(id)).storageKey, file, "");
+  expect(await media.openUpload(id)).toBeNull();
+  await writeFile((await asset(id)).storageKey, file);
   expect((await media.finishUpload(id)).state).toBe("rejected");
   expect(await gallery("VG-006")).not.toContain(id);
 });
@@ -175,7 +179,7 @@ test("photographs keep the order and cover the owner saves", async () => {
   const { _id, revision } = await load("VG-001");
   const [first, second, third] = await gallery("VG-001");
   await updateGem(String(_id), revision, { gallery: [third, first, second], cover: second });
-  const urls = await Promise.all([third, first, second].map(async (id) => (await asset(id)).publicUrl));
+  const urls = await Promise.all([third, first, second].map(async (id) => address(await asset(id))));
   expect(await publicPhotos("demo-blue-sapphire")).toEqual(urls);
   const found = await findPublicGem("demo-blue-sapphire");
   expect(found).toMatchObject({ gem: { cover: { url: urls[2] } } });
@@ -193,38 +197,23 @@ test("a replacement takes over only when approved, and only in its listing", asy
   expect(String((await load("VG-001")).cover)).toBe(id);
   // The other listing still shows the old photograph.
   expect(await gallery("VG-002")).toContain(cover);
-  expect(await publicPhotos("demo-tied-price")).toContain((await asset(cover)).publicUrl);
+  expect(await publicPhotos("demo-tied-price")).toContain(address(await asset(cover)));
 });
 
-test("withdrawing deletes the public copy, and approval makes a new one", async () => {
+test("withdrawing closes the public address, and approval opens a new one", async () => {
   const [cover, second] = await gallery("VG-001");
   await expect(withdraw(cover)).rejects.toThrow("cover of VG-001");
-  const { publicKey, publicUrl } = await asset(second);
+  const { publicKey } = await asset(second);
   await withdraw(second);
-  expect(await readLocalPublic(publicKey!)).toBeNull();
+  expect(await publicFile(publicKey!)).toBeNull();
   expect(await publicPhotos("demo-blue-sapphire")).toHaveLength(2);
-  expect(await localStorage.read((await asset(second)).storageKey)).not.toBeNull();
+  expect(await readFile((await asset(second)).storageKey)).not.toBeNull();
 
   await approve(second);
   const again = await asset(second);
-  expect(again.publicUrl).not.toBe(publicUrl);
+  expect(again.publicKey).not.toBe(publicKey);
+  expect(await publicFile(publicKey!)).toBeNull();
   expect(await publicPhotos("demo-blue-sapphire")).toHaveLength(3);
-});
-
-test("a public copy that cannot be deleted is reported and can be retried", async () => {
-  const [, second] = await gallery("VG-001");
-  const { publicKey } = await asset(second);
-  const failure = vi.spyOn(await mediaStorage(), "unpublish").mockRejectedValueOnce(new Error("offline"));
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  await expect(withdraw(second)).rejects.toThrow("could not be deleted");
-  expect(log).toHaveBeenCalled();
-  // Hidden at once, and still known to need deleting.
-  expect(await publicPhotos("demo-blue-sapphire")).toHaveLength(2);
-  const { assets } = await media.listAssets({ state: "withdrawn", page: 1 });
-  expect(assets).toMatchObject([{ id: second, stillPublic: true }]);
-  failure.mockRestore();
-  await withdraw(second);
-  expect(await readLocalPublic(publicKey!)).toBeNull();
 });
 
 test("refusing a photograph takes it out of the draft", async () => {
@@ -244,9 +233,9 @@ test("a report is served only while listing and approval both hold", async () =>
   const id = String(gem.reportAsset);
   // The reviewed copy, never the original.
   expect(Buffer.from(await response.arrayBuffer())).toEqual(
-    await localStorage.read((await asset(id)).cleanKey!),
+    await readFile((await asset(id)).cleanKey!),
   );
-  expect((await asset(id)).publicUrl).toBeNull();
+  expect((await asset(id)).publicKey).toBeNull();
 
   // No report, a draft, an archived gem, an unknown one, and a path.
   for (const other of ["demo-tied-price", "demo-hidden-draft", "demo-archived", "none", "../x"]) {
@@ -276,7 +265,7 @@ test("a private document is never offered as a report", async () => {
   const { id, result } = await upload({ kind: "document", type: "application/pdf" }, file);
   expect(result.state).toBe("quarantined");
   await approve(id, null);
-  expect(await asset(id)).toMatchObject({ cleanKey: null, publicUrl: null });
+  expect(await asset(id)).toMatchObject({ cleanKey: null, publicKey: null });
   const { _id, revision } = await load("VG-002");
   await expect(updateGem(String(_id), revision, { reportAsset: id })).rejects.toThrow("could not be found");
   await Gem.updateOne({ _id }, { $set: { reportAsset: id, lab: "Demo", reportNumber: "1" } });
@@ -297,14 +286,14 @@ test("cleaning up deletes only old files that no gem uses", async () => {
   const { storageKey, cleanKey } = await asset(spare);
   const approved = String((await load("VG-002")).cover);
   // The first removal fails, so the record stays for another try.
-  const failure = vi.spyOn(await mediaStorage(), "remove").mockRejectedValueOnce(new Error("offline"));
+  const failure = vi.spyOn(FileChunk, "deleteMany").mockRejectedValueOnce(new Error("offline"));
   await expect(media.deleteUnused([spare])).rejects.toThrow("offline");
   failure.mockRestore();
   expect((await media.listCleanup()).map(({ id }) => id)).toEqual([spare]);
   expect(await media.deleteUnused([spare, used, approved])).toBe(1);
   expect(await Asset.findById(spare)).toBeNull();
-  expect(await localStorage.read(storageKey)).toBeNull();
-  expect(await localStorage.read(cleanKey!)).toBeNull();
+  expect(await readFile(storageKey)).toBeNull();
+  expect(await readFile(cleanKey!)).toBeNull();
   expect(await asset(used)).toBeTruthy();
   expect(await asset(approved)).toMatchObject({ state: "approved" });
 });
@@ -321,18 +310,76 @@ test("a cover cannot be withdrawn while a listing starts to use it", async () =>
   expect([first, second]).toContain(String(gem.cover));
 });
 
-test("local files are refused on Vercel, in production and beside a remote database", async () => {
-  for (const [name, value] of [
-    ["VERCEL", "1"],
-    ["NODE_ENV", "production"],
-    ["MONGODB_URI", "mongodb+srv://cluster.example.test/vithana"],
-  ]) {
-    vi.stubEnv(name, value);
-    await expect(mediaStorage(), name).rejects.toThrow("not set up");
-    expect(() => localStorage.read("originals/a.jpg")).toThrow("not available");
-    vi.unstubAllEnvs();
+const send = (id: string, part: number | string, body: Buffer) =>
+  putPart(
+    new Request(`http://localhost/?part=${part}`, { method: "PUT", body: new Uint8Array(body) }),
+    { params: Promise.resolve({ id }) },
+  );
+
+test("a file arrives in parts, each accepted only in its place and size", async () => {
+  // A valid picture that is longer than one part.
+  const file = Buffer.concat([await picture(), Buffer.alloc(UPLOAD_PART + 1000)]);
+  const id = await request(file);
+  const { storageKey } = await asset(id);
+  const [first, second] = [file.subarray(0, UPLOAD_PART), file.subarray(UPLOAD_PART)];
+  for (const [part, body, status] of [
+    [0, second, 400],
+    [1, first, 413],
+    [2, second, 400],
+    [-1, first, 400],
+    ["0.5", first, 400],
+    ["", first, 400],
+  ] as const) {
+    expect((await send(id, part, body)).status, String(part)).toBe(status);
   }
-  for (const path of ["../secret.jpg", "originals/../../x.jpg", "/etc/passwd", "originals/a.svg"]) {
-    expect(() => localStorage.read(path)).toThrow("Unexpected");
+  expect(await fileSize(storageKey)).toBeNull();
+
+  // Any order, and a repeat changes nothing.
+  expect((await send(id, 1, second)).status).toBe(204);
+  expect((await send(id, 0, first)).status).toBe(204);
+  expect((await send(id, 0, Buffer.alloc(UPLOAD_PART))).status).toBe(204);
+  expect((await readFile(storageKey))!.equals(file)).toBe(true);
+  expect((await media.finishUpload(id)).state).toBe("quarantined");
+  expect((await send(id, 0, first)).status).toBe(409);
+});
+
+test("cancelling deletes the parts that arrived", async () => {
+  const file = await picture();
+  const id = await request(file);
+  await send(id, 0, file);
+  await media.cancelUpload(id);
+  expect(await readFile((await asset(id)).storageKey)).toBeNull();
+  expect((await send(id, 0, file)).status).toBe(409);
+});
+
+test("upload parts need the administrator", async () => {
+  const file = await picture();
+  const id = await request(file);
+  access.allowed = false;
+  await expect(send(id, 0, file)).rejects.toThrow("refused");
+});
+
+test("the photograph address gives out approved photographs only", async () => {
+  const visit = (file: string) =>
+    getPhoto(new Request("http://localhost/"), { params: Promise.resolve({ file }) });
+  const [cover] = await gallery("VG-001");
+  const { publicKey, cleanKey } = await asset(cover);
+  const response = await visit(`${publicKey}.jpg`);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toBe("image/jpeg");
+  expect(Buffer.from(await response.arrayBuffer())).toEqual(await readFile(cleanKey!));
+
+  const waiting = (await gallery("VG-006")).at(-1)!;
+  const reportId = String((await load("VG-001")).reportAsset);
+  for (const name of [
+    `${cover}.jpg`,
+    `${cover}-wrong.jpg`,
+    `${waiting}-null.jpg`,
+    `${reportId}-demo.jpg`,
+    `originals/${cover}.jpg`,
+    "../../.env",
+    "",
+  ]) {
+    expect((await visit(name)).status, name).toBe(404);
   }
 });

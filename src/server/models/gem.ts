@@ -63,6 +63,8 @@ export type GemRecord = {
   /** Set once, on first publication. */
   publishedAt: Date | null;
   stock: StockState;
+  /** Quotation requests so far. Private. Each request writes here on purpose. */
+  quotationCount: number;
   revision: number;
   createdAt: Date;
   updatedAt: Date;
@@ -135,6 +137,7 @@ const schema = new Schema<GemRecord>(
       required: true,
       default: "available",
     },
+    quotationCount: { type: Number, required: true, default: 0, min: 0 },
     revision,
   },
   schemaOptions,
