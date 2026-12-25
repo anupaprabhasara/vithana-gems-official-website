@@ -8,6 +8,12 @@ const MINOR_PLACES = 2;
 
 export const parseMoney = (text: string) => parseDecimal(text, MINOR_PLACES);
 
+/** Accepts "265000", "265,000" and "265,000.00". Anything unclear is refused. */
+export function parseTypedMoney(text: string): number | null {
+  const grouped = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text);
+  return parseMoney(grouped ? text.replaceAll(",", "") : text);
+}
+
 /** "850.00", as it is typed into a form. */
 export const moneyText = (minor: number) => formatDecimal(minor, MINOR_PLACES);
 

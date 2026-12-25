@@ -16,9 +16,9 @@ import { sitePages } from "@/lib/site";
 import { demoGem, demoStates } from "./demo-gem";
 
 const colours = [
-  { value: "blue", label: "Blue" },
-  { value: "pink", label: "Pink" },
-  { value: "padparadscha", label: "Pinkish orange (padparadscha)" },
+  { value: "blue", label: "Blue", count: 12 },
+  { value: "pink", label: "Pink", count: 3 },
+  { value: "padparadscha", label: "Pinkish orange (padparadscha)", count: 1 },
 ];
 
 export function Preview() {
@@ -107,39 +107,13 @@ function ButtonsDemo() {
 }
 
 function FiltersDemo() {
-  const [selected, setSelected] = useState(["blue"]);
   return (
     <div className="flex max-w-md flex-col gap-4">
-      <ActiveFilters
-        filters={colours.filter(({ value }) => selected.includes(value))}
-        onRemove={(value) =>
-          setSelected(selected.filter((item) => item !== value))
-        }
-        onClear={() => setSelected([])}
-      />
-      <FilterGroup
-        title="Colour"
-        name="colour"
-        options={colours}
-        selected={selected}
-        onChange={setSelected}
-      />
-      {selected.length === 0 && (
-        <EmptyState
-          title="No gemstones match"
-          action={
-            <button
-              type="button"
-              onClick={() => setSelected(["blue"])}
-              className={buttonStyles.secondary}
-            >
-              Reset filters
-            </button>
-          }
-        >
-          <p>Try removing a filter or searching for something broader.</p>
-        </EmptyState>
-      )}
+      <ActiveFilters filters={[{ label: "Colour: Blue", href: "#main" }]} clearHref="#main" />
+      <FilterGroup title="Colour" name="colour" options={colours} selected={["blue"]} />
+      <EmptyState title="No gemstones match">
+        <p>Try fewer filters or other words.</p>
+      </EmptyState>
     </div>
   );
 }

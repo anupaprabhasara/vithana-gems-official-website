@@ -24,8 +24,10 @@ const CurrencyContext = createContext<{
   choose: (currency: Currency) => void;
   /** New amounts and a new order are on their way. */
   pending: boolean;
-  /** Price limits were removed by the last change of currency. */
-  clearedLimits: boolean;
+  /** Remembers a choice made by an address. */
+  adopt: (currency: Currency) => void;
+  /** The search of the address from which a change of currency removed price limits. */
+  clearedLimits: string | null;
 } | null>(null);
 
 /**
@@ -42,7 +44,7 @@ export function CurrencyProvider({
 }) {
   const router = useRouter();
   const [chosen, setChosen] = useState<Currency | null>(null);
-  const [clearedLimits, setClearedLimits] = useState(false);
+  const [clearedLimits, setClearedLimits] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const choose = useCallback(
@@ -53,7 +55,9 @@ export function CurrencyProvider({
       // One transition, so amounts and price order change in the same moment.
       startTransition(() => {
         setChosen(currency);
-        setClearedLimits(next.clearedLimits);
+        setClearedLimits(
+          next.clearedLimits ? new URLSearchParams(next.search).toString() : null,
+        );
         if (next.search !== search) {
           router.replace(pathname + next.search + hash, { scroll: false });
         }
@@ -63,9 +67,14 @@ export function CurrencyProvider({
     [router],
   );
 
+  const adopt = useCallback((currency: Currency) => {
+    if (currency !== remembered()) remember(currency);
+    setChosen(currency);
+  }, []);
+
   const value = useMemo(
-    () => ({ saved, chosen, choose, pending, clearedLimits }),
-    [saved, chosen, choose, pending, clearedLimits],
+    () => ({ saved, chosen, choose, adopt, pending, clearedLimits }),
+    [saved, chosen, choose, adopt, pending, clearedLimits],
   );
   return (
     <CurrencyContext value={value}>
@@ -87,11 +96,11 @@ export function useCurrency() {
 
 /** Keeps a choice made by an address, and follows one made in another tab. */
 function CurrencySync() {
-  const { currency, explicit, choose } = useCurrency();
+  const { currency, explicit, choose, adopt } = useCurrency();
 
   useEffect(() => {
-    if (explicit && explicit !== remembered()) remember(explicit);
-  }, [explicit]);
+    if (explicit) adopt(explicit);
+  }, [explicit, adopt]);
 
   useEffect(() => {
     const follow = () => {
@@ -199,7 +208,9 @@ export function InPriceOrder({
 /** Says why price limits have disappeared. */
 export function ClearedLimitsNotice() {
   const { clearedLimits, currency } = useCurrency();
-  if (!clearedLimits) return null;
+  // Only on the page where it happened, not after moving on from there.
+  const search = useSearchParams().toString();
+  if (clearedLimits === null || clearedLimits !== search) return null;
   return (
     <Notice title="Your price limits were cleared">
       They were set in the other currency. Prices are now in {currency}.

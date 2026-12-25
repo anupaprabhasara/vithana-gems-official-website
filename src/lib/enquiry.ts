@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { countryCodes } from "./countries";
 import { referenceSchema } from "./gem-input";
-import { currencies, parseMoney } from "./money";
+import { currencies, parseTypedMoney } from "./money";
 import type { StoreSettings } from "./settings";
 
 // The browser and the server check with these same rules.
@@ -67,18 +67,12 @@ const phone = z
     return z.NEVER;
   });
 
-/** Accepts "265000", "265,000" and "265,000.00". Anything unclear is refused. */
-export function parseOffer(text: string): number | null {
-  const grouped = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text);
-  return parseMoney(grouped ? text.replaceAll(",", "") : text);
-}
-
 const offer = z
   .string()
   .trim()
   .transform((text, context) => {
     if (text === "") return null;
-    const minor = parseOffer(text);
+    const minor = parseTypedMoney(text);
     if (minor !== null) return minor;
     context.addIssue({
       code: "custom",

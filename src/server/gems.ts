@@ -1,9 +1,7 @@
 import "server-only";
 import type { ClientSession, QueryFilter } from "mongoose";
-import { GEMS_PER_PAGE, type GemSort } from "@/lib/catalogue";
 import { slugSchema } from "@/lib/gem-input";
 import type { PublicGem } from "@/lib/gem";
-import type { Currency } from "@/lib/money";
 import { connectDatabase } from "./database";
 import { Asset } from "./models/asset";
 import { Category } from "./models/category";
@@ -50,65 +48,6 @@ async function findRedirect(slug: string) {
 
 const published = { publication: "published" } as const;
 const newest = { publishedAt: -1, _id: -1 } as const;
-
-/** One page of the catalogue. Every order ends in _id, so pages never overlap. */
-export async function listPublicGems({
-  category = null,
-  page,
-  sort,
-  currency,
-}: {
-  /** The id of a category from `listPublicCategories`. */
-  category?: string | null;
-  page: number;
-  sort: GemSort;
-  currency: Currency;
-}): Promise<{ gems: PublicGem[]; total: number; pages: number }> {
-  await connectDatabase();
-  const { soldPriceDisplay } = await getServerSettings();
-  // The groups follow one another as a single list.
-  const groups = catalogueOrder(sort, currency, soldPriceDisplay === "hide").map(
-    ({ filter, order }) => ({ filter: category ? { ...filter, category } : filter, order }),
-  );
-  const counts = await Promise.all(
-    groups.map(({ filter }) => Gem.countDocuments(filter)),
-  );
-
-  const records: GemRecord[] = [];
-  let skip = (page - 1) * GEMS_PER_PAGE;
-  for (const [index, { filter, order }] of groups.entries()) {
-    const wanted = GEMS_PER_PAGE - records.length;
-    if (wanted > 0 && skip < counts[index]) {
-      records.push(
-        ...(await Gem.find(filter).sort(order).skip(skip).limit(wanted).lean()),
-      );
-    }
-    skip = Math.max(0, skip - counts[index]);
-  }
-  const total = counts.reduce((sum, count) => sum + count, 0);
-  return {
-    gems: await toPublicGems(records),
-    total,
-    pages: Math.max(1, Math.ceil(total / GEMS_PER_PAGE)),
-  };
-}
-
-function catalogueOrder(
-  sort: GemSort,
-  currency: Currency,
-  soldPricesHidden: boolean,
-): { filter: QueryFilter<GemRecord>; order: Record<string, 1 | -1> }[] {
-  if (sort === "newest") return [{ filter: published, order: newest }];
-  const field = currency === "USD" ? "priceUsdMinor" : "priceLkrMinor";
-  const way = sort === "price-asc" ? 1 : -1;
-  const order = { [field]: way, _id: way } as Record<string, 1 | -1>;
-  if (!soldPricesHidden) return [{ filter: published, order }];
-  // Its place among the others would give a hidden price away.
-  return [
-    { filter: { ...published, stock: { $in: ["available", "reserved"] } }, order },
-    { filter: { ...published, stock: "sold" }, order: newest },
-  ];
-}
 
 export type PublicCategory = {
   id: string;
@@ -203,7 +142,7 @@ export async function findFeaturedGems(references: string[] | null): Promise<Pub
 }
 
 /** Loads what the gems refer to in two queries, however many there are. */
-async function toPublicGems(gems: GemRecord[]): Promise<PublicGem[]> {
+export async function toPublicGems(gems: GemRecord[]): Promise<PublicGem[]> {
   const ids = gems.flatMap((gem) => {
     const { photos, others } = assetIds(gem);
     return [...photos, ...others];

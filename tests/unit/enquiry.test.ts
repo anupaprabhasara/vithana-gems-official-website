@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 import {
   contactProblems,
   contactSchema,
-  parseOffer,
   parsePhone,
   quotationProblems,
   quotationSchema,
 } from "@/lib/enquiry";
+import { parseTypedMoney } from "@/lib/money";
 import { quotationInput, contactInput } from "../setup/enquiry";
 
 test.each([
@@ -36,7 +36,7 @@ test.each([
   ["12.345", null],
   ["1e5", null],
   ["LKR 5", null],
-])("reads the offer %s", (text, expected) => expect(parseOffer(text)).toBe(expected));
+])("reads the offer %s", (text, expected) => expect(parseTypedMoney(text)).toBe(expected));
 
 test("a complete request is accepted and tidied", () => {
   const input = quotationInput({

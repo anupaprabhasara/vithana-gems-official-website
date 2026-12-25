@@ -169,18 +169,6 @@ test("form errors are announced and tied to their field", async ({ page }) => {
   await expect(name).not.toHaveAttribute("aria-invalid");
 });
 
-test("filters can be removed, cleared and reset", async ({ page }) => {
-  await open(page);
-  const filters = page.getByRole("region", { name: "Filters" });
-  await filters.getByRole("checkbox", { name: "Pink", exact: true }).check();
-  await filters.getByRole("button", { name: "Remove filter: Blue" }).click();
-  await expect(filters.getByRole("checkbox", { name: "Blue" })).not.toBeChecked();
-  await filters.getByRole("button", { name: "Clear all" }).click();
-  await expect(filters.getByText("No gemstones match")).toBeVisible();
-  await filters.getByRole("button", { name: "Reset filters" }).click();
-  await expect(filters.getByRole("checkbox", { name: "Blue" })).toBeChecked();
-});
-
 test("image space is held while a photo loads", async ({ page }) => {
   await open(page, PHONE);
   const frames = page.getByRole("article").locator("> div:first-child");

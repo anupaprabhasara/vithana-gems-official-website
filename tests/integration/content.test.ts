@@ -17,7 +17,9 @@ import {
 } from "@/server/content";
 import { plannedNavigation } from "@/lib/site";
 import { requestQuotation } from "@/server/enquiries";
-import { findPublicGem, listPublicGems } from "@/server/gems";
+import { parseCatalogueQuery } from "@/lib/catalogue";
+import { searchCatalogue } from "@/server/catalogue";
+import { findPublicGem } from "@/server/gems";
 import { Asset } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
 import { Content, ContentVersion } from "@/server/models/content";
@@ -261,7 +263,9 @@ test("a confirmation is separate from the choice and does not outlive it", async
 test("currency, phone and sold prices follow the settings at once", async () => {
   const sold = async () => {
     const found = await findPublicGem("demo-sold");
-    const { gems } = await listPublicGems({ page: 1, sort: "newest", currency: "USD" });
+    const { gems } = await searchCatalogue(parseCatalogueQuery({ q: "VG-005" }), {
+      currency: "USD",
+    });
     const listed = gems.find(({ reference }) => reference === "VG-005");
     return [found?.kind === "gem" && found.gem.prices, listed!.prices];
   };

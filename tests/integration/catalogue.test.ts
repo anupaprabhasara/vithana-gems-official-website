@@ -1,21 +1,17 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { GemSort } from "@/lib/catalogue";
-import { defaultStoreSettings } from "@/lib/settings";
-import type { Currency } from "@/lib/money";
-import { updateGem } from "@/server/admin/gems";
 import {
   findAvailableGems,
   findPublicGem,
   findRenamedCategory,
   listPublicCategories,
-  listPublicGems,
   locatePublicGem,
 } from "@/server/gems";
 import { updateCategory } from "@/server/admin/categories";
 import { Category } from "@/server/models/category";
 import { Gem } from "@/server/models/gem";
-import { StoreSettingsModel } from "@/server/models/store-settings";
 import { resetDatabase, seedDemoCatalogue } from "../../scripts/fixtures";
+import { edit, everything, hideSoldPrices, search } from "../setup/catalogue";
 import { setUpTestDatabase } from "../setup/database";
 
 vi.mock("@/server/admin/access", () => ({ requireAdmin: async () => {} }));
@@ -26,35 +22,17 @@ beforeEach(async () => {
   await seedDemoCatalogue();
 });
 
-const list = (sort: GemSort = "newest", currency: Currency = "USD", page = 1) =>
-  listPublicGems({ sort, currency, page });
-const everything = async (sort: GemSort, currency: Currency) => [
-  ...(await list(sort, currency, 1)).gems,
-  ...(await list(sort, currency, 2)).gems,
-];
-const edit = async (reference: string, input: unknown) => {
-  const gem = (await Gem.findOne({ reference }).lean())!;
-  return updateGem(String(gem._id), gem.revision, input);
-};
-const hideSoldPrices = () =>
-  StoreSettingsModel.create({
-    _id: "store",
-    ...defaultStoreSettings,
-    soldPriceDisplay: "hide",
-  });
-
 test("the catalogue holds 24 stones a page and each published stone once", async () => {
-  const first = await list();
-  expect(first).toMatchObject({ total: 30, pages: 2 });
+  const first = await search();
+  expect(first).toMatchObject({ total: 30, first: 1, previous: null });
   expect(first.gems).toHaveLength(24);
-  for (const sort of ["newest", "price-asc", "price-desc"] as const) {
+  for (const sort of ["newest", "price-asc", "price-desc", "carat-asc", "carat-desc"] as const) {
     const references = (await everything(sort, "USD")).map((gem) => gem.reference);
     expect(new Set(references).size, sort).toBe(30);
     // A draft and an archived stone.
     expect(references).not.toContain("VG-006");
     expect(references).not.toContain("VG-007");
   }
-  expect((await list("newest", "USD", 3)).gems).toEqual([]);
 });
 
 test("price order follows the chosen currency, not the other price", async () => {
@@ -160,13 +138,8 @@ test("a category holds its own stones in every order", async () => {
   const [, garnets] = await listPublicCategories();
   await hideSoldPrices();
   for (const sort of ["newest", "price-asc", "price-desc"] as const) {
-    const { gems, total, pages } = await listPublicGems({
-      category: garnets.id,
-      sort,
-      currency: "LKR",
-      page: 1,
-    });
-    expect({ total, pages }).toEqual({ total: garnets.gems, pages: 1 });
+    const { gems, total, next } = await search({ sort }, "LKR", null, garnets.id);
+    expect({ total, next }).toEqual({ total: garnets.gems, next: null });
     expect(gems).toHaveLength(garnets.gems);
     expect(new Set(gems.map((gem) => gem.category?.slug))).toEqual(new Set(["demo-garnets"]));
     if (sort !== "newest") expect(gems.at(-1)).toMatchObject({ stock: "sold", prices: null });

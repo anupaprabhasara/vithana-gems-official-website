@@ -1,8 +1,8 @@
 # Vithana Gems: progress
 
-**Current state:** Parts 01 to 12 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show; `/gems?category=` filters by category. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
+**Current state:** Parts 01 to 13 are built. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the four shop choices at `/admin/settings`. Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). Not deployed. No real content yet.
 
-**Next step:** Part 13, search and filters (`/vithana next`).
+**Next step:** Part 14, gem detail, zoom and recommendations (`/vithana next`).
 
 ## Checklist
 
@@ -18,7 +18,7 @@
 - [x] 10 Complete the enquiry inbox and first sales demo: **verified** locally
 - [x] 11 Give the seller control over site content: **verified** locally
 - [x] 12 Create the premium home page: **verified** locally
-- [ ] 13 Finish search, filtering and sorting
+- [x] 13 Finish search, filtering and sorting: **verified** locally
 - [ ] 14 Polish gem detail, zoom and recommendations
 - [ ] 15 Add guest wishlists and comparison
 - [ ] 16 Complete the company and buyer information pages
@@ -39,7 +39,7 @@
 - TypeScript 6.0.3, not 7: `typescript-eslint` supports versions below 6.1 only.
 - ESLint 10, as selected by the official scaffold. Three bundled plugins (import, jsx-a11y, react) have not declared ESLint 10 support, so pnpm prints a peer warning. Lint runs without errors.
 - Cache Components and Partial Prefetching are on, following the scaffold defaults.
-- Header links and search appear when `liveNavigation` in `src/lib/site.ts` turns them on. The catalogue and currency are on; search waits for Part 13.
+- Header links and search appear when `liveNavigation` in `src/lib/site.ts` turns them on. The catalogue, currency and search are on.
 - The component preview is a development-only route, so its browser tests run against `next dev`; the rest run against the production build.
 - Mongoose 9.13.6. Local and test MongoDB is 8.0.16, run by `mongodb-memory-server-core` as a one-member replica set.
 - Prices are whole minor units (cents); carats and millimetres are whole thousandths. Input with too many decimals or with commas is refused, never rounded.
@@ -66,11 +66,10 @@
 - The editor sends only edited fields. After a conflict it shows before, saved and own values, and saves nothing until the administrator chooses.
 - Browsers without the Navigation API do not ask before the Back button discards work; links, reload and closing the tab always ask.
 - Currency: a valid `?currency=` wins, then the visitor's `currency` cookie (one year, holds only the code), then the store default. The server reads it for each request, and the choice is never part of a page prepared in advance.
-- Changing currency updates amounts and price order in one step, and removes `minPrice`, `maxPrice` and `page` from the address. Another open tab follows when it is next used.
+- Changing currency updates amounts and price order in one step, and removes the price limits and the place in the list from the address. Another open tab follows when it is next used.
 - With Cache Components, Next.js sends status 200 before a page looks anything up. `src/proxy.ts` therefore answers missing gems (404) and retired addresses (308) for page loads, at the cost of one small database read.
 - Public gem reads are not cached, so availability is always current.
 - When sold prices are hidden, sold stones come last in price order, because their place would give the price away.
-- The catalogue uses page numbers with a fixed `_id` tie-break. Part 13 asks for a cursor.
 - Quotation requests and general messages share one `enquiries` collection. Their references are random (`Q-` and `M-`), so they reveal nothing about other requests.
 - A request saves the price on show and the stone's public facts, and adds one to the gem's private `quotationCount`. That write makes a simultaneous sale or price edit conflict, so one of the two retries.
 - Only a change of the price on show, or of availability, stops a request. A typed offer is cleared when the currency or the listed price changes, with a notice.
@@ -98,7 +97,14 @@
 - No stone appears twice on the home page. Newest arrivals therefore leaves out stones already shown above it.
 - A content link to a stone is left out while that stone is not listed. A sold stone keeps its page and its link.
 - Categories without a published stone are not offered. An unknown category explains itself instead of showing everything, and a renamed one leads to its new address.
-- Search stays out of the header until Part 13 makes `?q=` work.
+- Catalogue pages are linked by a cursor: the group, sort value and `_id` of the last stone. A new listing neither repeats nor hides a stone. Old `?page=` addresses open the first page.
+- An address with a price limit, or a later page in price order, names its currency. Such an address wins over the visitor's earlier choice, also after Back.
+- Search order: the stone with exactly this ID, names that start with the words, names that hold them all, then name and category together; newest first within each. A word matches the start of a word, whatever its case, accents or punctuation. Part of an ID finds nothing.
+- Values of one filter add up; different filters narrow each other. Each count leaves out its own filter, so it shows what another value would add. "Blue" and "blue" are one choice.
+- A stone without a visible price is in no price range and comes last in price order. With hidden sold prices that covers sold stones, so limits, counts and cursors cannot give a price away.
+- Unproven origin, natural and untreated claims are neither found nor counted.
+- Price limits in the wrong order are exchanged. Values that make no sense are ignored in an address and refused in the form.
+- No index was added for the filters. On 5,000 synthetic stones every page came straight from an existing index; counts read all published stones in about 20 to 65 ms. Look again if stock ever passes some 20,000.
 
 ## Notes for later parts
 
@@ -113,15 +119,14 @@
 - Every component that calls `useCurrency` needs a Suspense boundary.
 - Existing databases need `pnpm db:indexes` again since Part 10 (two inbox indexes), and once for enquiries, limits, files and sign-in sessions. A local demo database also needs `pnpm db:seed`, because its old pictures were in a folder.
 - Part 21: decide how long enquiries are kept.
-- Part 13: use `minPrice` and `maxPrice` for price limits, which a change of currency already clears with a notice. Put `currency` in any address that has limits. Wrap price-ordered or price-filtered results in `InPriceOrder`.
-- Part 13: `?category=` works, with `CategoryLinks` on the catalogue page and `findRenamedCategory` for retired addresses. Build the other filters around them.
+- Part 14: any other panel for small screens can use `Drawer` in `src/components/ui/drawer.tsx`, as the menu and the filters do.
+- Part 19: filtered and searched addresses have no `noindex` or canonical address yet.
+- Part 20: on phones the five or six orders fill up to three rows above the results. Consider something shorter.
 - Part 14: `findAvailableGems` offers up to three stones, the same category first. Replace its ranking there.
 - Parts 16 and 21: mention the `currency` cookie in the privacy page.
 - Part 17: `duplicateGem`, `createGem` and `updateGem` already enforce the import rules. Use `updateGem` with only the filled cells.
 - Part 17: keep import files private through `src/server/media/storage.ts`. Reading Excel needs one package, which the owner should approve; CSV needs none.
-- Part 13: turn on `search` in `liveNavigation`; the form already opens `/gems?q=`.
 - Part 15: the header links to Wishlist and Compare have no counts yet.
-- Part 13: filters on origin, treatment and classification must follow the same evidence rule as `toPublicGem`, or they would reveal unproven claims.
 
 ## Awaiting owner confirmation
 
@@ -362,6 +367,24 @@ Before: a headline on white, a button and four equal cards. After: the headline 
 Covered: every link on the page, categories with order and currency, unknown categories, no stone shown twice, the header while scrolling and by keyboard, a banner link whose stone is unpublished, a withdrawn banner, and featured and leading stones that are sold or reserved. Renamed categories are tested against the database, not in a browser. Real photographs were not available.
 
 Changed paths: `src/app/(site)/{page,gems/page}.tsx`, `src/app/globals.css`, `src/app/admin/(signed-in)/content/[key]/preview/page.tsx`, `src/components/home/`, `src/components/{content,gem,site,ui}/`, `src/lib/{catalogue,content,site}.ts`, `src/server/{content,gems,public-content}.ts`, `src/server/admin/content.ts`, `playwright.config.ts`, `tests/`, `docs/vithana/`.
+
+## Part 13 evidence (2026-12-25)
+
+| Command | Result |
+| --- | --- |
+| `eslint --max-warnings=0 .` | Pass, no warnings |
+| `tsc --noEmit` | Pass |
+| Unit and integration tests | 242 passed |
+| `next build` | Pass |
+| Browser tests | 206 passed and 2 skipped, in one run |
+
+All checks ran in a temporary copy without `.env.local`, because `pnpm dev` was open here. The skipped tests are the Safari skip link, as in Part 03, and the filter drawer on wide screens, where there is none; it passes on the phone size. One type check failed because the build was replacing generated files at the same time; run alone it passed.
+
+Covered: equal sort values forwards and back, a listing published between two pages, forged cursors, invalid and reversed limits, special characters, drafts, claims without evidence, hidden sold prices in limits, counts and cursors, every count against its filter, the desktop search, and the phone journey of filtering, opening a stone, going back and changing currency. Pages were checked for overflow at 320, 768, 1024 and 1440 pixels, and five screenshots were inspected. They and the tests led to a fix for long search words that ran off the page.
+
+Query plans were read on 5,000 synthetic stones in a throwaway database; the script is not kept.
+
+Changed paths: `src/lib/{catalogue,currency,enquiry,money,site}.ts`, `src/server/{catalogue,gems}.ts`, `src/server/README.md`, `src/app/(site)/gems/page.tsx`, `src/app/dev/components/preview.tsx`, `src/components/{catalogue,gem,site,ui}/`, `src/components/currency.tsx`, `playwright.config.ts`, `tests/`, `README.md`, `docs/vithana/`.
 
 ## Pending external checks
 

@@ -43,6 +43,8 @@ To create indexes on Atlas, set `MONGODB_URI` in the shell and run `pnpm db:inde
 
 Visitors browse at `/gems`, and each stone has its own page. With the local database running and seeded, open http://localhost:3000/gems. Add `?currency=LKR` or `?currency=USD` to any address to share it in that currency. A visitor's own choice is kept in a cookie named `currency`.
 
+The header search finds a stone by its full ID, by words in its name or by its category. Filters, order and price limits are part of the address, so a filtered list can be bookmarked and shared.
+
 ## Quotation requests and messages
 
 Visitors ask for a quotation on the page of an available stone and send general messages at `/contact`. Both forms need the database. Each request is saved, and the page shows the visitor a reference. The site sends no email. Every admin page shows the number of new requests beside "Enquiries", and the overview starts with new requests and follow-ups that are due. After updating the project, run `pnpm db:indexes` (or `pnpm db:seed`) once, because these records rely on new indexes.

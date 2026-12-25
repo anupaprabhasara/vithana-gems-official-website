@@ -60,11 +60,17 @@ function GemCardSkeleton() {
   );
 }
 
-export function GemGridSkeleton({ count = 6 }: { count?: number }) {
+export function GemGridSkeleton({
+  count = 6,
+  className = gemGridStyles,
+}: {
+  count?: number;
+  className?: string;
+}) {
   return (
     <div role="status">
       <span className="sr-only">Loading gemstones</span>
-      <div aria-hidden="true" className={gemGridStyles}>
+      <div aria-hidden="true" className={className}>
         {Array.from({ length: count }, (_, index) => (
           <GemCardSkeleton key={index} />
         ))}

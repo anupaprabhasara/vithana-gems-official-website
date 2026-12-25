@@ -32,7 +32,7 @@ export type SiteNavigation = {
  */
 export const liveNavigation: SiteNavigation = {
   pages: ["home", "gems", "contact"],
-  search: false,
+  search: true,
   currency: true,
 };
 

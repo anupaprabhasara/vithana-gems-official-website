@@ -10,6 +10,7 @@ Start each module with `import "server-only";` so it cannot reach the browser.
 - `content.ts` reads published content for visitors, and `public-content.ts` is the only way it may reach them. Private notes stop there.
 - `action-result.ts` turns refusals into messages for server actions and refreshes public pages.
 - `gems.ts` answers visitors and must not import from `admin/`.
+- `catalogue.ts` searches, filters, orders and counts the public list. It never finds or counts a stone by something its visitor may not see.
 - `currency.ts` finds the currency of the visitor who is asking. Never call it in a cached function.
 - `enquiries.ts` saves quotation requests and messages, each once, and `enquiry-request.ts` checks who is sending. Never log what a visitor wrote.
 - `rate-limit.ts` counts attempts in the database, which every server instance shares.

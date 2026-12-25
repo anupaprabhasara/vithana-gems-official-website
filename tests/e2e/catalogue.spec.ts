@@ -26,7 +26,8 @@ test("a visitor browses from the home page to a stone", async ({ page }) => {
   await expect(page.getByText("Showing 1 to 24 of 30")).toBeVisible();
 
   await page.getByRole("link", { name: "Next" }).click();
-  await expect(page).toHaveURL("/gems?page=2");
+  await expect(page).toHaveURL(/\/gems\?after=0-\d+-[0-9a-f]{24}$/);
+  await expect(page.getByText("Showing 25 to 30 of 30")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(6);
   const card = page.getByRole("article").filter({ hasText: "VG-001" });
   await expect(card).toContainText("Available");
@@ -63,7 +64,7 @@ test("missing, draft and archived stones answer 404", async ({ page, request }) 
 });
 
 test("a page beyond the last one leads back", async ({ page }) => {
-  await page.goto("/gems?page=9");
+  await page.goto("/gems?after=0-1-de3000030000000000000001");
   await page.getByRole("link", { name: "Go to the first page" }).click();
   await expect(page.getByRole("article")).toHaveCount(24);
 });

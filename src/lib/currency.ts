@@ -5,6 +5,8 @@ export const CURRENCY_KEY = "currency";
 
 /** Address values that mean something in one currency only. */
 const amountKeys = ["minPrice", "maxPrice"];
+/** Where a page of the catalogue starts. */
+const placeKeys = ["after", "before"];
 
 /** Only the exact codes count. Anything else is as good as no choice. */
 export function parseCurrency(value: unknown): Currency | null {
@@ -22,8 +24,8 @@ export function resolveCurrency(
 
 /**
  * The address to show after changing currency. Price limits belong to the old
- * currency and page numbers to the old order, so both go; every other filter
- * stays. An explicit choice in the address follows the new one.
+ * currency and a place in the list to the old order, so both go; every other
+ * filter stays. An explicit choice in the address follows the new one.
  */
 export function switchCurrency(
   search: string,
@@ -31,7 +33,7 @@ export function switchCurrency(
 ): { search: string; clearedLimits: boolean } {
   const params = new URLSearchParams(search);
   const clearedLimits = amountKeys.some((key) => params.get(key));
-  for (const key of [...amountKeys, "page"]) params.delete(key);
+  for (const key of [...amountKeys, ...placeKeys]) params.delete(key);
   if (params.has(CURRENCY_KEY)) params.set(CURRENCY_KEY, currency);
   const text = params.toString();
   return { search: text && `?${text}`, clearedLimits };
