@@ -2,7 +2,7 @@ import "server-only";
 import type { ClientSession } from "mongoose";
 import { z } from "zod";
 import { changedFields } from "@/lib/content";
-import { erasureReasonLabels, erasureReasons, type ErasureReason } from "@/lib/privacy";
+import { ERASED, erasureReasonLabels, erasureReasons, type ErasureReason } from "@/lib/privacy";
 import { retentionMonths } from "@/lib/settings";
 import { sriLankanDay, sriLankanTime } from "@/lib/time";
 import { connectDatabase } from "../database";
@@ -17,7 +17,6 @@ import { requireAdmin } from "./access";
 // The only place that removes personal details. Nothing here runs by itself:
 // the administrator sees what is concerned and then confirms it.
 
-const ERASED = "Personal details removed";
 /** Requests that one confirmation may cover. */
 const BATCH = 100;
 const RECORD_SIZE = 50;

@@ -14,6 +14,7 @@ import { Redirect } from "@/server/models/redirect";
 import { StoreSettingsModel } from "@/server/models/store-settings";
 import { seedDemoCatalogue } from "../../scripts/fixtures";
 import { startReplicaSet } from "../../scripts/local-database";
+import { seedSampleShop } from "../../scripts/samples";
 import { servers, TEST_PASSWORD, TEST_TOTP_SECRET } from "./admin";
 
 // Runs one of the servers in admin.ts with a temporary database of its own.
@@ -113,7 +114,8 @@ const database = await startReplicaSet(false);
 const address = new URL(database.getUri());
 address.pathname = "/vithana_test";
 process.env.MONGODB_URI = address.href;
-await seedDemoCatalogue();
+// The tests count on empty pages and inboxes. `pnpm demo --full` fills them all.
+await (process.argv.includes("--full") ? seedSampleShop() : seedDemoCatalogue());
 
 const app = spawn(
   process.execPath,

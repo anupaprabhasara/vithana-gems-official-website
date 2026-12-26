@@ -87,6 +87,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - A catalogue address is read and written only by `parseCatalogueQuery` and `catalogueHref` in `src/lib/catalogue.ts`. A new filter on a fact that `toPublicGem` may hide needs the same rule in `stated` in `src/server/catalogue.ts`.
 - A text link that stands alone uses `actionLinkStyles` (44 pixels high and wide); `textLinkStyles` is for links inside a sentence. Buttons that stay at the bottom of a form use `sticky-bar`, which keeps the focused field clear of them. New kinds of page belong in `tests/e2e/layout.spec.ts`.
 - One photograph on a page is `eager`: the main one in view. Only the comparison has more, side by side. `sizes` states the real width, without the margins of the page.
+- Sample data comes only from `scripts/fixtures.ts` and `scripts/samples.ts`, passes the same rules as real input, and says that it is a sample. A new collection, state or page needs samples there too. Sessions and limit counts are never seeded.
 - Pictures are the project's own or licensed for commercial use, stored here and never linked from elsewhere. Each is listed in `docs/vithana/MEDIA.md`. Sample pictures come only from `scripts/stand-ins.ts` and say "SAMPLE" in the picture.
 - Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.

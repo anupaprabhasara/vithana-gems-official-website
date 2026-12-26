@@ -8,7 +8,7 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
 | Unit | 139 | 0 | 0 | `pnpm test:unit` |
-| Integration, with a replica set of its own | 200 | 0 | 0 | `pnpm test:integration` |
+| Integration, with a replica set of its own | 216 | 0 | 0 | `pnpm test:integration` |
 | Production build and browsers | 575 | 0 | 12 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
@@ -153,7 +153,9 @@ The repository is public, so anybody can read the logs and the files of a failed
 
 ## Tried by a person
 
-`ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database.
+`ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database. `pnpm demo --full` fills every page and screen as well.
+
+`pnpm db:seed` fills the local database the same way. `tests/integration/samples.test.ts` proves that the samples obey the rules of the site, cover every state, can be repeated, name nobody real and never replace the owner's own texts.
 
 ## Not covered by any test
 

@@ -10,7 +10,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | 4. UI, UX and mobile | **Done** on 2026-12-26 |
 | 5. Performance and SEO | **Done** on 2026-12-26 |
 | 6. Logo and images | **Done** on 2026-12-26. The owner has to choose a logo |
-| 7. Sample data | Not started |
+| 7. Sample data | **Done** on 2026-12-26 |
 | 8. Fix and verify | Not started |
 
 ## Baseline
@@ -298,6 +298,52 @@ The browser run before this one had one failure: the test that looks for a hidde
 sold price took an internal number of the framework, 19999, for the price 99.99.
 Nothing had leaked. The test now looks for the exact price, and is no less strict.
 
+### Phase 7: sample data
+
+`pnpm db:seed` fills the local database with a whole sample shop, and `pnpm demo --full` starts the finished site with it. Plain `pnpm demo` stays as it was, because `ACCEPTANCE.md` and the browser tests count on empty pages and inboxes. The samples are in `scripts/samples.ts`, `sample-stones.ts` and `sample-content.ts`.
+
+| Collection | Records | Cases |
+| --- | --- | --- |
+| Category | 10 | Seven in use, one for other products, one hidden, one empty |
+| Gem | 58 | 48 published (42 available, 3 reserved, 3 sold), 8 drafts, 2 archived. Every treatment and none; missing weight, type, colour, shape, origin or report; the smallest, the largest, the longest name, special letters. Each draft lacks something else, two lack nothing |
+| Asset | 99 | Photographs from JPEG, PNG and WebP, reports, a private PDF. Approved, waiting, refused, withdrawn, and an upload that stopped halfway |
+| FileChunk | 200 | The files themselves, as the local database keeps them |
+| Redirect | 4 | Two old addresses of one stone, one of a sold stone, one of a category |
+| StoreSettings | 1 | Two choices confirmed, the others open; requests kept for 24 months |
+| InventoryEvent | 182 | First prices, price changes, reserving, selling, a sale taken back with its reason, publishing, archiving. Each history ends at what the stone is now |
+| Enquiry | 36 | 26 quotations and 10 messages at every stage; follow-ups late, due today, tomorrow and later; with and without an offer; the longest texts; two older than 24 months; three with the personal details removed |
+| PrivacyEvent | 4 | A removal for each of the three reasons, and deleted earlier testimonials |
+| Content | 15 | Every page and part of the site, marked as a sample and published, but for the menu, which was withdrawn again. One has a newer draft, one was brought back |
+| ContentVersion | 38 | Saved, published, withdrawn, restored |
+| Transfer | 6 | Done, undone, the undoing itself, interrupted, with problems, waiting for the confirmation |
+| TransferRow | 11 | Ready, applied, unchanged, changed meanwhile, wrong |
+| DailyCount | 4,239 | Views and page speed for 75 days, marked as test figures |
+| AdminSession | 0 | Only signing in makes one |
+| RateCount | 0 | Only using the forms makes one |
+
+**People and numbers:** the people are fictional and their addresses end in `example.com`. Telephone numbers are those that Britain, the United States, Australia and France keep for fiction; the Sri Lankan ones cannot exist. Every stone is called "Demo", every picture and page says "sample".
+
+**Repeating and refusing:** a second run leaves every record exactly as it was, and also puts back what was tried on the samples, such as a confirmed import. Stones, requests, texts and settings that somebody else made stay, and the command names the texts it left alone. A database that is not on this computer is refused.
+
+| Severity | Area and place | Problem | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| Low | Release check, `config-rules.ts` | It looked for demo records among stones, categories and files only. Sample requests, texts or imports left behind would have passed. | It looks in every collection. | integration `config` "samples stop a hosted site even when their stones are gone" |
+
+Two pieces moved so that the samples use the site's own code: the columns of a spreadsheet row (`src/server/spreadsheet/cells.ts`) and the words that replace removed details (`src/lib/privacy.ts`). Neither changed.
+
+**What was checked in a browser:** with `pnpm demo --full`, after signing in through the form, 102 public and 121 administrator pages. All opened, none was wider than 320 or 1440 pixels, and none wrote an error. The accessibility check had one remark: in a low window the buttons under the catalogue filters cover part of the next heading. The list scrolls, and in Chromium the keyboard never led to a covered one, so it stays. Signing in made one session and two limit counts; a message made two more and one request.
+
+**Not in the samples:** a file that is just being deleted, which lasts a moment, and an import line that was refused in the act, which integration `transfers` covers.
+
+### Results after Phase 7
+
+| Command | Passed | Failed | Skipped | Time |
+| --- | --- | --- | --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | all, no warnings | 0 | 0 | seconds |
+| `pnpm test:unit` | 139 | 0 | 0 | 4 s |
+| `pnpm test:integration`, in two halves at once | 216, sixteen of them new | 0 | 0 | 90 s |
+| `pnpm test:e2e` | 575 of 587 | 0 | 12 | 6.7 min |
+
 ### The rules, and what proves them on the server
 
 | Rule | Where it is enforced | Proof |
@@ -317,7 +363,7 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 
 ## Coverage
 
-330 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
+338 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
 
 ### Root (11 of 12)
 
@@ -338,7 +384,7 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 
 - [x] `.github/workflows/checks.yml`
 
-### scripts (8 of 8)
+### scripts (11 of 11)
 
 - [x] `scripts/admin-setup.ts`
 - [x] `scripts/backup.ts`
@@ -347,6 +393,9 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 - [x] `scripts/db.ts`
 - [x] `scripts/fixtures.ts`
 - [x] `scripts/local-database.ts`
+- [x] `scripts/sample-content.ts`
+- [x] `scripts/sample-stones.ts`
+- [x] `scripts/samples.ts`
 - [x] `scripts/stand-ins.ts`
 
 ### src (1 of 1)
@@ -653,8 +702,9 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 - [x] `src/server/models/store-settings.ts`
 - [x] `src/server/models/transfer.ts`
 
-### src/server/spreadsheet (4 of 4)
+### src/server/spreadsheet (5 of 5)
 
+- [x] `src/server/spreadsheet/cells.ts`
 - [x] `src/server/spreadsheet/csv.ts`
 - [x] `src/server/spreadsheet/file.ts`
 - [x] `src/server/spreadsheet/send.ts`
@@ -686,7 +736,7 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 - [x] `tests/e2e/storefront.ts`
 - [x] `tests/e2e/test.ts`
 
-### tests/integration (19 of 19)
+### tests/integration (20 of 20)
 
 - [x] `tests/integration/admin-access.test.ts`
 - [x] `tests/integration/admin-input.test.ts`
@@ -704,6 +754,7 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 - [x] `tests/integration/media.test.ts`
 - [x] `tests/integration/privacy.test.ts`
 - [x] `tests/integration/reports.test.ts`
+- [x] `tests/integration/samples.test.ts`
 - [x] `tests/integration/saved.test.ts`
 - [x] `tests/integration/search.test.ts`
 - [x] `tests/integration/transfers.test.ts`

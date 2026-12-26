@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import mongoose, { type Types } from "mongoose";
-import { formatMeasure, stockStates, type StockState } from "@/lib/gem";
+import { stockStates, type StockState } from "@/lib/gem";
 import { suggestSlug } from "@/lib/gem-form";
 import {
   createGemSchema,
@@ -11,7 +11,6 @@ import {
   updateGemSchema,
 } from "@/lib/gem-input";
 import { gemListSchema, type GemListQuery } from "@/lib/gem-list";
-import { moneyText } from "@/lib/money";
 import {
   canConfirm,
   CLEAR,
@@ -44,6 +43,7 @@ import {
 import { InventoryError, parse, refuse } from "../operations";
 import type { GemRelations } from "../public-gem";
 import { getServerSettings } from "../settings";
+import { toCells, type GemLike } from "../spreadsheet/cells";
 import {
   contentTypes,
   readTransferFile,
@@ -66,7 +66,6 @@ const BATCH = 20;
 const BATCH_MS = 5_000;
 const UNDO_REASON = "A spreadsheet import was undone.";
 
-type GemLike = Omit<GemRecord, "_id" | "createdAt" | "updatedAt">;
 type NewRow = Omit<TransferRowRecord, "_id" | "transfer">;
 
 const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
@@ -123,44 +122,6 @@ export async function transferTemplate(format: TransferFormat): Promise<Transfer
 
 const slugsOf = (categories: CategoryRecord[]) =>
   new Map(categories.map(({ _id, slug }) => [String(_id), slug]));
-
-/** Private evidence, notes and storage names have no column, so they stay here. */
-function toCells(gem: GemLike, slugs: ReadonlyMap<string, string>): Cells {
-  const measure = (units: number | null) => (units === null ? "" : formatMeasure(units));
-  const money = (minor: number | null) => (minor === null ? "" : moneyText(minor));
-  const id = (value: unknown) => (value ? String(value) : "");
-  return {
-    gem_id: gem.reference,
-    category: slugs.get(String(gem.category)) ?? "",
-    name: gem.name,
-    gem_type: gem.type ?? "",
-    weight_ct: measure(gem.caratMilli),
-    length_mm: measure(gem.lengthMicron),
-    width_mm: measure(gem.widthMicron),
-    depth_mm: measure(gem.depthMicron),
-    colour: gem.colour ?? "",
-    shape: gem.shape ?? "",
-    cut: gem.cut ?? "",
-    clarity: gem.clarity ?? "",
-    transparency: gem.transparency ?? "",
-    origin: gem.origin ?? "",
-    treatment: gem.treatment ?? "",
-    treatment_details: gem.treatmentNote ?? "",
-    natural_or_synthetic: gem.classification ?? "",
-    laboratory: gem.lab ?? "",
-    report_number: gem.reportNumber ?? "",
-    price_usd: money(gem.priceUsdMinor),
-    price_lkr: money(gem.priceLkrMinor),
-    stock: gem.stock,
-    description: gem.description ?? "",
-    featured: gem.featured ? "yes" : "no",
-    photo_ids: gem.gallery.map(String).join(" "),
-    cover_photo_id: id(gem.cover),
-    report_id: id(gem.reportAsset),
-    listing: gem.publication,
-    revision: String(gem.revision),
-  };
-}
 
 // ---------------------------------------------------------------- review
 

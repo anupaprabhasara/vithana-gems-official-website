@@ -7,12 +7,16 @@ import { beforeEach, expect, test } from "vitest";
 import { connectDatabase, disconnectDatabase } from "@/server/database";
 import { requestQuotation } from "@/server/enquiries";
 import { createIndexes } from "@/server/indexes";
+import { Asset } from "@/server/models/asset";
+import { Category } from "@/server/models/category";
+import { Gem } from "@/server/models/gem";
 import { StoreSettingsModel } from "@/server/models/store-settings";
 import { defaultStoreSettings } from "@/lib/settings";
 import { writeBackup } from "../../scripts/backup";
 import { checkServices, type Finding } from "../../scripts/config-rules";
 import { resetDatabase, seedDemoData } from "../../scripts/fixtures";
 import { MONGODB_VERSION } from "../../scripts/local-database";
+import { seedSampleShop } from "../../scripts/samples";
 import { setUpTestDatabase } from "../setup/database";
 import { quotationInput } from "../setup/enquiry";
 
@@ -56,6 +60,14 @@ test("demo records stop a hosted site, and nothing is changed by looking", async
   expect(await everything()).toEqual(before);
   // Nothing about the visitor is quoted.
   expect(JSON.stringify(found)).not.toContain(quotationInput().email);
+});
+
+test("samples stop a hosted site even when their stones are gone", async () => {
+  await seedSampleShop();
+  await Promise.all([Gem.deleteMany(), Category.deleteMany(), Asset.deleteMany()]);
+  expect(texts(await checkServices("live"), "blocker")).toMatch(
+    /0 stones, 0 categories, 0 files, [1-9]\d* other records/,
+  );
 });
 
 test("a default choice is not taken for the owner's decision", async () => {

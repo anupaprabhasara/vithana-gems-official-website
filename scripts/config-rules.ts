@@ -135,7 +135,7 @@ export function compareSettings(settings: Settings, other: Settings, otherFile: 
     : [ready(`Nothing is shared with ${otherFile}.`)];
 }
 
-// Every made-up record of scripts/fixtures.ts has an ID that starts like this.
+// Every made-up record of scripts/fixtures.ts and samples.ts has an ID that starts like this.
 const { ObjectId } = mongoose.Types;
 const demoIds = {
   $gte: new ObjectId("de3000000000000000000000"),
@@ -185,9 +185,15 @@ export async function checkServices(stage: Stage): Promise<Finding[]> {
       Category.countDocuments({ $or: [{ _id: demoIds }, { slug: /^demo-/ }] }),
       Asset.countDocuments({ _id: demoIds }),
     ]);
+    const others = await Promise.all(
+      models
+        .filter((model) => ![Gem, Category, Asset].some((known) => known.modelName === model.modelName))
+        .map((model) => model.collection.countDocuments({ _id: demoIds })),
+    );
+    const other = others.reduce((sum, count) => sum + count, 0);
     found.push(
-      demo.some(Boolean)
-        ? blocker(`Demo records are in this database: ${demo[0]} stones, ${demo[1]} categories, ${demo[2]} files. Use a new, empty one.`)
+      demo.some(Boolean) || other
+        ? blocker(`Demo records are in this database: ${demo[0]} stones, ${demo[1]} categories, ${demo[2]} files, ${other} other records. Use a new, empty one.`)
         : ready("No demo records are in this database."),
     );
     // Asks about a file that cannot exist, which proves the key without a trace.
