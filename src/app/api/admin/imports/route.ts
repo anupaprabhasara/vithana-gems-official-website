@@ -1,5 +1,5 @@
 import { MAX_TRANSFER_BYTES } from "@/lib/transfer";
-import { requireAdmin } from "@/server/admin/access";
+import { adminRoute } from "@/server/admin/route";
 import { createImport } from "@/server/admin/transfers";
 import { logFailure } from "@/server/log";
 import { InventoryError } from "@/server/operations";
@@ -11,8 +11,7 @@ export type UploadAnswer = { ok: true; id: string } | { ok: false; message: stri
 const answer = (status: number, body: UploadAnswer) => Response.json(body, { status });
 
 /** Receives one spreadsheet (?name=…) as the whole body and answers with its review. */
-export async function POST(request: Request) {
-  await requireAdmin();
+export const POST = adminRoute(async (request) => {
   // Other sites cannot send this type without asking first.
   if (request.headers.get("content-type") !== "application/octet-stream") {
     return answer(415, { ok: false, message: "Please use the form on this site." });
@@ -34,4 +33,4 @@ export async function POST(request: Request) {
     logFailure("A spreadsheet could not be checked.", error);
     return answer(500, { ok: false, message: "The file could not be checked. Please try again." });
   }
-}
+});

@@ -141,6 +141,40 @@ test("a sale is undone only as a confirmed correction with a reason", async () =
   expect(await refusal(stock("VG-005", "available"))).toEqual({ code: "invalid", fields: ["stock"] });
 });
 
+test("only a sale can be corrected, so no other change is recorded as one", async () => {
+  const correction = { reason: "Wrong stone", confirmed: true };
+  for (const [reference, to] of [["VG-001", "sold"], ["VG-004", "available"]] as const) {
+    const before = await load(reference);
+    expect((await refusal(stock(reference, to, correction))).fields).toEqual(["correction"]);
+    expect(await load(reference)).toEqual(before);
+    expect(await history(reference)).toEqual([]);
+  }
+});
+
+test("treatment details that visitors would not see stop the listing", async () => {
+  const proof = { note: "Demo evidence", asset: null };
+  // Without a treatment, and "Untreated" without evidence, hide what is written beside them.
+  for (const treatment of [null, "none"]) {
+    const input = { treatment, treatmentNote: "Minor oil", treatmentEvidence: null };
+    expect((await refusal(edit("VG-001", input))).fields, String(treatment)).toEqual(["treatment"]);
+  }
+  await edit("VG-001", { treatment: "oiled", treatmentNote: "Minor oil" });
+  expect(await visible("demo-blue-sapphire")).toMatchObject({
+    treatment: "oiled",
+    treatmentNote: "Minor oil",
+  });
+  const untreated = { treatment: "none", treatmentNote: "No sign of heat" };
+  await edit("VG-001", { ...untreated, treatmentEvidence: proof });
+  expect(await visible("demo-blue-sapphire")).toMatchObject(untreated);
+
+  // A draft may hold them, and says what is needed before it is published.
+  await publication("VG-001", "draft");
+  await edit("VG-001", { treatment: null });
+  const { problems } = (await views.getGemEditor(String((await load("VG-001"))._id)))!;
+  expect(problems.map(({ field }) => field)).toEqual(["treatment"]);
+  expect((await refusal(publication("VG-001", "published"))).fields).toEqual(["treatment"]);
+});
+
 test("stock and publication cannot be set through an ordinary edit", async () => {
   for (const input of [{ stock: "sold" }, { publication: "published" }, { reference: "VG-9" }]) {
     await expect(edit("VG-001", input)).rejects.toThrow(InventoryError);
@@ -258,6 +292,7 @@ test("the list searches, filters and pages in a fixed order", async () => {
   expect(await references({ search: "vg-00" })).toHaveLength(8);
   expect(await references({ search: "HIDDEN draft" })).toEqual(["VG-006"]);
   expect(await references({ search: ".*" })).toEqual([]);
+  expect(await references({ search: "hidden\0draft" })).toEqual(["VG-006"]);
   expect(await references({ publication: "draft" })).toEqual(["VG-006"]);
   expect(await references({ publication: "archived" })).toEqual(["VG-007"]);
   expect(await references({ stock: "reserved" })).toEqual(["VG-004"]);
@@ -337,6 +372,10 @@ test("categories are added, renamed and ordered", async () => {
       fields: [field],
     });
   }
+  // Several problems read as sentences, in the order of the form.
+  await expect(categories.createCategory(form("", ""))).rejects.toThrow(
+    "Enter a name. Use lowercase letters, numbers and single hyphens.",
+  );
   const stale = categories.updateCategory(String(garnets._id), 1, form("Again", "again"));
   expect((await refusal(stale)).code).toBe("conflict");
 });

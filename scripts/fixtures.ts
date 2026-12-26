@@ -8,15 +8,15 @@ import { inspectFile } from "@/server/media/inspect";
 import { removeFile, writeFile } from "@/server/media/storage";
 import type { AssetState } from "@/lib/media";
 import { Asset, type AssetRecord } from "@/server/models/asset";
-import { Category } from "@/server/models/category";
+import { Category, type CategoryRecord } from "@/server/models/category";
 import { Gem } from "@/server/models/gem";
 import { assertDisposableDatabase } from "./local-database";
-import { standInPhoto, standInReport } from "./stand-ins";
+import { standInPhoto, standInReport, standInScene, type StandInShape } from "./stand-ins";
 
 // Synthetic records for development and tests. None describes a real stone.
 
 /** Fixed IDs make the command rerunnable. */
-const id = (group: number, item: number) =>
+export const id = (group: number, item: number) =>
   `de30${group.toString(16).padStart(4, "0")}${item.toString(16).padStart(16, "0")}`;
 
 const sapphires = id(1, 1);
@@ -34,7 +34,10 @@ const moreCategories = [
   { _id: moonstones, slug: "demo-moonstones", name: "Demo Moonstones" },
 ];
 
-type Fixture = {
+type CategoryFixture = Pick<CategoryRecord, "slug" | "name"> &
+  Partial<Pick<CategoryRecord, "description" | "active" | "otherProducts">> & { _id: string };
+
+export type Fixture = {
   gem: { reference: string; slug: string; name: string } & Record<string, unknown>;
   publication?: PublicationState;
   stock?: StockState;
@@ -43,6 +46,8 @@ type Fixture = {
   /** One more picture that still waits for the owner's review. */
   unreviewed?: boolean;
   report?: boolean;
+  /** Approved unless it is said otherwise. */
+  reportState?: AssetState;
 };
 
 const gems: Fixture[] = [
@@ -231,24 +236,53 @@ const moreGems = rows.map(
   },
 );
 
+/** Pictures for pages, by their place in this list. */
+export const scenes = [
+  { name: "stones", alt: "Sample drawing of four cut stones" },
+  { name: "hills", alt: "Sample drawing of hill country at sunrise" },
+  { name: "bench", alt: "Sample drawing of a stone under a magnifying glass" },
+] as const;
+
 /** Restores the seven core records that the tests build on. */
 export const seedDemoData = () => seed(categories, gems);
 
-/** The core records and enough others to browse: 32 stones in 5 categories. */
-export const seedDemoCatalogue = () =>
-  seed([...categories, ...moreCategories], [...gems, ...moreGems]);
+/**
+ * The core records and enough others to browse: 32 stones in 5 categories, and
+ * pictures that can be tried on the pages of the site. `samples.ts` adds more.
+ */
+export async function seedDemoCatalogue(
+  extraCategories: CategoryFixture[] = [],
+  extraGems: Fixture[] = [],
+) {
+  const count = await seed(
+    [...categories, ...moreCategories, ...extraCategories],
+    [...gems, ...moreGems, ...extraGems],
+  );
+  for (const [index, { name, alt }] of scenes.entries()) {
+    await putAsset({
+      _id: id(0x30, index + 1),
+      kind: "photo",
+      state: "approved",
+      file: await standInScene(name),
+      fileName: `sample-${name}.jpg`,
+      alt,
+    });
+  }
+  return count;
+}
 
 /** Restores the given demo records. Other records are left alone. */
-async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise<number> {
+async function seed(categories: CategoryFixture[], gems: Fixture[]): Promise<number> {
   await openDisposableDatabase();
   await createIndexes();
 
   for (const [index, { _id, ...category }] of categories.entries()) {
-    const input = { ...category, description: null, order: index, active: true };
+    const input = { description: null, active: true, ...category, order: index };
     await put(Category, { _id, ...categoryInputSchema.parse(input) });
   }
 
-  for (const [index, fixture] of gems.entries()) {
+  // Drawing takes most of the time, so the stones are made side by side.
+  await Promise.all(gems.map(async (fixture, index) => {
     const { name, reference: label } = fixture.gem;
     const picture = async (number: number, colour: string, state: AssetState) => {
       const _id = id(2 + number, index + 1);
@@ -256,7 +290,11 @@ async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise
         _id,
         kind: "photo",
         state,
-        file: await standInPhoto(colour, `${label}, view ${number + 1}`),
+        file: await standInPhoto(colour, `${label}, view ${number + 1}`, {
+          shape: fixture.gem.shape as StandInShape | undefined,
+          view: number,
+          star: fixture.gem.type === "Star sapphire",
+        }),
         fileName: `${label.toLowerCase()}-view-${number + 1}.jpg`,
         alt: state === "approved" ? `Stand-in ${number + 1} for ${name}` : null,
       });
@@ -274,7 +312,7 @@ async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise
       await putAsset({
         _id: reportAsset,
         kind: "certificate",
-        state: "approved",
+        state: fixture.reportState ?? "approved",
         file: await standInReport(label),
         fileName: `${label.toLowerCase()}-report.jpg`,
         alt: null,
@@ -296,7 +334,7 @@ async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise
       stock: fixture.stock ?? "available",
       publishedAt: publication === "draft" ? null : day(index + 1),
     });
-  }
+  }));
   return gems.length;
 }
 
@@ -307,22 +345,24 @@ export async function resetDatabase(): Promise<void> {
 }
 
 /** Stores a stand-in as an upload would. */
-async function putAsset({
+export async function putAsset({
   file,
+  type = "jpeg",
   ...record
-}: Pick<AssetRecord, "kind" | "state" | "fileName" | "alt"> & {
-  _id: string;
-  file: Buffer;
-}) {
+}: Pick<AssetRecord, "kind" | "state" | "fileName" | "alt"> &
+  Partial<Pick<AssetRecord, "problem" | "createdAt" | "updatedAt">> & {
+    _id: string;
+    file: Buffer;
+    type?: "jpeg" | "png" | "webp" | "pdf";
+  }) {
   const { _id, kind, state } = record;
-  const copy = await inspectFile(file, kind, "image/jpeg");
-  if (!copy) throw new Error("A stand-in must be an image.");
-  const storageKey = `originals/${_id}.jpg`;
-  const cleanKey = `clean/${_id}.jpg`;
-  for (const [key, body] of [[storageKey, file], [cleanKey, copy.body]] as const) {
-    await removeFile(key);
-    await writeFile(key, body);
-  }
+  const contentType = type === "pdf" ? "application/pdf" : `image/${type}`;
+  // Null for a PDF, which only the administrator may open.
+  const copy = await inspectFile(file, kind, contentType);
+  const storageKey = `originals/${_id}.${type === "jpeg" ? "jpg" : type}`;
+  const cleanKey = copy && `clean/${_id}.jpg`;
+  await replaceFile(storageKey, file, contentType);
+  if (copy) await replaceFile(`clean/${_id}.jpg`, copy.body, "image/jpeg");
   const publicKey =
     kind === "photo" && state === "approved" ? `${_id}-demo` : null;
   await put(Asset, {
@@ -330,12 +370,18 @@ async function putAsset({
     storageKey,
     cleanKey,
     publicKey,
-    contentType: "image/jpeg",
+    contentType,
     sizeBytes: file.length,
-    width: copy.width,
-    height: copy.height,
-    reviewedAt: state === "approved" ? day(1) : null,
+    width: copy?.width ?? null,
+    height: copy?.height ?? null,
+    reviewedAt: state === "quarantined" ? null : (record.updatedAt ?? day(1)),
   });
+}
+
+/** Writing never changes a file that exists, so the old one goes first. */
+export async function replaceFile(key: string, body: Buffer, contentType: string) {
+  await removeFile(key);
+  await writeFile(key, body, contentType);
 }
 
 async function openDisposableDatabase() {
@@ -347,10 +393,12 @@ async function openDisposableDatabase() {
   assertDisposableDatabase(`mongodb://${host}:${port}/${name}`);
 }
 
-const day = (date: number) => new Date(Date.UTC(2026, 0, date));
+export const day = (date: number) => new Date(Date.UTC(2026, 0, date));
 
-async function put<T>(model: Model<T>, data: Record<string, unknown>) {
-  const document = new model({ ...data, createdAt: day(1), updatedAt: day(1) });
+/** Checks a record as the site would, and puts it in place of an earlier copy. */
+export async function put<T>(model: Model<T>, data: Record<string, unknown>) {
+  const times = model.schema.path("createdAt") && { createdAt: day(1), updatedAt: day(1) };
+  const document = new model({ ...times, ...data });
   await document.validate();
   await model.collection.replaceOne(
     { _id: document._id as never },

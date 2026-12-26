@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
-import { resolveCurrency, switchCurrency } from "@/lib/currency";
+import { parseCurrency, switchCurrency } from "@/lib/currency";
 
-test("an address wins over the saved choice, and that over the default", () => {
-  expect(resolveCurrency("LKR", "USD", "USD")).toBe("LKR");
-  expect(resolveCurrency(undefined, "LKR", "USD")).toBe("LKR");
-  expect(resolveCurrency(undefined, undefined, "LKR")).toBe("LKR");
-  for (const invalid of ["lkr", "EUR", "", ["LKR"], null]) {
-    expect(resolveCurrency(invalid, invalid, "USD")).toBe("USD");
+// Which choice wins is tested in a browser: "a shared address sets the currency".
+test("only the exact codes are a choice", () => {
+  expect(parseCurrency("LKR")).toBe("LKR");
+  expect(parseCurrency("USD")).toBe("USD");
+  for (const invalid of ["lkr", "EUR", "", ["LKR"], null, undefined]) {
+    expect(parseCurrency(invalid)).toBeNull();
   }
 });
 

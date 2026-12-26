@@ -1,6 +1,6 @@
 # What was asked for, where it is, and how it is proved
 
-State of 2026-12-25, revision `483f25c` and the documents of Part 26. Requirements are those of `BRIEF.md`. Test names are explained in `QA.md`; e2e stands for `tests/e2e/`, integration for `tests/integration/`, unit for `tests/unit/`.
+State of 2026-12-26, branch `audit/phase-1-baseline` after the pre-release audit (`AUDIT.md`). Requirements are those of `BRIEF.md`. Test names are explained in `QA.md`; e2e stands for `tests/e2e/`, integration for `tests/integration/`, unit for `tests/unit/`.
 
 ## In short
 
@@ -8,11 +8,11 @@ State of 2026-12-25, revision `483f25c` and the documents of Part 26. Requiremen
 | --- | --- |
 | **Works on this computer** | Everything in the tables below, with made-up data |
 | **Tested on a private preview** | Nothing. There has never been one |
-| **Live** | No approved release. An empty copy, probably of this revision, is public at `www.vithanagems.com`. Only its public pages were looked at |
+| **Live** | No approved release. An empty copy, probably of the older revision `483f25c`, is public at `www.vithanagems.com`. Only its public pages were looked at |
 | **Blocked** | Launch: sign-off, authorisation, host approval, separate live settings, real stones and texts, a tried backup (`RELEASE.md`) |
-| **Open fault** | One browser test failed on GitHub for this revision and could not be repeated here (`RELEASE.md`, "Evidence") |
+| **Open fault** | One browser test failed once on GitHub, for `483f25c`, and could not be repeated since (`RELEASE.md`, "Evidence") |
 
-"Proved" below always means: on this computer and, but for that one test, on GitHub.
+"Proved" below always means: on this computer. GitHub tests only `main` and pull requests, so it has not yet run the audited code.
 
 ## Visitors
 
@@ -22,6 +22,7 @@ State of 2026-12-25, revision `483f25c` and the documents of Part 26. Requiremen
 | Catalogue with search, filters and order | `/gems` | e2e `catalogue`, `search`; integration `catalogue`, `search`; `tests/load/catalogue.ts` |
 | A stone's page: photographs with zoom, facts, similar stones | `/gems/[slug]` | e2e `gem-detail` |
 | Optional report, only while approved | `/api/gems/[slug]/report` | e2e `media`, `gem-detail`; integration `media` |
+| Logo, approved on 2026-12-26 (`LOGO.md`) | Every page, browser icons, link previews | e2e `smoke` "the logo shows the name", `seo` "the icons are served"; unit `pictures` |
 | Two independent prices, never converted | All pages with prices | e2e `catalogue`; integration `inventory`; unit `money`, `currency` |
 | Available, Reserved, Sold; sold stones stay public | `/gems/[slug]` | e2e `demo`; integration `inventory-tools` |
 | Real sale price never shown | Nowhere asked for | integration `inventory`, `search`; e2e `seo` |

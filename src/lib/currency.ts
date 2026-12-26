@@ -13,15 +13,6 @@ export function parseCurrency(value: unknown): Currency | null {
   return currencies.find((code) => code === value) ?? null;
 }
 
-/** An explicit address, then the saved choice, then the store default. */
-export function resolveCurrency(
-  explicit: unknown,
-  saved: unknown,
-  storeDefault: Currency,
-): Currency {
-  return parseCurrency(explicit) ?? parseCurrency(saved) ?? storeDefault;
-}
-
 /**
  * The address to show after changing currency. Price limits belong to the old
  * currency and a place in the list to the old order, so both go; every other

@@ -7,3 +7,6 @@ export const erasureReasonLabels: Record<ErasureReason, string> = {
   retention: "The retention period had passed",
   unwanted: "Trial or unwanted request",
 };
+
+/** Stands in place of a name and an address that were removed. */
+export const ERASED = "Personal details removed";

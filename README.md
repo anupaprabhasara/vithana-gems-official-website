@@ -21,9 +21,10 @@ Open http://localhost:3000. To avoid installing pnpm globally, replace `pnpm` wi
 ```bash
 pnpm build
 pnpm demo      # Ctrl+C stops it and discards everything
+pnpm demo --full   # the same with every page and screen filled
 ```
 
-This runs the production build at http://localhost:3102 with made-up stones in a temporary database. It ignores the database in `.env.local`. What to try, and how to sign in: `docs/vithana/ACCEPTANCE.md`.
+This runs the production build at http://localhost:3102 with made-up stones in a temporary database. Pages, requests and reports start empty, or, with `--full`, filled with samples. It ignores the database in `.env.local`. What to try, and how to sign in: `docs/vithana/ACCEPTANCE.md`.
 
 ## Component preview
 
@@ -36,9 +37,11 @@ A real MongoDB runs on your computer. The first start downloads it (about 77 MB)
 ```bash
 pnpm db:start     # keep this terminal open; Ctrl+C stops it and keeps the data
 pnpm db:indexes   # once, in a second terminal
-pnpm db:seed      # adds or restores 32 demo gems, and also creates the indexes
+pnpm db:seed      # adds or restores the sample shop, and also creates the indexes
 pnpm db:reset     # empties the local database
 ```
+
+The sample shop has 58 stones, 36 requests, pages, imports and figures in every state. All of it is made up and says so. The command ends with the number of records in each collection. Repeating it puts the samples back as they were, and leaves your own stones, requests, texts and settings alone. It refuses every database that is not on this computer. What the samples cover: `docs/vithana/AUDIT.md`, "Phase 7".
 
 To make the site use it, put this line in `.env.local`, which takes priority over `.env`:
 

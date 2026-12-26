@@ -72,7 +72,7 @@ export function Blocks({ blocks }: { blocks: PublicBlock[] }) {
           case "photo":
             return (
               <figure key={index} className="w-full">
-                <GalleryFrame photo={block.photo} sizes="(min-width: 48rem) 41rem, 100vw" />
+                <GalleryFrame photo={block.photo} sizes="(min-width: 48rem) 41rem, calc(100vw - 2.5rem)" />
                 {block.caption && (
                   <figcaption className="mt-2 text-base text-slate">{block.caption}</figcaption>
                 )}
@@ -153,7 +153,7 @@ export function Banners({ banners }: { banners: PublicBanner[] }) {
           key={index}
           className={`grid items-center gap-8 border-y border-line py-8 ${photo ? "md:grid-cols-2" : ""}`}
         >
-          {photo && <GalleryFrame photo={photo} sizes="(min-width: 48rem) 50vw, 100vw" />}
+          {photo && <GalleryFrame photo={photo} sizes="(min-width: 48rem) calc(50vw - 2rem), calc(100vw - 2.5rem)" />}
           <div className="flex min-w-0 flex-col items-start gap-4">
             <h2 className="text-4xl font-medium wrap-anywhere">{heading}</h2>
             {text && <Prose text={text} />}

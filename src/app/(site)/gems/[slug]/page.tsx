@@ -146,7 +146,7 @@ async function SimilarGems({
             key={gem.reference}
             gem={gem}
             headingLevel="h3"
-            sizes="(min-width: 64rem) 18rem, (min-width: 30rem) 50vw, 100vw"
+            sizes="(min-width: 64rem) 18rem, (min-width: 30rem) calc(50vw - 2rem), calc(100vw - 2.5rem)"
           />
         ))}
       </div>

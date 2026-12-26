@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { currencies } from "./money";
 
 export const storeSettingsSchema = z.strictObject({

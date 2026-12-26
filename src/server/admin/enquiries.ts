@@ -9,6 +9,7 @@ import {
   type EnquiryState,
 } from "@/lib/enquiry";
 import type { PublicationState, StockState } from "@/lib/gem";
+import { searchSchema } from "@/lib/gem-list";
 import { contactLinks, stateLabels, type ContactLink } from "@/lib/inbox";
 import { formatMoney } from "@/lib/money";
 import { dayText, sriLankanDay, sriLankanTime, startOfDay } from "@/lib/time";
@@ -23,7 +24,7 @@ const PAGE_SIZE = 25;
 const listSchema = z.strictObject({
   kind: z.enum(enquiryKinds),
   /** Part of a reference, or of the stone or subject. */
-  search: z.string().trim().max(80),
+  search: searchSchema,
   state: z.enum(["any", ...enquiryStates.quotation, ...enquiryStates.contact]),
   /** First and last day received, in Sri Lanka. */
   from: z.iso.date().nullable(),

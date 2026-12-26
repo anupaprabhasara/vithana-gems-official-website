@@ -155,6 +155,8 @@ test("the two kinds are listed apart and can be searched and filtered", async ()
   // Signs with a meaning in patterns are ordinary text here.
   expect(await list({ kind: "contact", search: "(hours" })).toEqual([message]);
   expect(await list({ search: ".*" })).toEqual([]);
+  // Pasted text can bring characters that nobody sees.
+  expect(await list({ search: "\0vg-001\0" })).toEqual([sapphire]);
 
   await moveEnquiry(sapphire, 1, "contacted");
   expect(await list({ state: "contacted" })).toEqual([sapphire]);

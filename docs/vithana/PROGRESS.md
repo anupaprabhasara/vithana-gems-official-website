@@ -4,6 +4,8 @@
 
 **Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
+**Pre-release audit:** All eight phases are done: the baseline, the code and business rules, the backend and security, the screens on every size, speed and search engines, the logo and pictures, and sample data for every collection. Every file was read. Two medium and 30 low problems were found and corrected; nothing critical or high. The owner approved the logo "The Setting" on 2026-12-26 (`LOGO.md`); a search for similar trademarks is still open. The verdict is **ready with conditions**: the code is ready for a private preview, and what is missing for a launch is the owner's. All of it is on the branch `audit/phase-1-baseline`, not on `main`. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
+
 ## Checklist
 
 - [x] 01 Create the full-stack project: **verified**
@@ -90,7 +92,7 @@
 - A testimonial needs proof, permission for the words and separate permission for name and place. The public projection checks this again.
 - Header and footer links are read for each request, so a change shows at once. Until they arrive the header keeps their place empty.
 - Featured stones follow the published list. Without one, available stones ticked as featured are shown.
-- The name "Vithana Gems" and the wordmark stay in the code until a logo is approved.
+- The name "Vithana Gems" stays in the code. The logo is "The Setting", approved by the owner on 2026-12-26 (`LOGO.md`).
 - Product range: a category can be marked as holding other products. Under "cut and polished gems only" nothing new may be published there; public listings stay and can be edited. Unpublishing one and publishing it again counts as new.
 - A setting's confirmation is a date beside the choice. Changing the choice clears it.
 - Home page: the first photograph and first text of the owner's page open it, the rest is the story. No new field was needed. Without a photograph, the first featured or newest available stone stands in, named and priced.
@@ -145,7 +147,7 @@
 - Scroll padding, not scroll margins, keeps fields clear of the bars at the bottom, because in a text area the browser scrolls to the caret and ignores margins.
 - Security headers are fixed text in `next.config.ts`. A policy with nonces does not work with pages prepared in advance, so inline scripts stay allowed. Only `/admin` pages may send to Vercel Blob.
 - `next dev` no longer prints the arguments of server actions, because the sign-in password was among them.
-- `/api/admin` answers 401 when there is no session cookie at all. This decides nothing about access; a false cookie is still refused beside the data.
+- `/api/admin` answers 401 when there is no session cookie at all. This decides nothing about access. A false or expired cookie also gets 401, from `adminRoute`.
 - Personal details are blanked, not deleted with the whole request: stone, prices, status and dates stay for the reports. The status can still change afterwards; notes and follow-ups cannot be added.
 - Retention is a fifth setting (`enquiryRetention`, default: keep). It is only a trial run until the owner confirms it, and even then a person presses the button. There is no timer. It counts from the last change and leaves out requests with a follow-up still to come.
 - Removals are recorded in `privacyevents` with a reference and one of three fixed reasons, never free text.
@@ -725,7 +727,7 @@ Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA
 ## Pending external checks
 
 - Live copy: the owner decides whether it stays open, stops automatic releases, and finds out which database, file store and sign-in it uses (`RELEASE.md`).
-- GitHub: repeat the failed browser job of commit `483f25c`. If the repeated upload fails again in WebKit, look for the cause.
+- GitHub: the browser job that failed for `483f25c` passed for `4386742`. The repeated upload could not be made to fail in WebKit in the audit (`AUDIT.md`); if it fails again, look for the cause.
 
 
 
@@ -750,7 +752,7 @@ Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
-- GitHub: the workflow `Checks` passed for commit `ca08797` (Part 22 evidence). If "the page stays where it was behind the menu" fails again in WebKit, look for the cause; it failed once. A newer push cancels a running check. The workflow is fixed to Ubuntu 24.04 because of the MongoDB version.
+- GitHub: the workflow `Checks` passed for commit `ca08797` (Part 22 evidence). If "the menu holds the page still and gives it back" fails again in WebKit, look for the cause; it failed once. A newer push cancels a running check. The workflow is fixed to Ubuntu 24.04 because of the MongoDB version.
 
 ## Prerequisites to note
 

@@ -1,5 +1,7 @@
+import { Types } from "mongoose";
 import sharp from "sharp";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { GET as getFile } from "@/app/api/admin/media/[id]/file/route";
 import { PUT as putPart } from "@/app/api/admin/media/[id]/upload/route";
 import { GET as getReport } from "@/app/api/gems/[slug]/report/route";
 import { GET as getPhoto } from "@/app/photos/[file]/route";
@@ -16,11 +18,15 @@ import { resetDatabase, seedDemoData } from "../../scripts/fixtures";
 import { setUpTestDatabase } from "../setup/database";
 
 const access = vi.hoisted(() => ({ allowed: true }));
-vi.mock("@/server/admin/access", () => ({
-  requireAdmin: async () => {
-    if (!access.allowed) throw new Error("refused");
-  },
-}));
+vi.mock("@/server/admin/access", () => {
+  class AdminAccessError extends Error {}
+  return {
+    AdminAccessError,
+    requireAdmin: async () => {
+      if (!access.allowed) throw new AdminAccessError("refused");
+    },
+  };
+});
 
 setUpTestDatabase();
 beforeEach(async () => {
@@ -298,6 +304,25 @@ test("cleaning up deletes only old files that no gem uses", async () => {
   expect(await asset(approved)).toMatchObject({ state: "approved" });
 });
 
+test("many old files in use do not hide an unused one", async () => {
+  const { _id } = await load("VG-007");
+  const file = await asset((await gallery("VG-001"))[1]);
+  const old = (index: number) => ({
+    ...file,
+    _id: new Types.ObjectId(),
+    storageKey: `originals/old-${index}`,
+    publicKey: null,
+    state: "withdrawn" as const,
+    // The unused file is the youngest, so it comes last.
+    updatedAt: new Date(Date.now() - (media.KEEP_DAYS + 300 - index) * 86_400_000),
+  });
+  const files = Array.from({ length: 201 }, (_, index) => old(index));
+  await Asset.collection.insertMany(files);
+  const unused = files.pop()!;
+  await Gem.collection.updateOne({ _id }, { $set: { gallery: files.map((item) => item._id) } });
+  expect((await media.listCleanup()).map(({ id }) => id)).toEqual([String(unused._id)]);
+});
+
 test("a cover cannot be withdrawn while a listing starts to use it", async () => {
   const [first, second] = await gallery("VG-001");
   const { _id, revision } = await load("VG-001");
@@ -338,6 +363,7 @@ test("a file arrives in parts, each accepted only in its place and size", async 
   expect((await send(id, 1, second)).status).toBe(204);
   expect((await send(id, 0, first)).status).toBe(204);
   expect((await send(id, 0, Buffer.alloc(UPLOAD_PART))).status).toBe(204);
+  expect((await send("no-such-id", 0, first)).status).toBe(409);
   expect((await readFile(storageKey))!.equals(file)).toBe(true);
   expect((await media.finishUpload(id)).state).toBe("quarantined");
   expect((await send(id, 0, first)).status).toBe(409);
@@ -352,11 +378,20 @@ test("cancelling deletes the parts that arrived", async () => {
   expect((await send(id, 0, file)).status).toBe(409);
 });
 
+test("the administrator's file address answers plainly when there is no file", async () => {
+  const visit = async (id: string) =>
+    (await getFile(new Request("http://localhost/"), { params: Promise.resolve({ id }) })).status;
+  expect(await visit((await gallery("VG-001"))[0])).toBe(200);
+  for (const id of ["no-such-id", "f".repeat(24), "\0"]) expect(await visit(id)).toBe(404);
+  access.allowed = false;
+  expect(await visit((await gallery("VG-001"))[0])).toBe(401);
+});
+
 test("upload parts need the administrator", async () => {
   const file = await picture();
   const id = await request(file);
   access.allowed = false;
-  await expect(send(id, 0, file)).rejects.toThrow("refused");
+  expect((await send(id, 0, file)).status).toBe(401);
 });
 
 test("the photograph address gives out approved photographs only", async () => {

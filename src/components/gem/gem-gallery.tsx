@@ -7,7 +7,7 @@ import { GalleryFrame } from "./gallery-frame";
 import { PhotoViewer } from "./photo-viewer";
 import { useSwipe } from "./use-swipe";
 
-const LARGE = "(min-width: 80rem) 36rem, (min-width: 64rem) 45vw, 100vw";
+const LARGE = "(min-width: 80rem) 36rem, (min-width: 64rem) 45vw, calc(100vw - 2.5rem)";
 const SMALL = "5rem";
 
 /**

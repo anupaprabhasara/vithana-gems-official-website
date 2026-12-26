@@ -64,6 +64,14 @@ export function publicationProblems(
     ],
     [gem.priceUsdMinor !== null, "priceUsd", "Enter the USD price."],
     [gem.priceLkrMinor !== null, "priceLkr", "Enter the LKR price."],
+    // `toPublicGem` would hide such details, and with them perhaps a treatment.
+    [
+      !gem.treatmentNote ||
+        gem.treatmentEvidence !== null ||
+        (gem.treatment !== null && gem.treatment !== "none"),
+      "treatment",
+      "Visitors would not see the treatment details. Choose the treatment they describe, record evidence, or empty them.",
+    ],
   ];
   return checks
     .filter(([passed]) => !passed)
@@ -299,6 +307,9 @@ export async function changeStock(
       }
       if (gem.stock === "sold" ? !correction : !stockMoves[gem.stock].includes(to)) {
         throw refuse("invalid", "stock", "A sold stone can only be changed as a correction.");
+      }
+      if (gem.stock !== "sold" && correction) {
+        throw refuse("invalid", "correction", "Only a sold stone can be corrected.");
       }
       gem.stock = to;
     },

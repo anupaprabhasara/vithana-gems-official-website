@@ -93,7 +93,7 @@ function Story({ page }: { page: PublicPage }) {
         </div>
         {photo && (
           <figure className="min-w-0">
-            <GalleryFrame photo={photo.photo} sizes="(min-width: 48rem) 50vw, 100vw" eager />
+            <GalleryFrame photo={photo.photo} sizes="(min-width: 48rem) calc(50vw - 2rem), calc(100vw - 2.5rem)" eager />
             {photo.caption && (
               <figcaption className="mt-2 text-slate">{photo.caption}</figcaption>
             )}

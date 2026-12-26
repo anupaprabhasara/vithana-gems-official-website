@@ -15,7 +15,9 @@ For the owner. It takes about 45 minutes. You try the main things a visitor and 
    - Code: open http://127.0.0.1:3103/code in another tab. It shows a new code each time it is loaded; use it within half a minute.
 4. When you have finished, press Ctrl+C in the terminal. Everything you entered is thrown away.
 
-This password belongs to the trial only, and works nowhere else. Never enter real buyers or real stones here. Photographs are coloured stand-ins.
+This password belongs to the trial only, and works nowhere else. Never enter real buyers or real stones here. Photographs are drawings marked "SAMPLE".
+
+The list below starts with empty pages and an empty inbox. To look at the finished pages, a full inbox and reports instead, start with `pnpm demo --full`. The numbers in the list do not fit then.
 
 ## Checklist
 

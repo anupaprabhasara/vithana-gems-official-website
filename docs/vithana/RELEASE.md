@@ -36,6 +36,8 @@ Until step 2 is done, **every push to `main` must be treated as a release**, eve
 | Host | Vercel, project named above | In use, but no approval is recorded in `LAUNCH.md` |
 | Domain | `vithanagems.com` | Which address is preferred is still open |
 
+**Newer candidate:** the branch `audit/phase-1-baseline` holds the pre-release audit of 2026-12-26 with its corrections. It replaces the revision above once the owner agrees and GitHub's tests have passed on it. Results: `AUDIT.md`, "Results after Phase 8". The owner approved its logo on 2026-12-26; its new texts and screens still need the owner's eyes.
+
 The documents of Parts 25 and 26 and one new test (`tests/unit/handover.test.ts`) came after this revision, in a commit of their own that the owner asked to push to `main`. They change nothing on the site, but Vercel may have deployed that commit as well. The owner approves the newer revision, or this one.
 
 ## Checklist before the release
@@ -58,6 +60,7 @@ The documents of Parts 25 and 26 and one new test (`tests/unit/handover.test.ts`
 | 14 | A way back | **Exists, but untried** | "Rollback" below |
 | 15 | One preferred address | **Contradiction** | See "Domain" |
 | 16 | "Test the preview" in `LAUNCH.md` | **Not done** | Every line passes on a protected address |
+| 17 | A search for trademarks similar to the logo | **Not done** | `LOGO.md`, "Rights" |
 
 Rows 5 to 10 describe the database named in `.env.local` where they speak of content. If the live site uses another one, look there as well.
 

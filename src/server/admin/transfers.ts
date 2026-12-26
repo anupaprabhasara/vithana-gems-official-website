@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import mongoose, { type Types } from "mongoose";
-import { formatMeasure, stockStates, type StockState } from "@/lib/gem";
+import { stockStates, type StockState } from "@/lib/gem";
 import { suggestSlug } from "@/lib/gem-form";
 import {
   createGemSchema,
@@ -11,7 +11,6 @@ import {
   updateGemSchema,
 } from "@/lib/gem-input";
 import { gemListSchema, type GemListQuery } from "@/lib/gem-list";
-import { moneyText } from "@/lib/money";
 import {
   canConfirm,
   CLEAR,
@@ -44,6 +43,7 @@ import {
 import { InventoryError, parse, refuse } from "../operations";
 import type { GemRelations } from "../public-gem";
 import { getServerSettings } from "../settings";
+import { toCells, type GemLike } from "../spreadsheet/cells";
 import {
   contentTypes,
   readTransferFile,
@@ -66,7 +66,6 @@ const BATCH = 20;
 const BATCH_MS = 5_000;
 const UNDO_REASON = "A spreadsheet import was undone.";
 
-type GemLike = Omit<GemRecord, "_id" | "createdAt" | "updatedAt">;
 type NewRow = Omit<TransferRowRecord, "_id" | "transfer">;
 
 const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
@@ -124,44 +123,6 @@ export async function transferTemplate(format: TransferFormat): Promise<Transfer
 const slugsOf = (categories: CategoryRecord[]) =>
   new Map(categories.map(({ _id, slug }) => [String(_id), slug]));
 
-/** Private evidence, notes and storage names have no column, so they stay here. */
-function toCells(gem: GemLike, slugs: ReadonlyMap<string, string>): Cells {
-  const measure = (units: number | null) => (units === null ? "" : formatMeasure(units));
-  const money = (minor: number | null) => (minor === null ? "" : moneyText(minor));
-  const id = (value: unknown) => (value ? String(value) : "");
-  return {
-    gem_id: gem.reference,
-    category: slugs.get(String(gem.category)) ?? "",
-    name: gem.name,
-    gem_type: gem.type ?? "",
-    weight_ct: measure(gem.caratMilli),
-    length_mm: measure(gem.lengthMicron),
-    width_mm: measure(gem.widthMicron),
-    depth_mm: measure(gem.depthMicron),
-    colour: gem.colour ?? "",
-    shape: gem.shape ?? "",
-    cut: gem.cut ?? "",
-    clarity: gem.clarity ?? "",
-    transparency: gem.transparency ?? "",
-    origin: gem.origin ?? "",
-    treatment: gem.treatment ?? "",
-    treatment_details: gem.treatmentNote ?? "",
-    natural_or_synthetic: gem.classification ?? "",
-    laboratory: gem.lab ?? "",
-    report_number: gem.reportNumber ?? "",
-    price_usd: money(gem.priceUsdMinor),
-    price_lkr: money(gem.priceLkrMinor),
-    stock: gem.stock,
-    description: gem.description ?? "",
-    featured: gem.featured ? "yes" : "no",
-    photo_ids: gem.gallery.map(String).join(" "),
-    cover_photo_id: id(gem.cover),
-    report_id: id(gem.reportAsset),
-    listing: gem.publication,
-    revision: String(gem.revision),
-  };
-}
-
 // ---------------------------------------------------------------- review
 
 /** Which field of the gem editor each column fills. */
@@ -202,6 +163,8 @@ const evidenceLabels = {
   classificationEvidence: "natural or synthetic",
 } as const;
 
+/** However it is typed: "[Clear]" must never be saved as a word. */
+const isClear = (text: string | undefined) => text?.toLowerCase() === CLEAR;
 const idsIn = (text: string) => text.split(/[\s,;]+/).filter(Boolean);
 
 /** Everything the lines refer to, loaded once. */
@@ -267,14 +230,14 @@ function toInput(cells: Cells, known: Known) {
   const problems: string[] = [];
   const input: Record<string, unknown> = {};
   for (const { key, label, ...column } of columns) {
-    if (cells[key] === CLEAR && !("clearable" in column)) {
+    if (isClear(cells[key]) && !("clearable" in column)) {
       problems.push(`${label}: this cannot be cleared.`);
     }
   }
   for (const [key, field] of inputColumns) {
     const text = cells[key];
     if (!text) continue;
-    if (text === CLEAR) {
+    if (isClear(text)) {
       input[field] = field === "gallery" ? [] : null;
       if (field === "gallery") input.cover ??= null;
     } else if (key === "category") {
@@ -297,7 +260,7 @@ function toInput(cells: Cells, known: Known) {
     }
   }
   let stock: StockState | null = null;
-  if (cells.stock && cells.stock !== CLEAR) {
+  if (cells.stock && !isClear(cells.stock)) {
     stock = stockStates.find((state) => state === cells.stock!.toLowerCase()) ?? null;
     if (!stock) problems.push(`Availability: enter ${stockStates.join(", ")}.`);
   }
@@ -494,7 +457,6 @@ export async function createImport(file: Buffer, fileName: string): Promise<stri
       digest: sha256(file),
     });
   } catch (error) {
-    await TransferRow.deleteMany({ transfer: _id });
     await removeFile(storageKey);
     throw error;
   }
@@ -507,8 +469,13 @@ async function save(
   rows: NewRow[],
   transfer: Partial<TransferRecord>,
 ): Promise<void> {
-  await TransferRow.insertMany(rows.map((row) => ({ ...row, transfer: _id })));
-  await Transfer.create({ ...transfer, _id });
+  try {
+    await TransferRow.insertMany(rows.map((row) => ({ ...row, transfer: _id })));
+    await Transfer.create({ ...transfer, _id });
+  } catch (error) {
+    await TransferRow.deleteMany({ transfer: _id });
+    throw error;
+  }
 }
 
 /** Forgets a review that was never confirmed. */

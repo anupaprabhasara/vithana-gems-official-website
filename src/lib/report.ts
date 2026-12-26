@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 
 /** A year, with a leap day. */
 export const MAX_DAYS = 366;
@@ -24,7 +25,9 @@ export function readPeriod(
   query: Record<string, string | string[] | undefined>,
   today: string,
 ): Period & { shortened: boolean } {
-  const day = (key: string) => z.iso.date().safeParse(query[key]).data;
+  // Nothing here is older, and the year 0000 has no year before it.
+  const day = (key: string) =>
+    z.iso.date().refine((date) => date >= "2000").safeParse(query[key]).data;
   const usual = lastDays(30, today);
   const until = day("to") ?? today;
   const since = day("from") ?? addDays(until < today ? until : today, -29);

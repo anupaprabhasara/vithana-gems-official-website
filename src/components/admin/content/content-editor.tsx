@@ -47,8 +47,9 @@ export function ContentEditor({
   const [focus, setFocus] = useState<{ field: string } | null>(null);
   useEffect(() => {
     if (!focus || pending) return;
-    const field =
-      focus.field && root.current?.querySelector<HTMLElement>(`[name="${focus.field}"]`);
+    // The first wrong field on the page, which need not be the first one checked.
+    const find = (selector: string) => root.current?.querySelector<HTMLElement>(selector);
+    const field = focus.field && (find("[aria-invalid=true]") ?? find(`[name="${focus.field}"]`));
     (field || status.current)?.focus();
   }, [focus, pending]);
 

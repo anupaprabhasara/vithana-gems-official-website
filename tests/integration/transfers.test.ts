@@ -165,6 +165,28 @@ test("blank cells keep values, [clear] empties them, and only what differs is sa
   expect(event).toMatchObject({ change: "usd", from: "850.00", to: "900.00" });
 });
 
+test("[clear] works however it is typed", async () => {
+  await apply(await upload([{ gem_id: "VG-001", clarity: "[Clear]", colour: "[CLEAR]" }]));
+  expect(await load("VG-001")).toMatchObject({ clarity: null, colour: null, shape: "Oval" });
+  expect((await review({ gem_id: "VG-001", stock: "[Clear]" })).problems).toEqual([
+    "Availability: this cannot be cleared.",
+  ]);
+});
+
+test("a review that cannot be saved leaves nothing behind", async () => {
+  const id = await upload([{ gem_id: "VG-001", colour: "Red" }]);
+  await apply(id);
+  const lines = await TransferRow.countDocuments();
+  const failure = vi.spyOn(Transfer, "create");
+  failure.mockRejectedValueOnce(new Error("offline"));
+  await expect(transfers.createRestore(id)).rejects.toThrow("offline");
+  failure.mockRejectedValueOnce(new Error("offline"));
+  await expect(upload([{ gem_id: "VG-002", colour: "Red" }])).rejects.toThrow("offline");
+  failure.mockRestore();
+  expect(await TransferRow.countDocuments()).toBe(lines);
+  expect(await Transfer.countDocuments()).toBe(1);
+});
+
 test("lines with mistakes are explained, and nothing can be applied", async () => {
   const quarantined = await Asset.findOne({ state: "quarantined" }).lean();
   const problem = async (cells: Cells) => (await review(cells)).problems.join(" ");
@@ -187,6 +209,7 @@ test("lines with mistakes are explained, and nothing can be applied", async () =
   // The rules of the gem editor.
   expect(await problem({ gem_id: "VG-001", price_usd: "[clear]" })).toBe("Enter the USD price.");
   expect(await problem({ gem_id: "VG-001", photo_ids: "[clear]" })).toContain("cover");
+  expect(await problem({ gem_id: "VG-003", treatment_details: "Oiled" })).toContain("would not see");
   expect(await problem({ gem_id: "VG-005", stock: "available" })).toContain("in the editor");
   expect(await problem({ gem_id: "VG-007", colour: "Blue" })).toContain("Restore this listing");
   // Only approved files, and no address is ever opened.

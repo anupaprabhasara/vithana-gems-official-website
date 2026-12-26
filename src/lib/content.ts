@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { objectIdSchema, referenceSchema } from "./gem-input";
 import { footerGroups, headerPages, sitePages, type SitePage } from "./site";
 import { authenticityDraft, buyingGuideDraft, faqDraft, privacyDraft } from "./starting-pages";
@@ -57,7 +58,6 @@ const photo = z.union([z.literal(""), objectIdSchema]);
 const pageKey = z.enum(Object.keys(sitePages) as [SitePage, ...SitePage[]]);
 
 export const blockTypes = ["paragraph", "heading", "list", "photo", "link"] as const;
-export type BlockType = (typeof blockTypes)[number];
 
 const block = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("paragraph"), text: prose(5000) }),
@@ -271,6 +271,7 @@ export const startingContent: ContentValues = {
     ...blankPage("home"),
     title: "Gemstones from Sri Lanka",
     blocks: [{ type: "paragraph", text: "For local and international buyers." }],
+    seoDescription: "Gemstones from Sri Lanka, for local and international buyers.",
   },
   gems: {
     ...blankPage("gems"),

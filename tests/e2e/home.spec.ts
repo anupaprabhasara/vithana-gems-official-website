@@ -27,6 +27,8 @@ test("a category leads to its own stones and back to all", async ({ page, isMobi
   await expect(page.getByRole("article")).toHaveCount(count);
   const categories = page.getByRole("navigation", { name: "Categories" });
   await expect(categories.locator("[aria-current]")).toHaveText("Demo Garnets");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("Demo Garnets");
 
   // The category stays when the order and the currency change.
   if (isMobile) await page.getByText("Sort: Newest").click();
@@ -37,6 +39,7 @@ test("a category leads to its own stones and back to all", async ({ page, isMobi
   await expect(page).toHaveURL("/gems?category=demo-garnets&sort=price-asc");
   await categories.getByRole("link", { name: "All" }).click();
   await expect(page.getByRole("article")).toHaveCount(24);
+  await expect(title).toHaveText("Gemstones");
 });
 
 test("an unknown category offers a way on", async ({ page }) => {

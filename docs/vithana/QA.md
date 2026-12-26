@@ -1,15 +1,15 @@
 # Tests and release checklist
 
-What is tested automatically, how to repeat it, and what a person still has to check. Results of 2026-12-25, from a clean install, on a Mac with 8 processors, with made-up data only.
+What is tested automatically, how to repeat it, and what a person still has to check. Results of 2026-12-26, from a clean install, on a Mac with 8 processors, with made-up data only.
 
 ## Results
 
 | Suite | Passed | Failed | Skipped | Command |
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
-| Unit | 134 | 0 | 0 | `pnpm test:unit` |
-| Integration, with a replica set of its own | 192 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 542 | 0 | 10 | `pnpm test:e2e` |
+| Unit | 139 | 0 | 0 | `pnpm test:unit` |
+| Integration, with a replica set of its own | 217 | 0 | 0 | `pnpm test:integration` |
+| Production build and browsers | 575 | 0 | 12 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
 The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
@@ -18,7 +18,7 @@ The browser line gives the last result of each test. In the full run of Part 24 
 
 The next run, for commit `483f25c`, **failed**: one WebKit test of 552, "an upload can be cancelled and tried again". The same revision passed all tests on this computer, and the cause is unknown. See "Evidence" in `RELEASE.md`.
 
-The ten skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), and layout shifts, which only Chromium measures (2).
+The twelve skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), layout shifts, which only Chromium measures (2), and the width of the stand-in fonts, also measured in Chromium (2). On GitHub that last test is skipped in Chromium too, because Linux has no Arial.
 
 ## Run it again
 
@@ -76,6 +76,8 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Gallery by keyboard, mouse and finger | e2e `gem-detail` |
 | Reports only while approved | integration `media` "a report is served only while"; e2e `media` "visitors get the approved report", `gem-detail` "a report withdrawn" |
 | Drafts and archived stones are private | integration `inventory` "public lookups hide drafts"; e2e `catalogue` "missing, draft and archived" |
+| Treatments always disclosed, claims only with evidence | integration `inventory-tools` "treatment details"; unit `gem-rules` "favourable claims" |
+| Private evidence stays private | e2e `security` "the proof behind a claim" |
 | Hidden sold prices | integration `search` and `catalogue` "a hidden sold price"; e2e `seo` "a hidden sold price is nowhere" |
 | **5. Quotations** | |
 | The sales demo of Part 10 | e2e `demo` |
@@ -85,7 +87,8 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Message without a stone | e2e `enquiries` "a general message", `pages` "a message from the contact page" |
 | A failed save, then again | integration `enquiries` "a failure saves nothing"; e2e `smoke` "a message that cannot be saved stays" |
 | **6. Administration** | |
-| Nobody else gets in | e2e `admin`, `security`; integration `admin-access`; unit `admin-guard` |
+| Nobody else gets in | e2e `admin`, `security`; integration `admin-access`, `admin-input` "refuses a stranger"; unit `admin-guard` |
+| Hostile values change nothing | integration `admin-input` "operators and odd values", `enquiries` "database operators"; unit `spreadsheet`, `media-files` |
 | Editing, also at the same time | e2e `inventory`; integration `inventory-tools` "a stale change" |
 | Private notes | integration `inbox` "notes are dated"; e2e `demo` |
 | Stock from available to sold and back | integration `inventory-tools` "from draft to sale", "a sale is undone"; e2e `inventory` |
@@ -96,11 +99,14 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Import with review, and undo | e2e `imports`; integration `transfers` |
 | Safe export | integration `transfers` "an export follows the filters"; unit `spreadsheet` |
 | Reports add up | integration `reports`; e2e `reports` |
-| Metadata and sitemap | e2e `seo`; unit `seo` |
+| Metadata, headings and sitemap | e2e `seo`; unit `seo` |
+| Speed on a slow phone | Measured in the audit (`AUDIT.md`, Phase 5); e2e `catalogue` "one photograph loads" |
 | Keyboard, contrast and names | e2e `layout` (axe, covered focus), `gem-detail`, `saved`, `media` |
-| Phones | WebKit and Android projects; widths in `layout` |
+| Phones | WebKit and Android projects; widths, size of controls and long words in `layout` |
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |
 | Settings of each stage, without showing them | unit `config-rules`; integration `config` |
+| Logo, icons and drawings: one source, own work, samples marked | unit `pictures`; e2e `smoke` "the logo", "a drawing fills the opening", "the build holds no demo data" |
+| The content policy stops nothing the site needs | e2e `security` "the content policy" |
 | No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |
 | A database user limited to one database | integration `config` "a user who may only read and write" |
 | **8. Large stock** | `pnpm test:load`, below |
@@ -148,7 +154,11 @@ The repository is public, so anybody can read the logs and the files of a failed
 
 ## Tried by a person
 
-`ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database.
+`ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database. `pnpm demo --full` fills every page and screen as well.
+
+`pnpm db:seed` fills the local database the same way. `tests/integration/samples.test.ts` proves that the samples obey the rules of the site, cover every state, can be repeated, name nobody real and never replace the owner's own texts.
+
+Both main journeys were gone through step by step on 2026-12-26, with the screens looked at; see Phase 8 in `AUDIT.md`. That was not the owner's acceptance.
 
 ## Not covered by any test
 

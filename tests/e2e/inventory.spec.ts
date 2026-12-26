@@ -55,6 +55,8 @@ test("a gem is created, edited, published, reserved, released and sold", async (
   await expect(page.getByText(/no commas$/).last()).toBeVisible();
   await expect(field(page, /^Price in USD/)).toHaveValue("1,000");
   await expect(field(page, "Reference")).toHaveValue(cycle);
+  // The first wrong field on the page, not the web address, which is checked first.
+  await expect(field(page, "Name")).toBeFocused();
 
   await field(page, "Name").fill("Browser test stone");
   await expect(field(page, "Web address")).toHaveValue(
@@ -230,6 +232,9 @@ test("a category is added, renamed, moved and deleted", async ({ page }, info) =
   await page.goto("/admin/categories");
   await ready(page);
   const add = page.getByRole("region", { name: "Add a category" });
+  await add.getByRole("button", { name: "Add category" }).click();
+  await expect(add.getByLabel("Name")).toHaveAccessibleDescription("Enter a name");
+  await expect(add.getByLabel("Web address")).toHaveAttribute("aria-invalid", "true");
   await add.getByLabel("Name").fill(name);
   await add.getByRole("button", { name: "Add category" }).click();
   await expect(page.getByText(`${name} was added.`)).toBeVisible();

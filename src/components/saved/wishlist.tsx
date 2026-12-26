@@ -33,7 +33,7 @@ export function Wishlist() {
     );
   }
 
-  const cells = references.map((reference) => {
+  const cells = references.map((reference, index) => {
     const gem = gems.get(reference);
     const button = (name: string) => (
       <RemoveButton
@@ -47,6 +47,7 @@ export function Wishlist() {
         {gem ? (
           <GemCard
             gem={gem}
+            eager={index === 0}
             controls={
               <>
                 <SaveControls gem={gem} lists={["compare"]} />

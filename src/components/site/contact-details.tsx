@@ -5,7 +5,7 @@ import { actionLinkStyles } from "../ui/button";
 
 const tones = {
   navy: {
-    link: "inline-flex min-h-11 items-center text-white/85 decoration-gold underline-offset-4 hover:text-white hover:underline",
+    link: "inline-flex min-h-11 min-w-11 items-center text-white/85 decoration-gold underline-offset-4 hover:text-white hover:underline",
     text: "text-white/85",
     list: "flex flex-wrap gap-x-12 gap-y-4",
   },
@@ -40,8 +40,16 @@ export function ContactDetails({
   if (email) add("Email", `mailto:${email}`, email);
   if (phone) add("Phone", `tel:+${digits(phone)}`, phone);
   if (whatsapp) add("WhatsApp", `https://wa.me/${digits(whatsapp)}`, whatsapp);
-  if (address) details.push(["Address", address]);
-  if (hours) details.push(["Opening hours", hours]);
+  // As high as the links beside it, so that the first lines stand level.
+  const tell = (label: string, text: string) =>
+    details.push([
+      label,
+      <p key={label} className="py-2.5">
+        {text}
+      </p>,
+    ]);
+  if (address) tell("Address", address);
+  if (hours) tell("Opening hours", hours);
 
   return (
     <>

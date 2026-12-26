@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { categoryHref, isListable, parseCatalogueQuery } from "@/lib/catalogue";
 import type { PublicGem } from "@/lib/gem";
-import { gemData, gemMetadata, organisationData, shareImage, shorten } from "@/lib/seo";
+import { gemData, gemMetadata, organisationData, searchTexts, shareImage, shorten } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 
 const gem: PublicGem = {
@@ -65,6 +65,29 @@ test("a stone without details is described without inventing any", () => {
     additionalProperty: [],
   });
   expect(JSON.stringify([gemMetadata(gem), gemData(gem, [])])).not.toMatch(/12345|123\.45|67890/);
+});
+
+test("a page without texts for search engines uses its title and opening", () => {
+  const page = { title: "A title", blocks: [], seoTitle: "", seoDescription: "" };
+  expect(searchTexts(page, false)).toEqual({
+    title: "A title",
+    description: "A title at Vithana Gems.",
+  });
+  expect(searchTexts(page, true).title).toBe("Vithana Gems | A title");
+  expect(searchTexts({ ...page, title: "Vithana Gems of Ratnapura" }, true).title).toBe(
+    "Vithana Gems of Ratnapura",
+  );
+  const blocks = [
+    { type: "heading", text: "First" },
+    { type: "paragraph", text: "Two\nlines." },
+    { type: "paragraph", text: "Later." },
+  ];
+  expect(searchTexts({ ...page, blocks }, false).description).toBe("Two lines.");
+  const own = { seoTitle: "Own title", seoDescription: "Own words." };
+  expect(searchTexts({ ...page, blocks, ...own }, true)).toEqual({
+    title: "Own title",
+    description: "Own words.",
+  });
 });
 
 test("long text is cut between words", () => {

@@ -7,13 +7,13 @@ import { Icon, type IconName } from "../ui/icon";
 import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
 import { SearchForm } from "./search-form";
-import { Wordmark } from "./wordmark";
+import { Logo } from "./logo";
 
 export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
   const saved = savedPages.filter(
     (page) => navigation.pages === "published" || navigation.pages.includes(page),
   );
-  // The wordmark already leads home, so home alone needs no menu.
+  // The logo already leads home, so home alone needs no menu.
   const hasMenu =
     navigation.search ||
     navigation.currency ||
@@ -41,7 +41,7 @@ export function SiteHeader({ navigation }: { navigation: SiteNavigation }) {
             </div>
           )}
         </div>
-        <Wordmark />
+        <Logo />
         <div className="flex items-center justify-end lg:gap-2 xl:gap-6">
           {navigation.currency && (
             <div className="hidden lg:mr-2 lg:block xl:mr-0">

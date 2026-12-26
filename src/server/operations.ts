@@ -11,7 +11,11 @@ export class InventoryError extends Error {
     readonly code: "invalid" | "duplicate" | "conflict" | "not-found",
     readonly problems: Problem[],
   ) {
-    super(problems.map((problem) => problem.message).join(" "));
+    super(
+      problems.length === 1
+        ? problems[0].message
+        : problems.map(({ message }) => message.replace(/[^.!?]$/, "$&.")).join(" "),
+    );
     this.name = "InventoryError";
   }
 }

@@ -2,7 +2,7 @@ Server-only code: database access, authentication and business rules.
 Start each module with `import "server-only";` so it cannot reach the browser.
 
 - `database.ts` opens the shared connection. Call `connectDatabase()` before each operation.
-- `admin/` holds everything only the administrator may do. Each exported operation starts with `await requireAdmin();`. `access.ts` decides, `session.ts` opens and ends sessions, and `credentials.ts` checks the password and authenticator code.
+- `admin/` holds everything only the administrator may do. Each exported operation starts with `await requireAdmin();`. `access.ts` decides, `route.ts` applies it to every address under `/api/admin`, `session.ts` opens and ends sessions, and `credentials.ts` checks the password and authenticator code.
 - `admin/gems.ts` holds the inventory rules. Change gems through it, not through the model.
 - `admin/gem-views.ts` reads gems for the administrator's screens, and `admin/categories.ts` manages categories.
 - `admin/transfers.ts` exports stones, reviews an uploaded spreadsheet, applies it line by line and prepares its undoing. It changes gems only through `applyPlannedChange` in `admin/gems.ts`.

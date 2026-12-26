@@ -37,6 +37,8 @@ test("unsuitable files are refused with a reason", async () => {
     [pdf(), "photo", "application/pdf", "not of an accepted type"],
     [pdf(), "certificate", "application/pdf", "not of an accepted type"],
     [pdf("/JavaScript (x)"), "document", "application/pdf", "scripts"],
+    // The same word, with letters written as numbers.
+    [pdf("/J#61vaScript (x)"), "document", "application/pdf", "scripts"],
     [pdf("/Encrypt 5 0 R"), "document", "application/pdf", "locked"],
     [Buffer.from("%PDF-1.7 cut"), "document", "application/pdf", "incomplete"],
   ] as const) {

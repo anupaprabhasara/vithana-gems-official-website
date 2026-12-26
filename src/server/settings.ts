@@ -11,12 +11,3 @@ export async function getServerSettings(): Promise<StoreSettings> {
   // A record saved before a setting existed has no value for it.
   return storeSettingsSchema.strip().parse({ ...defaultStoreSettings, ...saved });
 }
-
-/** The choices a browser may receive. New settings stay private until listed. */
-export function toPublicSettings(settings: StoreSettings) {
-  return {
-    defaultCurrency: settings.defaultCurrency,
-    phoneOrWhatsApp: settings.phoneOrWhatsApp,
-    soldPriceDisplay: settings.soldPriceDisplay,
-  } satisfies Partial<StoreSettings>;
-}

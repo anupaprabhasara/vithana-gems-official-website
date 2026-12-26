@@ -23,7 +23,7 @@ The first setting is a hash, from which the password cannot be read. The second 
 
 ## How access is decided
 
-`requireAdmin()` in `src/server/admin/access.ts` runs inside every private operation. It refuses when either setting is missing or malformed, and when the browser has no current session.
+`requireAdmin()` in `src/server/admin/access.ts` runs inside every private operation, and first of all in `adminRoute()` for every address under `/api/admin`. It refuses when either setting is missing or malformed, and when the browser has no current session.
 
 - A session lasts 12 hours. The browser holds a random value in a cookie that scripts cannot read; the database holds only its hash.
 - A session also ends on **Sign out**, and when the password or key is changed.

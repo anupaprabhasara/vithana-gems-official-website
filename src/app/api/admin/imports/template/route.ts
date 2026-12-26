@@ -1,9 +1,8 @@
-import { requireAdmin } from "@/server/admin/access";
+import { adminRoute } from "@/server/admin/route";
 import { transferTemplate } from "@/server/admin/transfers";
 import { formatIn, sendFile } from "@/server/spreadsheet/send";
 
 /** ?format=xlsx (default) or csv. */
-export async function GET(request: Request) {
-  await requireAdmin();
+export const GET = adminRoute(async (request) => {
   return sendFile(await transferTemplate(formatIn(request)));
-}
+});

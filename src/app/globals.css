@@ -20,6 +20,48 @@
   --font-sans: var(--font-source-sans);
 }
 
+/*
+ * What stands in for the two fonts until they arrive. Each is as wide as the real one
+ * at the weight the site uses, so that lines break in the same places and nothing
+ * jumps. Widths were measured in Chromium with texts of the site.
+ */
+@font-face {
+  font-family: "Source Sans Stand-in";
+  src: local("Arial");
+  font-weight: 200 500;
+  size-adjust: 92.42%;
+  ascent-override: 110.8%;
+  descent-override: 43.28%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Source Sans Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 900;
+  size-adjust: 88.91%;
+  ascent-override: 115.17%;
+  descent-override: 44.99%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Cormorant Stand-in";
+  src: local("Times New Roman");
+  font-weight: 300 500;
+  size-adjust: 96.89%;
+  ascent-override: 95.37%;
+  descent-override: 29.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Cormorant Stand-in";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT");
+  font-weight: 600 700;
+  size-adjust: 91.74%;
+  ascent-override: 100.72%;
+  descent-override: 31.28%;
+  line-gap-override: 0%;
+}
+
 @layer base {
   html {
     --focus: var(--color-navy);
@@ -43,6 +85,11 @@
   :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
+  }
+
+  /* A word longer than its line, such as an address, breaks instead of widening the page. */
+  body {
+    overflow-wrap: break-word;
   }
 
   /* Focused by script or by the skip link, not a control. */

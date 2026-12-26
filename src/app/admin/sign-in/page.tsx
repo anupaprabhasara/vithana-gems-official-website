@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/components/admin/sign-in-form";
-import { Wordmark } from "@/components/site/wordmark";
+import { Logo } from "@/components/site/logo";
 import { Notice } from "@/components/ui/feedback";
 import { getAdminAccess } from "@/server/admin/access";
 
@@ -15,7 +15,7 @@ export default async function SignInPage() {
     <>
       <header className="surface-navy border-b border-gold/60">
         <div className="shell py-3 text-center">
-          <Wordmark />
+          <Logo />
         </div>
       </header>
       <main className="shell flex max-w-xl flex-col items-start gap-6 py-12">

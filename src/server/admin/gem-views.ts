@@ -28,7 +28,6 @@ import { publicationProblems, rangeProblem } from "./gems";
 const PAGE_SIZE = 24;
 const HISTORY_SIZE = 30;
 
-
 export type GemRow = {
   id: string;
   reference: string;

@@ -33,8 +33,10 @@ Searches and filters accept text only, so database operators cannot be passed in
 | Medium | Personal details could not be removed, and names in earlier testimonials stayed for good | **Personal data** in the admin area, see below |
 | Medium | No way to back up or restore; some database plans have no backups of their own | `pnpm db:backup` and `pnpm db restore`, see `RECOVERY.md` |
 | Low | A failed admin action logged the whole error, which can quote notes and contact details | Only the kind of error and the place in the code are logged (`src/server/log.ts`) |
-| Low | Strangers asking for private data addresses caused error 500 and a log entry each time | Answered with 401. A false or expired cookie still ends in 500, without any data |
+| Low | Strangers asking for private data addresses caused error 500 and a log entry each time | Answered with 401. Since 2026-12-26 a false or expired cookie gets the same answer; until then it ended in 500, without any data |
 | Low | Local data and test results were not named among the files kept out of a deployment | Named in `next.config.ts`; the build did not contain them before either |
+
+A second review on 2026-12-26 sent hostile values to every address and operation. It found five low problems, all corrected; they are listed under Phase 3 in `AUDIT.md`.
 
 Nothing private was found to be readable without signing in. No known vulnerability was reported for the installed packages (`pnpm audit`). No credential was found in the Git history; three lines that look like credentials are made up, in `tests/unit/gem-rules.test.ts`.
 
@@ -53,6 +55,7 @@ Spreadsheets hold stones only and are kept with their reviews, because they are 
 ## Remaining risks before release
 
 - **Network addresses.** The limits trust the address that the host reports in `x-forwarded-for`. On a host that passes on what visitors claim, somebody could avoid the limit for one address and flood the forms or keep the password check busy. Check this on the chosen host. The limits for one email address and for codes do not depend on it.
+- **Floods.** The limits protect the forms, the counts and signing in. Reading pages, photographs and searches has none, so a flood must be stopped at the host. Set its firewall and a spending limit.
 - **Inline scripts** stay allowed in the content policy, because Next.js puts them into pages prepared in advance. The policy therefore limits an injected script but does not stop every one. No place was found where a visitor's text becomes markup.
 - **Indexes.** The rule that a code works only once and a request is saved only once relies on `pnpm db:indexes --from-env` on the live database.
 - **Files are not scanned for viruses.** Visitors receive redrawn images only, but the administrator can download originals.
@@ -68,4 +71,4 @@ Spreadsheets hold stones only and are kept with their reviews, because they are 
 
 ## Tests
 
-`tests/e2e/security.spec.ts` asks for every private page and address as a stranger, taking the list from the files themselves, so a new page is covered at once. It also repeats a captured server action without the session and from another site, and reads the headers. `tests/unit/admin-guard.test.ts` checks that every operation starts with the guard. Removal is covered by `tests/integration/privacy.test.ts` and `tests/e2e/privacy.spec.ts`, and backups by `tests/integration/backup.test.ts`.
+`tests/e2e/security.spec.ts` asks for every private page and address as a stranger, taking the list from the files themselves, so a new page is covered at once. It also repeats a captured server action without the session and from another site, and reads the headers. `tests/unit/admin-guard.test.ts` checks that every operation starts with the guard. `tests/integration/admin-input.test.ts` calls each one as a stranger and with database operators in place of its values. Removal is covered by `tests/integration/privacy.test.ts` and `tests/e2e/privacy.spec.ts`, and backups by `tests/integration/backup.test.ts`.

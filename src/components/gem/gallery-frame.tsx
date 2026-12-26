@@ -16,7 +16,7 @@ export function GalleryFrame({
 }: {
   photo: PublicPhoto | null;
   sizes: string;
-  /** In view when the page opens, so worth loading at once. */
+  /** The main photo of a page, loaded before every other. */
   eager?: boolean;
   /** `sizes` of a small copy already on the page, shown until the large one is here. */
   preview?: string;

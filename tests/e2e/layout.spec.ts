@@ -33,18 +33,22 @@ const admin = [
   "/admin/imports",
   "/admin/content",
   "/admin/content/home",
+  "/admin/content/home/preview",
   "/admin/privacy",
   "/admin/settings",
 ];
 /** Phones, a phone held sideways, tablets and desktops. 640 is 1280 at a zoom of 200%. */
 const sizes = [
   [320, 640],
+  [360, 740],
   [375, 667],
   [390, 844],
+  [430, 932],
   [640, 360],
   [768, 1024],
   [844, 390],
   [1024, 768],
+  [1280, 800],
   [1440, 900],
   [1920, 1080],
 ] as const;
@@ -60,16 +64,16 @@ async function violations(page: Page): Promise<string[]> {
   return found.map(({ id, nodes }) => `${id}: ${nodes[0].html}`);
 }
 
-/** Controls lower than 44 pixels. Tick boxes count with their label. */
-const lowControls = (page: Page) =>
+/** Controls lower or narrower than 44 pixels. Tick boxes count with their label. */
+const smallControls = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll("a[href], button, input, select, textarea, summary")]
       .filter((item) => item.checkVisibility() && !item.closest("[aria-hidden=true], .sr-only"))
       // A link that covers its whole card is larger than its words.
       .filter((item) => getComputedStyle(item, "::after").position !== "absolute")
       .filter((item) => {
-        const { height } = (item.closest("label") ?? item).getBoundingClientRect();
-        return height > 0 && height < 43.5;
+        const { width, height } = (item.closest("label") ?? item).getBoundingClientRect();
+        return height > 0 && (height < 43.5 || width < 43.5);
       })
       .map((item) => item.outerHTML.slice(0, 120)),
   );
@@ -89,14 +93,44 @@ for (const [area, addresses] of [["storefront", storefront], ["admin", admin]] a
     test(`${area} page fits every screen and passes axe: ${address}`, async ({ page, context }) => {
       if (area === "admin") await signIn(context);
       await open(page, address);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         expect(await overflow(page), `${width} wide`).toBeLessThanOrEqual(0);
-        expect(await lowControls(page), `${width} wide`).toEqual([]);
+        expect(await smallControls(page), `${width} wide`).toEqual([]);
         if ([320, 1440].includes(width)) expect(await violations(page), `${width} wide`).toEqual([]);
       }
     });
   }
+}
+
+/** Pages that show names and words the owner writes, which can be of any length. */
+const written = [
+  ["/", "h3, h3 a"],
+  ["/gems", "h2 a, h3 a, dd"],
+  ["/gems/demo-blue-sapphire", "h1, dd, figcaption, li[aria-current=page]"],
+  ["/admin", "ul a"],
+  ["/admin/gems", "ul[aria-label=Gems] a"],
+  ["/admin/categories", "h2, h3"],
+] as const;
+for (const [address, names] of written) {
+  test(`a very long word does not widen the page: ${address}`, async ({ page, context }) => {
+    await signIn(context);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page, address);
+    const changed = await page.evaluate((names) => {
+      let count = 0;
+      for (const text of document.querySelectorAll(`main :is(${names})`)) {
+        const words = [...text.childNodes].find((node) => node instanceof Text && node.data.trim());
+        if (!words) continue;
+        words.textContent = "Pneumonoultramicroscopicsilicovolcanoconiosis";
+        count += 1;
+      }
+      return count;
+    }, names);
+    expect(changed).toBeGreaterThan(0);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
 }
 
 test.describe("with a keyboard", () => {
@@ -220,6 +254,36 @@ test("nothing moves by itself while a stone's page loads", async ({ page, browse
       address,
     ).toBeLessThan(0.02);
   }
+});
+
+test("text is as wide before its font arrives as after", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "The stand-ins were measured in Chromium");
+  await open(page, "/gems");
+  const widths = await page.evaluate(async () => {
+    // Computers without these fonts show their own instead.
+    const known = (name: string) =>
+      new FontFace("known", `local("${name}")`).load().then(() => true, () => false);
+    if (!(await known("Arial")) || !(await known("Times New Roman"))) return null;
+    const styles = getComputedStyle(document.documentElement);
+    const text = "Send us a general question here. To ask about the price of a stone, open its page.";
+    const pencil = document.createElement("canvas").getContext("2d")!;
+    const width = (font: string, weight: number) => {
+      pencil.font = `${weight} 100px ${font}`;
+      return pencil.measureText(text).width;
+    };
+    const found: number[] = [];
+    for (const [name, weights] of [["--font-source-sans", [400, 600]], ["--font-cormorant", [500, 600]]] as const) {
+      const [real, standIn] = styles.getPropertyValue(name).split(",");
+      for (const weight of weights) {
+        await document.fonts.load(`${weight} 100px ${real}`);
+        await document.fonts.load(`${weight} 100px ${standIn}`);
+        found.push(width(standIn, weight) / width(real, weight));
+      }
+    }
+    return found;
+  });
+  test.skip(widths === null, "Arial or Times New Roman is not installed");
+  for (const ratio of widths!) expect(Math.abs(ratio - 1)).toBeLessThan(0.02);
 });
 
 test("no motion for visitors who ask for none", async ({ page }) => {

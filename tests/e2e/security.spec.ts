@@ -72,8 +72,8 @@ test("every private page and address refuses strangers", async ({ page, context,
         method,
         headers: { cookie: `vithana_admin=${"a".repeat(43)}` },
       });
-      expect([405, 500], `${method} ${address}`).toContain(forged.status());
-      expect(await forged.text(), address).not.toMatch(secrets);
+      expect([401, 405], `${method} ${address}`).toContain(forged.status());
+      expect(["", "Please sign in"], address).toContain(await forged.text());
     }
   }
   await stranger.dispose();
@@ -127,6 +127,31 @@ test("a captured server action is worthless without the session and the site", a
   await expect(page.getByText("Settings saved")).toBeVisible();
 });
 
+test("the proof behind a claim is in no public answer", async ({ context, request }) => {
+  const secrets = /Demo evidence|(origin|treatment|classification)Evidence|quotationCount|storageKey|cleanKey/;
+  for (const address of [
+    "/",
+    "/gems",
+    "/gems?origin=demo+origin",
+    "/gems/demo-blue-sapphire",
+    "/gems/demo-blue-sapphire?currency=LKR",
+    "/api/gems?references=VG-001",
+    "/sitemap.xml",
+  ]) {
+    for (const headers of [{}, { rsc: "1" }, { "user-agent": "facebookexternalhit/1.1" }] as Record<string, string>[]) {
+      const answer = await request.get(address, { headers });
+      expect(answer.status(), address).toBe(200);
+      expect(await answer.text(), address).not.toMatch(secrets);
+    }
+  }
+  // The claim itself is on show, and the administrator does see its proof.
+  expect(await (await request.get("/gems/demo-blue-sapphire")).text()).toContain("Demo origin");
+  await signIn(context);
+  const list = await (await context.request.get("/admin/gems?q=VG-001")).text();
+  const editor = /\/admin\/gems\/[a-f0-9]{24}/.exec(list)![0];
+  expect(await (await context.request.get(editor)).text()).toMatch(secrets);
+});
+
 test("every answer carries the protective headers", async ({ request }) => {
   for (const address of [
     "/",
@@ -163,8 +188,6 @@ async function watchPolicy(page: Page) {
   await page.exposeFunction("reportRefusal", (text: string) => refused.push(text));
   await page.addInitScript(() =>
     document.addEventListener("securitypolicyviolation", (event) => {
-      // Zod asks once whether it may compile code, and works without.
-      if (event.blockedURI === "eval") return;
       (window as unknown as { reportRefusal: (text: string) => void }).reportRefusal(
         `${location.pathname}: ${event.violatedDirective} ${event.blockedURI}`,
       );

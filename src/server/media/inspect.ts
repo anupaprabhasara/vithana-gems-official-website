@@ -49,7 +49,10 @@ export async function inspectFile(
 }
 
 function checkPdf(file: Buffer) {
-  const text = file.toString("latin1");
+  // A PDF may write any letter of a name as its number: "/J#53" is "/JS".
+  const text = file
+    .toString("latin1")
+    .replace(/#([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
   if (!text.slice(-2048).includes("%%EOF")) {
     throw new FileRefusedError("The PDF is incomplete.");
   }
