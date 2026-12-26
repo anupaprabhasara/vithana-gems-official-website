@@ -4,7 +4,7 @@ How the site presents itself to search engines and link previews, and what to ch
 
 ## What the owner can edit
 
-- Each page: search title, search description and sharing image, in the last part of its editor at `/admin/content`. Without them the title of the page, its opening text and the wordmark picture are used. The home page puts "Vithana Gems" in front of its title.
+- Each page: search title, search description and sharing image, in the last part of its editor at `/admin/content`. Without them the title of the page, its opening text and the picture with the logo are used. The home page puts "Vithana Gems" in front of its title.
 - Each stone: its name, description and cover photograph make its search result and its preview. There are no separate search fields.
 - Each category: its name, which is also the main heading of its page, and its description.
 
@@ -35,7 +35,7 @@ How the site presents itself to search engines and link previews, and what to ch
 
 ## Icons and pictures
 
-`src/app/favicon.ico`, `icon.png` and `apple-icon.png` show a plain "V", and `public/share.png` (1200 by 630) the name. They stand in until a logo is approved; then replace the files under the same names. The header already shows a provisional logo (`LOGO.md`), but icons and previews are kept by browsers and other sites for a long time, so they wait for the decision.
+`src/app/favicon.ico`, `icon.png` and `apple-icon.png` show the symbol of the approved logo, and `public/share.png` (1200 by 630) the logo with "Gemstones from Sri Lanka". `LOGO.md` lists them. If the logo changes, replace the files under the same names; browsers and other sites keep the old ones for a long time.
 
 ## Decisions for the owner
 

@@ -10,7 +10,8 @@ Leave blank what you do not know. Nothing will be guessed for you, and a blank o
 | --- | --- |
 | Registered name and form of the business | |
 | Name shown to visitors, if different | |
-| Logo: number of the approved proposal in `LOGO.md`, and the date. Or your own file (SVG if possible), and who owns the rights | |
+| Logo | Decided on 2026-12-26: "The Setting" (`LOGO.md`) |
+| Who searched for trademarks similar to the logo, when, and the result | |
 | Public email address | |
 | Public phone number, with country code | |
 | Public WhatsApp number, with country code | |

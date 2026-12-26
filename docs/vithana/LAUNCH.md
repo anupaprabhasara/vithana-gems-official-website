@@ -35,10 +35,10 @@ What you need to supply is in `INTAKE.md`. The release itself is Part 25 and nee
 | 8 | Checks on the real host: visitor addresses, public name, upload, sign-in | Whoever sets it up | "Test the preview" below |
 | 9 | Your acceptance of the version to release | Owner | The decision at the end of `ACCEPTANCE.md` is filled in |
 | 10 | Access to the domain vithanagems.com | Owner | The owner can sign in where it was registered |
+| 11 | A search for trademarks similar to the approved logo | Owner, with advice if needed | Its date and result are in the private copy of `INTAKE.md` |
 
 **Can follow later**
 
-- Logo (a provisional one is in use, `LOGO.md`), sharing picture and icon.
 - The owner's own home page photograph and story. The site itself lists the photograph as missing, but a stone stands in for it.
 - Testimonials, banners, laboratory reports for each stone.
 - Search Console and link previews (`SEO.md`), which need the open site.
@@ -189,7 +189,7 @@ A default in the code is **not** an approval. None of these has been confirmed i
 | Consent | The forms have no tick box, and nothing is stored that would need a cookie banner in our view | Legal advice |
 | Who answers requests for removal, and how the person is recognised | Nobody named | Privacy text |
 | Where backups are kept, by whom, how long | Suggested: weekly, the last four, encrypted | `RECOVERY.md` |
-| Brand: one of three logo proposals, a logo of your own, or the name in text | Proposal 1, not approved | `LOGO.md`, `INTAKE.md` |
+| Brand | Decided on 2026-12-26: the logo "The Setting" | `LOGO.md` |
 | Preferred address: with or without `www` | Without | `SEO.md` |
 | Host and monthly budget | None | Section 1 |
 

@@ -4,7 +4,7 @@
 
 **Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
-**Pre-release audit:** All eight phases are done: the baseline, the code and business rules, the backend and security, the screens on every size, speed and search engines, the logo and pictures, and sample data for every collection. Every file was read. Two medium and 30 low problems were found and corrected; nothing critical or high. **The owner has to choose a logo** (`LOGO.md`); proposal 1 is in use until then. The verdict is **ready with conditions**: the code is ready for a private preview, and what is missing for a launch is the owner's. All of it is on the branch `audit/phase-1-baseline`, not on `main`. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
+**Pre-release audit:** All eight phases are done: the baseline, the code and business rules, the backend and security, the screens on every size, speed and search engines, the logo and pictures, and sample data for every collection. Every file was read. Two medium and 30 low problems were found and corrected; nothing critical or high. The owner approved the logo "The Setting" on 2026-12-26 (`LOGO.md`); a search for similar trademarks is still open. The verdict is **ready with conditions**: the code is ready for a private preview, and what is missing for a launch is the owner's. All of it is on the branch `audit/phase-1-baseline`, not on `main`. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
 
 ## Checklist
 
@@ -92,7 +92,7 @@
 - A testimonial needs proof, permission for the words and separate permission for name and place. The public projection checks this again.
 - Header and footer links are read for each request, so a change shows at once. Until they arrive the header keeps their place empty.
 - Featured stones follow the published list. Without one, available stones ticked as featured are shown.
-- The name "Vithana Gems" stays in the code. The logo is provisional: proposal 1 of `LOGO.md`, awaiting the owner's approval.
+- The name "Vithana Gems" stays in the code. The logo is "The Setting", approved by the owner on 2026-12-26 (`LOGO.md`).
 - Product range: a category can be marked as holding other products. Under "cut and polished gems only" nothing new may be published there; public listings stay and can be edited. Unpublishing one and publishing it again counts as new.
 - A setting's confirmation is a date beside the choice. Changing the choice clears it.
 - Home page: the first photograph and first text of the owner's page open it, the rest is the story. No new field was needed. Without a photograph, the first featured or newest available stone stands in, named and priced.

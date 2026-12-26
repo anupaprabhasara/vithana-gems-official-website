@@ -27,10 +27,10 @@ All were made for this project, by hand or by its own code. **None was taken fro
 
 | Picture | Where | Source | Visitors see it |
 | --- | --- | --- | --- |
-| Logo, provisional | `src/components/site/logo-drawing.tsx`; proposals in `docs/vithana/logos/` | Drawn for the project. Letters from Cormorant Garamond, SIL Open Font License | Yes |
+| Logo | `src/components/site/logo-drawing.tsx`; its files and the unused proposals in `docs/vithana/logos/` | Drawn for the project. Letters from Cormorant Garamond, SIL Open Font License | Yes |
 | Line drawing of an oval cut | `src/components/home/stone-drawing.tsx` | Drawn by code | Only while the home page has no photograph and no stone |
 | Small symbols (menu, wishlist, comparison) | `src/components/ui/icon.tsx` | Simple lines in the code. No icon library is installed | Yes |
-| Browser icons and sharing picture | `src/app/favicon.ico`, `icon.png`, `apple-icon.png`, `public/share.png` | Set in Cormorant Garamond | Yes |
+| Browser icons and sharing picture | `src/app/favicon.ico`, `icon.png`, `apple-icon.png`, `public/share.png` | Drawn from the logo's files. The words below it in Source Sans 3, SIL Open Font License | Yes |
 | Sample stones, by cut and side, sample report, three sample pictures for pages | `scripts/stand-ins.ts` | Drawn by code. Each says "SAMPLE" or "DEMO REPORT" | Never: only in local and test databases |
 | Screens in the owner's guide | `docs/vithana/images/` | Photographs of this site with made-up data | No |
 

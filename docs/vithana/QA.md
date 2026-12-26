@@ -105,7 +105,7 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Phones | WebKit and Android projects; widths, size of controls and long words in `layout` |
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |
 | Settings of each stage, without showing them | unit `config-rules`; integration `config` |
-| Logo and drawings: one source, own work, samples marked | unit `pictures`; e2e `smoke` "the logo", "a drawing fills the opening", "the build holds no demo data" |
+| Logo, icons and drawings: one source, own work, samples marked | unit `pictures`; e2e `smoke` "the logo", "a drawing fills the opening", "the build holds no demo data" |
 | The content policy stops nothing the site needs | e2e `security` "the content policy" |
 | No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |
 | A database user limited to one database | integration `config` "a user who may only read and write" |

@@ -9,7 +9,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | 3. Backend, API and security | **Done** on 2026-12-26 |
 | 4. UI, UX and mobile | **Done** on 2026-12-26 |
 | 5. Performance and SEO | **Done** on 2026-12-26 |
-| 6. Logo and images | **Done** on 2026-12-26. The owner has to choose a logo |
+| 6. Logo and images | **Done** on 2026-12-26. The owner approved a logo on the same day |
 | 7. Sample data | **Done** on 2026-12-26 |
 | 8. Fix and verify | **Done** on 2026-12-26 |
 
@@ -21,7 +21,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 2. The live site has a database, file store and sign-in of its own, and `pnpm config:check live --connect` finds nothing to correct.
 3. Real stones, photographs, texts, contact details and policies are in place, the policies with legal advice (`INTAKE.md`, `CONTENT.md`).
 4. The preview passes "Test the preview" in `LAUNCH.md`, on real phones too, and a backup was restored once.
-5. The logo is chosen, and somebody has searched for similar trademarks (`LOGO.md`).
+5. Somebody has searched for trademarks similar to the logo (`LOGO.md`). The owner approved the logo on 2026-12-26.
 
 Faults found and corrected: **0 critical, 0 high, 2 medium, 30 low.** One old failure on GitHub has no known cause ("Failures that existed before the audit").
 
@@ -279,7 +279,7 @@ The corrected code ran in the same clean clone.
 
 ### Phase 6: logo and images
 
-**Logo.** Three original proposals, each as a horizontal version and a symbol, in navy and in white, stand side by side in `LOGO.md`. The first, "The Setting", is recommended and in use in one place, `src/components/site/logo-drawing.tsx`. **The owner has not approved it.** The browser icons and the sharing picture wait for the decision.
+**Logo.** Three original proposals, each as a horizontal version and a symbol, in navy and in white, stand side by side in `LOGO.md`. The first, "The Setting", is recommended and in use in one place, `src/components/site/logo-drawing.tsx`. The owner approved it on 2026-12-26, after the audit; see "The approved logo" below.
 
 **Gaps that were filled:**
 
@@ -296,6 +296,8 @@ Every picture of the project is listed with its source and licence in `MEDIA.md`
 **Weight:** the first version of the logo doubled the size of every page (75 to 147 KB before compression), because its outlines were repeated in the page's data. Drawn by the browser's script it costs about 5 KB on the first visit and 2 to 3 KB each time a page is loaded afresh. On the slow phone of Phase 5 the main content showed after 2.44 s on the home page (2.38 s without the logo), 2.30 s in the catalogue (2.49 s) and 2.21 s for a stone (2.11 s). These differences are within those between runs.
 
 **Not done:** a search for similar trademarks, a test of the logo in print, and any photograph of a real stone.
+
+**The approved logo.** After the decision the browser icons and the sharing picture were drawn from the logo's own files; before, they showed a plain V and the name. The icon for the browser tab now holds 48, 32 and 16 pixels instead of one size. An enlarged look at the letters showed a fault of this phase: when the outlines were shortened, the left foot of the M came apart and the bars of both A's were tilted, in all three proposals and in the header. The outlines were drawn again and compared with the font. unit `pictures` now compares the icons and the sharing picture with the approved files, and fails with the old pictures. This fault is not in the totals of the verdict. With these changes lint, types and build are clean, and 143 unit, 217 database and 575 of 587 browser tests pass (12 skipped, as before). The load test was not repeated.
 
 ### Results after Phase 6
 

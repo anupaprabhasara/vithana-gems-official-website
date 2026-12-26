@@ -1,16 +1,16 @@
-# Three logo proposals
+# The logo
 
-**Approved by the owner: not yet.** Until then the site uses proposal 1, marked as provisional.
+**Approved by the owner on 2026-12-26: proposal 1, "The Setting".** The pages, the browser icons and the sharing picture show it. Proposals 2 and 3 are kept as a record and are not used.
 
 ![The three proposals side by side, on white and on navy, also in the size of a page header and of a browser tab](logos/overview.png)
 
 | | Idea | Strong points | Weak points |
 | --- | --- | --- | --- |
-| **1. The Setting** (recommended) | The V of the name holds a gold stone between its arms, as a ring holds a gem | The name and the mark are one, so it is no wider than the name alone and fits the smallest phones. The V works by itself as an icon. It keeps the lettering the site already has | The stone is tiny when the whole name is shown small. There the V alone reads better |
+| **1. The Setting** (approved) | The V of the name holds a gold stone between its arms, as a ring holds a gem | The name and the mark are one, so it is no wider than the name alone and fits the smallest phones. The V works by itself as an icon. It keeps the lettering the site already has | The stone is tiny when the whole name is shown small. There the V alone reads better |
 | **2. The Cut** | A step-cut stone from the front. Its lower facets form a gold V | Says "gemstones" at once. Looks good engraved or stamped | Thin lines fade below about 24 pixels. Gem outlines are common in this trade |
 | **3. The Star** | A star sapphire, the rounded stone with six rays that Sri Lanka is known for | Tells of the origin. The strongest shape from far away | Needs two lines and more height, so the header would grow. A star alone does not say "Vithana" |
 
-**Why the first one:** it is the most the brand's own, because it only works with the V of Vithana. It also needs no change to the pages.
+**Why the first one was recommended:** it is the most the brand's own, because it only works with the V of Vithana. It also needs no change to the pages.
 
 ## Files
 
@@ -26,11 +26,17 @@ The white versions cannot be seen on a white page. Look at them in the picture a
 
 ## Rights
 
-All three were drawn for this project and copy no other mark on purpose. The letters start from Cormorant Garamond, whose licence (SIL Open Font License, in `src/fonts`) allows logos. **Nobody has searched for similar trademarks.** Do that before printing or registering anything.
+All three were drawn for this project and copy no other mark on purpose. The letters start from Cormorant Garamond, whose licence (SIL Open Font License, in `src/fonts`) allows logos. **Nobody has searched for similar trademarks.** Do that before the site goes live, and before printing or registering anything.
 
-## After the decision
+## Where it is used
 
-1. The owner writes down which proposal is approved, and when, in `INTAKE.md` (their private copy) and here.
-2. `src/components/site/logo-drawing.tsx` is the only place that draws the logo. For another proposal, copy the outlines from its horizontal white file and set the widths. `tests/unit/pictures.test.ts` checks that the site and the file agree.
-3. Replace the browser icons and the sharing picture. They still show the plain V and the name; `SEO.md` lists them.
-4. Remove the word "provisional" from the component, `BRIEF.md` and `PROGRESS.md`.
+| Place | File | Version |
+| --- | --- | --- |
+| Header, footer and sign-in page | `src/components/site/logo-drawing.tsx` | Horizontal, white, on navy |
+| Browser tab | `src/app/favicon.ico` (48, 32 and 16 pixels) | Symbol, white, on navy, with less margin |
+| Bookmarks and phone home screens | `src/app/icon.png` (192), `src/app/apple-icon.png` (180) | Symbol, white, on navy |
+| Link previews | `public/share.png` (1200 by 630) | Horizontal, white, on navy, above "Gemstones from Sri Lanka" |
+
+`tests/unit/pictures.test.ts` compares each of them with the files above.
+
+**To change the logo later,** replace the SVG files, copy the outlines of the horizontal white one into `logo-drawing.tsx`, and draw the four pictures again under the same names. Browsers and other sites keep icons and previews for a long time, so visitors may see the old ones for weeks.

@@ -46,7 +46,7 @@ Royal luxury: deep navy, restrained gold and white. The values live in `src/app/
 
 - **Colour:** navy `#0B1D36` for text, buttons, header and footer. White page. Gold `#C4A15A` only for hairlines, markers, underlines and accents on navy, never as text on white. Slate for secondary text, mist behind photos, red only for errors.
 - **Type:** Cormorant Garamond for headings, Source Sans 3 for everything else, including prices. Both are self-hosted under the SIL Open Font License in `src/fonts`. Until they arrive, stand-ins in `globals.css` take up the same width; measure them again if a font changes.
-- **Logo:** provisional until the owner approves one. Only `src/components/site/logo-drawing.tsx` draws it, on navy. The three proposals and the next steps are in `docs/vithana/LOGO.md`.
+- **Logo:** "The Setting", approved by the owner on 2026-12-26: the V of the name holds a gold stone. On the pages only `src/components/site/logo-drawing.tsx` draws it, on navy. Its files and every place that shows it are in `docs/vithana/LOGO.md`.
 - **Space:** Tailwind's 4-pixel scale. The `shell` class sets the page width and side margins. The full navigation starts at 1024 pixels; below that a menu takes over.
 - **Shape:** square corners, thin rules, no shadows or gradients. The small lozenge marks status and notices, always beside words.
 - **Photos:** square frames that hold their space. The whole stone is shown, never cropped. A click or tap on a stone's photograph opens it on the whole screen, on navy, with zoom.
