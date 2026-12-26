@@ -1,23 +1,25 @@
 import mongoose from "mongoose";
 import { beforeAll, expect, test, vi } from "vitest";
-import { contentKeys, contentProblems, contentSchemas } from "@/lib/content";
+import { contentKeys, contentProblems, contentSchemas, type ContentValues } from "@/lib/content";
 import { enquiryStates } from "@/lib/enquiry";
 import { publicationStates, stockStates, treatments } from "@/lib/gem";
 import { assetStates } from "@/lib/media";
 import { moneyText } from "@/lib/money";
 import { ownerPages } from "@/lib/site";
 import { sriLankanDay, startOfDay } from "@/lib/time";
-import { rowStates, transferStates } from "@/lib/transfer";
+import { rowStates, transferFormats, transferStates } from "@/lib/transfer";
 import { getBusinessReport } from "@/server/admin/business-report";
 import { getContentEditor, saveDraft } from "@/server/admin/content";
 import { setPublication } from "@/server/admin/gems";
 import { countInbox } from "@/server/admin/inbox";
 import { listPrivacyEvents, planRetention } from "@/server/admin/privacy";
-import { confirmTransfer, continueTransfer, createRestore, getTransfer, listTransfers } from "@/server/admin/transfers";
+import { getGemMedia } from "@/server/admin/media";
+import { confirmTransfer, continueTransfer, createImport, createRestore, getTransfer, listTransfers, readTransfer } from "@/server/admin/transfers";
 import { findMissingContent } from "@/server/content";
+import { toPublicBrand } from "@/server/public-content";
 import { connectDatabase, disconnectDatabase } from "@/server/database";
 import { models } from "@/server/indexes";
-import { fileSize } from "@/server/media/storage";
+import { fileSize, removeFile } from "@/server/media/storage";
 import { Asset } from "@/server/models/asset";
 import { Content, ContentVersion } from "@/server/models/content";
 import { Enquiry } from "@/server/models/enquiry";
@@ -140,6 +142,52 @@ test("nobody in the sample data exists or can be reached", async () => {
   expect(brand).toMatchObject({ email: "shop@example.com", phone: "+94 00 000 0000", whatsapp: "+94 00 000 0000" });
 });
 
+test("one social link is public and one waits unconfirmed, and neither is anybody's account", async () => {
+  const { draft, published } = (await Content.findById("brand").lean())! as unknown as Record<"draft" | "published", ContentValues["brand"]>;
+  expect(toPublicBrand(published).social).toEqual([{ network: "instagram", url: "https://www.instagram.com/" }]);
+  expect(draft.social.map(({ verified }) => verified)).toEqual([true, false]);
+  expect(toPublicBrand(draft).social).toHaveLength(1);
+  // The site itself keeps such a link from being published.
+  expect(contentProblems("brand", draft).map(({ field }) => field)).toEqual(["social.1.verified"]);
+  for (const { url } of draft.social) expect(new URL(url)).toMatchObject({ pathname: "/", search: "" });
+});
+
+test("a replacement photograph waits beside the listing whose photograph it will take over", async () => {
+  const waiting = (await Asset.findOne({ replaces: { $ne: null } }).lean())!;
+  expect(waiting.state).toBe("quarantined");
+  const listing = (await getGemMedia(String(waiting.gem)))!;
+  expect(listing.photos.map(({ id }) => id)).toContain(String(waiting.replaces));
+  expect(listing.waiting.map(({ id }) => id)).toEqual([String(waiting._id)]);
+});
+
+test("a stone that an undone import had added was never public", async () => {
+  const [row] = await TransferRow.find({ action: "archive" }).lean();
+  const gem = (await Gem.findById(row.gem).lean())!;
+  expect(gem).toMatchObject({ publication: "archived", publishedAt: null, revision: row.appliedRevision });
+  const added = (await TransferRow.findOne({ gem: gem._id, action: "add" }).lean())!;
+  expect(added).toMatchObject({ state: "applied", undo: null, before: null, appliedRevision: row.revision });
+  expect((await Transfer.findById(row.transfer).lean())!.source).toEqual(added.transfer);
+});
+
+test("the site's own review of a sample file finds what the sample says", async () => {
+  expect(new Set((await Transfer.distinct("format")).filter(Boolean))).toEqual(new Set(transferFormats));
+  const lines = async (transfer: unknown) =>
+    (await TransferRow.find({ transfer: transfer as string }).sort({ line: 1 }).lean()).map(
+      ({ reference, action, state, stock, fields, changes, warnings, revision }) =>
+        JSON.stringify({ reference, action, state, stock, fields: Object.entries(fields).sort(), changes, warnings, revision }),
+    );
+  const sample = (await Transfer.findOne({ fileName: "sample-stock-and-treatment.xlsx" }).lean())!;
+  const file = (await readTransfer(String(sample._id), "original", "xlsx"))!;
+  const own = await createImport(file.body, "again.xlsx");
+  expect(await lines(own)).toEqual(await lines(sample._id));
+  const rows = await TransferRow.find({ transfer: sample._id }).lean();
+  expect(rows.some(({ stock }) => stock === "reserved")).toBe(true);
+  expect(rows.some(({ warnings }) => warnings.length)).toBe(true);
+  await Transfer.deleteOne({ _id: own });
+  await TransferRow.deleteMany({ transfer: own });
+  await removeFile(`imports/${own}.xlsx`);
+});
+
 test("every page is published and says that it is a sample", async () => {
   await connectDatabase();
   const records = await Content.find().lean();
@@ -213,6 +261,19 @@ test("after all this use, the seed puts everything back", async () => {
   expect(await everything()).not.toEqual(original);
   await seedSampleShop();
   expect(await everything()).toEqual(original);
+}, 60_000);
+
+test("early in the morning a second run changes nothing either", async () => {
+  // Before nine o'clock most of what the samples call "today" is still to come.
+  const now = Date.now();
+  vi.setSystemTime(startOfDay(sriLankanDay(new Date())).getTime() + 6 * 3_600_000);
+  await seedSampleShop();
+  const morning = await everything();
+  vi.setSystemTime(Date.now() + 60_000);
+  await seedSampleShop();
+  expect(await everything()).toEqual(morning);
+  vi.setSystemTime(now);
+  await seedSampleShop();
 }, 60_000);
 
 test("texts and settings that somebody made are never replaced", async () => {

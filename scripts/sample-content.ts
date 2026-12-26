@@ -95,6 +95,8 @@ const brand = page("brand", {
   whatsapp: "+94 00 000 0000",
   address: "Sample House\n1 Sample Road\nSample Town",
   hours: "Sample hours: Monday to Friday, 9.00 to 17.00, Sri Lankan time",
+  // The network's own front page. It is nobody's account.
+  social: [{ network: "instagram", url: "https://www.instagram.com/", verified: true }],
   smallPrint: "Sample data only. No stone, price, person or address here is real.",
 });
 
@@ -205,7 +207,14 @@ export const contentHistory: ContentHistory = {
       { action: "published", ago: 9 },
     ],
   },
-  brand: once(brand, 52),
+  brand: {
+    // The second link was never confirmed. Such a link cannot be published, so it waits.
+    steps: [
+      { action: "saved", values: brand, ago: 53 },
+      { action: "published", ago: 52 },
+      { action: "saved", values: { ...brand, social: [...brand.social, { network: "youtube", url: "https://www.youtube.com/", verified: false }] }, ago: 2 },
+    ],
+  },
   navigation: {
     // Visitors get the standard links again.
     steps: [

@@ -37,7 +37,7 @@ pnpm test:load                 # uses the build that test:e2e made
 - One browser: `pnpm test:e2e:built --no-deps --project=admin-firefox`
 - After a failure: `pnpm exec playwright show-trace test-results/<folder>/trace.zip`
 
-Each run makes its own databases and throws them away, so it can be repeated at any time. Ports 3100 to 3105 must be free. The settings in `.env.local` are blanked, and browsers may not reach other computers. No test is retried. A test that fails now and then is a fault to be found: one of the last three full runs failed that way, and its cause was corrected (see below).
+Each run makes its own databases and throws them away, so it can be repeated at any time. Ports 3100 to 3106 must be free, but for 3104, which `pnpm trial` uses. The settings in `.env.local` are blanked, and browsers may not reach other computers. No test is retried. A test that fails now and then is a fault to be found: one of the last three full runs failed that way, and its cause was corrected (see below).
 
 ## Browsers
 
@@ -107,6 +107,7 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Settings of each stage, without showing them | unit `config-rules`; integration `config` |
 | Logo, icons and drawings: one source, own work, samples marked | unit `pictures`; e2e `smoke` "the logo", "a drawing fills the opening", "the build holds no demo data" |
 | The content policy stops nothing the site needs | e2e `security` "the content policy" |
+| The online trial writes to its own database only, and clears only its own files | unit `trial`; integration `trial` |
 | No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |
 | A database user limited to one database | integration `config` "a user who may only read and write" |
 | **8. Large stock** | `pnpm test:load`, below |
@@ -157,6 +158,8 @@ The repository is public, so anybody can read the logs and the files of a failed
 `ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database. `pnpm demo --full` fills every page and screen as well.
 
 `pnpm db:seed` fills the local database the same way. `tests/integration/samples.test.ts` proves that the samples obey the rules of the site, cover every state, can be repeated, name nobody real and never replace the owner's own texts.
+
+`pnpm trial` starts the site with the same samples on Atlas and Vercel Blob, for the owner's list in `TRIAL.md`. On 2026-12-26 a script went through the public pages and functions there, and through the administrator's on `pnpm demo --full`; results in `PROGRESS.md`, "Online trial".
 
 Both main journeys were gone through step by step on 2026-12-26, with the screens looked at; see Phase 8 in `AUDIT.md`. That was not the owner's acceptance.
 

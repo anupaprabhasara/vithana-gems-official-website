@@ -320,24 +320,24 @@ Nothing had leaked. The test now looks for the exact price, and is no less stric
 | --- | --- | --- |
 | Category | 10 | Seven in use, one for other products, one hidden, one empty |
 | Gem | 58 | 48 published (42 available, 3 reserved, 3 sold), 8 drafts, 2 archived. Every treatment and none; missing weight, type, colour, shape, origin or report; the smallest, the largest, the longest name, special letters. Each draft lacks something else, two lack nothing |
-| Asset | 99 | Photographs from JPEG, PNG and WebP, reports, a private PDF. Approved, waiting, refused, withdrawn, and an upload that stopped halfway |
-| FileChunk | 200 | The files themselves, as the local database keeps them |
+| Asset | 100 | Photographs from JPEG, PNG and WebP, reports, a private PDF. Approved, waiting, refused, withdrawn, one that will replace another, and an upload that stopped halfway |
+| FileChunk | 204 | The files themselves, as the local database keeps them. Online there are none: the files are in Vercel Blob |
 | Redirect | 4 | Two old addresses of one stone, one of a sold stone, one of a category |
 | StoreSettings | 1 | Two choices confirmed, the others open; requests kept for 24 months |
-| InventoryEvent | 182 | First prices, price changes, reserving, selling, a sale taken back with its reason, publishing, archiving. Each history ends at what the stone is now |
+| InventoryEvent | 181 | First prices, price changes, reserving, selling, a sale taken back with its reason, publishing, archiving. Each history ends at what the stone is now |
 | Enquiry | 36 | 26 quotations and 10 messages at every stage; follow-ups late, due today, tomorrow and later; with and without an offer; the longest texts; two older than 24 months; three with the personal details removed |
 | PrivacyEvent | 4 | A removal for each of the three reasons, and deleted earlier testimonials |
-| Content | 15 | Every page and part of the site, marked as a sample and published, but for the menu, which was withdrawn again. One has a newer draft, one was brought back |
-| ContentVersion | 38 | Saved, published, withdrawn, restored |
-| Transfer | 6 | Done, undone, the undoing itself, interrupted, with problems, waiting for the confirmation |
-| TransferRow | 11 | Ready, applied, unchanged, changed meanwhile, wrong |
+| Content | 15 | Every page and part of the site, marked as a sample and published, but for the menu, which was withdrawn again. One has a newer draft, one was brought back. The brand shows one social link, and its draft holds one that is not confirmed |
+| ContentVersion | 39 | Saved, published, withdrawn, restored |
+| Transfer | 9 | From CSV and Excel. Done, undone, the undoing itself, interrupted, with problems, waiting for the confirmation |
+| TransferRow | 15 | Ready, applied, unchanged, changed meanwhile, wrong; a new stone taken back into the archive, a stone reserved by an import, a warning about lost evidence |
 | DailyCount | 4,239 | Views and page speed for 75 days, marked as test figures |
 | AdminSession | 0 | Only signing in makes one |
 | RateCount | 0 | Only using the forms makes one |
 
 **People and numbers:** the people are fictional and their addresses end in `example.com`. Telephone numbers are those that Britain, the United States, Australia and France keep for fiction; the Sri Lankan ones cannot exist. Every stone is called "Demo", every picture and page says "sample".
 
-**Repeating and refusing:** a second run leaves every record exactly as it was, and also puts back what was tried on the samples, such as a confirmed import. Stones, requests, texts and settings that somebody else made stay, and the command names the texts it left alone. A database that is not on this computer is refused.
+**Repeating and refusing:** a second run leaves every record exactly as it was, and also puts back what was tried on the samples, such as a confirmed import. Stones, requests, texts and settings that somebody else made stay, and the command names the texts it left alone. A database that is not on this computer is refused; the online trial below has a command of its own.
 
 | Severity | Area and place | Problem | Fix | Proof |
 | --- | --- | --- | --- | --- |
@@ -348,6 +348,10 @@ Two pieces moved so that the samples use the site's own code: the columns of a s
 **What was checked in a browser:** with `pnpm demo --full`, after signing in through the form, 102 public and 121 administrator pages. All opened, none was wider than 320 or 1440 pixels, and none wrote an error. The accessibility check had one remark: in a low window the buttons under the catalogue filters cover part of the next heading. The list scrolls, and in Chromium the keyboard never led to a covered one, so it stays. Signing in made one session and two limit counts; a message made two more and one request.
 
 **Not in the samples:** a file that is just being deleted, which lasts a moment, and an import line that was refused in the act, which integration `transfers` covers.
+
+**Added on 2026-12-26, after the audit.** The samples were compared again with every model, text field, setting and status. These cases were missing and are in the table now: social links, a photograph that waits to replace another, an Excel import, an import that reserves a stone and drops evidence, and an import whose undoing archived the stone it had added. Left out on purpose: a file or an import line in the middle of its work, live visit figures (samples must count as tests), and other values of settings, which change the whole site. Records are now saved in groups and files sixteen at a time, so that filling a database over the network takes about half a minute.
+
+**Online trial.** `pnpm db:trial` puts the same samples into `vithana_sample` on Atlas and Vercel Blob (`TRIAL.md`). Measured there on 2026-12-26: 4,711 records and 204 files; after clearing 0 and 0, while a file that the trial does not name stayed; a second filling changed no record and stored no file. Tests: unit `trial`, integration `trial`.
 
 ### Results after Phase 7
 
@@ -430,6 +434,8 @@ The computer was slower than in Phase 3. With 10,000 stones and 20 visitors at o
 | A listed or offered price is never revenue | `business-report.ts` returns counts only | integration `reports` "200 views" (no amount in the report); the page says that there is no figure for revenue |
 
 ## Coverage
+
+Files added after the audit, for the online trial: `scripts/trial.ts`, `scripts/trial-database.ts`, `tests/setup/blob.ts`, `tests/unit/trial.test.ts`, `tests/integration/trial.test.ts`. They are not in the counts below.
 
 339 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
 

@@ -2,7 +2,7 @@
 
 **Current state:** All 26 parts have been worked on. Parts 01 to 23 and 26 are done; 24 (preview) and 25 (release) wait for the owner. The owner's guide is `OWNER-GUIDE.md`, the maintainer's `OPERATIONS.md`, and `INVENTORY.md` lists every requirement with its route and proof. The site is built, and the release candidate of Part 24 is ready to try on this computer with `pnpm demo` and `ACCEPTANCE.md`. Nobody has accepted it yet. **An empty, unapproved copy is already public at `www.vithanagems.com`: a Vercel project deploys pushes to `main` (found in Part 25, see `RELEASE.md`).** No private preview exists. Parts 01 to 09 were simplified on 2026-12-25 at the owner's request: the stack is Next.js, MongoDB and one private Vercel Blob store. Clerk, Resend and Vercel Schedules are gone. Visitors browse `/gems` in USD or LKR, ask for a quotation on an available stone and write at `/contact`; the page gives them a reference. The site sends no email, so every admin page shows the number of new requests, and the seller works on them at `/admin/enquiries`. The first sales demo passes as an automated test. The home page shows one large photograph, the categories, featured and newest stones, banners, the owner's story and a testimonial, each only when there is something to show. At `/gems` visitors search by ID, name or category, combine filters, see counts and choose an order; every choice is in the address. A stone's page has a gallery with a zooming full-screen view, a short panel with the price and the request button, and up to four similar stones. Visitors keep a wishlist at `/wishlist` and compare up to four stones at `/compare`, in their own browser and without an account. The administrator edits texts, links, banners and contact details at `/admin/content` (draft, preview, publish, withdraw, restore) and the shop choices at `/admin/settings`. At `/admin/imports` the administrator downloads stones as Excel or CSV, uploads changes, reviews every one before it is saved, and can undo a finished import. The overview shows new and due enquiries, stock, drafts to finish and recent changes, and `/admin/reports` shows views, quotations, answer times and page speed from our own private totals. Search engines and link previews get one address, title, description and picture for each page, and a sitemap that follows what is published. At `/admin/privacy` and on each request the administrator removes buyers' details for good, and `pnpm db:backup` copies the database and files (`RECOVERY.md`). Every answer carries security headers (`SECURITY.md`). All tests run in Chromium, Firefox and WebKit from a clean copy, and a GitHub workflow repeats them after each push; look at its first complete result (`QA.md`). Sign-in is set up on the development computer (see `docs/vithana/ADMIN-ACCESS.md`). A launch checklist (`LAUNCH.md`), an intake sheet (`INTAKE.md`), a stone template and `pnpm config:check` are ready. No real content yet, and no host approved.
 
-**Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
+**Next step:** the owner tries the online trial, which is filled and starts with `pnpm trial` (`TRIAL.md`), and decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until the second is done **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
 **Pre-release audit:** All eight phases are done: the baseline, the code and business rules, the backend and security, the screens on every size, speed and search engines, the logo and pictures, and sample data for every collection. Every file was read. Two medium and 30 low problems were found and corrected; nothing critical or high. The owner approved the logo "The Setting" on 2026-12-26 (`LOGO.md`); a search for similar trademarks is still open. The verdict is **ready with conditions**: the code is ready for a private preview, and what is missing for a launch is the owner's. All of it is on the branch `audit/phase-1-baseline`, not on `main`. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
 
@@ -724,6 +724,34 @@ All tests ran in clean copies without `.env.local`. No file of the site was chan
 
 Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA,RELEASE}.md`, `docs/vithana/images/`, `tests/unit/handover.test.ts`, `README.md`.
 
+## Online trial (2026-12-26)
+
+The finished site filled with samples on the real services, for the owner to try before the handover: `TRIAL.md`. Nothing was committed, pushed or deployed, and no setting at Vercel, Atlas or the domain was changed.
+
+- `pnpm db:trial setup | seed | clear` and `pnpm trial` (port 3104) read `.env.trial.private` alone. The database must be named `vithana_sample`, in the address and on the open connection. `config:check` refuses that name for a preview or the live site.
+- `clear` deletes the files one by one by the names in the trial's records, and only names in the site's own form. If one fails, the records stay.
+- The samples gained the cases listed in `AUDIT.md`, Phase 7. Saving them now takes few writes: about 30 seconds over the network instead of thousands of single ones.
+- The local-only guard of `db:seed` and `db:reset` is unchanged.
+
+| Check | Result |
+| --- | --- |
+| Fill, clear | 4,711 records and 204 files, then 0 and 0. A file that the trial does not name stayed |
+| Fill twice | Same digest of all records and of the names, sizes and times of all files |
+| Public pages and functions, phone (390) and desktop (1440) | 80 of 80 on the trial, 80 of 80 on `pnpm demo --full` |
+| Administrator pages, phone and desktop | All 10 sections with their subpages, 77 addresses at each width |
+| Administrator functions and each setting | All passed on `pnpm demo --full` |
+| Reads of the administrator pages on Atlas | Passed with a script that stands in for the sign-in, `$median` included. The pages themselves wait for the owner's sign-in |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | Pass, no warnings |
+| `pnpm test:unit` | 146 passed |
+| `pnpm test:integration`, in three parts at once | 228 passed |
+| `pnpm test:e2e`, Chromium, Firefox and WebKit, in a clean copy | 575 of 587 passed, 12 skipped as before |
+
+The first runs of these browser checks had failures of their own: they did not wait for a list, or looked for a wrong label. No fault of the site was found. My test requests were removed from the trial afterwards; its digest is again that of the first filling.
+
+**Known and left:** the old address of a renamed category answers 200 and moves the browser on, while a stone's old address answers with a real redirect.
+
+**Waits for the owner:** signing in with the authenticator app and uploading a photograph from the browser, both on the trial.
+
 ## Pending external checks
 
 - Live copy: the owner decides whether it stays open, stops automatic releases, and finds out which database, file store and sign-in it uses (`RELEASE.md`).
@@ -732,10 +760,10 @@ Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA
 
 
 - Sign-in: on 2026-12-25 the new credentials worked on the development site with Atlas, in and out, with a calculated code. The owner still has to try a real authenticator app.
-- Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. Uploading from a browser is untested; see the checklist in `docs/vithana/MEDIA.md`.
+- Vercel Blob: on 2026-12-25 the store in `.env` passed a check of writing, reading, the upload permission, refusal without the key (403) and deletion. On 2026-12-26 the online trial stored, showed and deleted 204 files. Uploading from a browser is untested; the owner does it with `TRIAL.md`, step 4.
 - Home page: the owner's photograph (square, sharp, true colours), headline, opening text and story are still to be supplied.
 - Settings: run `pnpm config:check --connect` for the online database, and later for preview and live. It only reads.
-- Atlas: whether the Free and Flex plans are offered in Mumbai and allow `$median` and snapshot reads is not confirmed.
+- Atlas: whether the Free and Flex plans are offered in Mumbai is not confirmed. `$median` and snapshot reads worked on the owner's cluster on 2026-12-26 (MongoDB 8.0.40); its plan is not known here.
 - Texts: the owner supplies and approves the content listed in `CONTENT.md`; the policies need legal advice.
 - Preferred address: the owner confirms `vithanagems.com` without `www`. At the host `vithanagems.com` redirects to `www` today, the other way round (`RELEASE.md`, "Domain").
 - Search tools and link previews: the checks after launch in `docs/vithana/SEO.md`. Real crawlers, WhatsApp, Facebook and the Rich Results Test are untested.
@@ -746,12 +774,12 @@ Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA
 - Backup: run `pnpm db:backup` once for the real database and Blob store, and try the result out with `pnpm db restore <folder>` (`RECOVERY.md`). Not done, because it copies real data.
 - Owner: retention period, who answers requests for removal, and where backups are kept (`SECURITY.md`).
 - Vercel Blob upload from a browser under the new content policy: the policy allows the address, a real upload is untested.
-- Reports: real field readings and live totals exist only after release. The median needs MongoDB 7 or newer; check the Atlas version.
+- Reports: real field readings and live totals exist only after release. The median works on the owner's Atlas cluster.
 - Spreadsheets: open an export and a template in real Excel, save, and upload them. Import a large file with Atlas and Vercel Blob, where each line takes longer than on this computer.
 - Layout: try the site on a real iPhone and Android phone, upright and sideways, with the keyboard open, and with VoiceOver or TalkBack.
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
-- Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
+- Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. A quotation and a message were saved there on 2026-12-26, in the trial's database.
 - GitHub: the workflow `Checks` passed for commit `ca08797` (Part 22 evidence). If "the menu holds the page still and gives it back" fails again in WebKit, look for the cause; it failed once. A newer push cancels a running check. The workflow is fixed to Ubuntu 24.04 because of the MongoDB version.
 
 ## Prerequisites to note

@@ -87,7 +87,7 @@ export function checkDatabaseAddress(stage: Stage): Finding[] {
   const other = stage === "live" ? "preview" : "live";
   if (!name) {
     found.push(blocker(`MONGODB_URI names no database. Write one before the "?", such as vithana_${stage}.`));
-  } else if (new RegExp(`(^|[_-])(dev|test|demo|local|restore|${other})([_-]|$)`, "i").test(name)) {
+  } else if (new RegExp(`(^|[_-])(dev|test|demo|sample|local|restore|${other})([_-]|$)`, "i").test(name)) {
     found.push(blocker(`MONGODB_URI names a database that is not meant for the ${stage} site.`));
   }
   return found.length ? found : [ready("MONGODB_URI is encrypted, has a user and names a database.")];

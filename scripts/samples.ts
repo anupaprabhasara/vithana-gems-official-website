@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { changedFields, contentProblems, contentSchemas, startingContent, type AnyContent, type ContentKey } from "@/lib/content";
 import { contactSchema, quotationSchema, type EnquiryKind, type EnquiryState } from "@/lib/enquiry";
 import { suggestSlug } from "@/lib/gem-form";
-import { createGemSchema, toGemFields } from "@/lib/gem-input";
+import { createGemSchema, toGemFields, updateGemSchema } from "@/lib/gem-input";
 import { answeredStates } from "@/lib/inbox";
 import { ratings, visitDevices, vitals } from "@/lib/measure";
 import { moneyText, parseMoney, type Currency } from "@/lib/money";
@@ -10,9 +10,10 @@ import { ERASED, type ErasureReason } from "@/lib/privacy";
 import { addDays } from "@/lib/report";
 import { defaultStoreSettings } from "@/lib/settings";
 import { sriLankanDay, startOfDay } from "@/lib/time";
-import type { CellChange, Cells, RowState, TransferState } from "@/lib/transfer";
+import type { CellChange, Cells, RowAction, RowState, TransferFormat, TransferState } from "@/lib/transfer";
 import { loadRelations } from "@/server/gems";
 import { models } from "@/server/indexes";
+import { readFile } from "@/server/media/storage";
 import { Asset } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
 import { Content, ContentVersion } from "@/server/models/content";
@@ -26,8 +27,8 @@ import { SETTINGS_ID, StoreSettingsModel } from "@/server/models/store-settings"
 import { Transfer, TransferRow } from "@/server/models/transfer";
 import { toPublicGem } from "@/server/public-gem";
 import { toCells } from "@/server/spreadsheet/cells";
-import { contentTypes, writeTransferFile } from "@/server/spreadsheet/file";
-import { day, id, put, putAsset, replaceFile, seedDemoCatalogue } from "./fixtures";
+import { contentTypes, readTransferFile, writeTransferFile } from "@/server/spreadsheet/file";
+import { day, id, putAll, putAssets, seedDemoCatalogue, sideBySide, storeFile } from "./fixtures";
 import { contentHistory } from "./sample-content";
 import { evidencePaper, referenceOf, sampleCategories, sampleStones } from "./sample-stones";
 import { standInPhoto, standInReport } from "./stand-ins";
@@ -41,18 +42,23 @@ const DAY = 86_400_000;
 const demoIds = { $gte: id(0, 0), $lte: "de30ffffffffffffffffffff" };
 const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
 
-/** That many days ago, at an hour in Sri Lanka. Never in the future. */
+/** That many days ago, at an hour in Sri Lanka, or as the day began if that is still to come. */
 function moment(ago: number, hour = 10): Date {
-  const midnight = startOfDay(sriLankanDay(new Date())).getTime();
-  return new Date(Math.min(midnight - ago * DAY + hour * 3_600_000, Date.now()));
+  const midnight = startOfDay(sriLankanDay(new Date())).getTime() - ago * DAY;
+  const at = midnight + hour * 3_600_000;
+  // Not the present moment, which would be another one on every run.
+  return new Date(at <= Date.now() ? at : midnight);
 }
 
 /**
  * Restores the sample shop. Repeating it changes nothing. Other stones, requests and
- * files are left alone, and so are texts and settings that were not made here.
+ * files are left alone, and so are texts and settings that were not made here. `open` is
+ * for `trial-database.ts` only. Without it nothing but a local database is accepted.
  */
-export async function seedSampleShop(): Promise<{ stones: number; kept: string[] }> {
-  const stones = await seedDemoCatalogue(sampleCategories, sampleStones);
+export async function seedSampleShop(
+  open?: () => Promise<void>,
+): Promise<{ stones: number; kept: string[] }> {
+  const stones = await seedDemoCatalogue(sampleCategories, sampleStones, open);
   await undoTrials();
   await seedFiles();
   await seedOldAddresses();
@@ -76,38 +82,45 @@ function without<T extends object, K extends keyof T>(value: T, ...names: K[]): 
   return Object.fromEntries(Object.entries(value).filter(([name]) => !names.includes(name as K))) as Omit<T, K>;
 }
 
-const findGem = async (reference: string): Promise<GemRecord> => {
-  const gem = await Gem.findOne({ reference }).lean();
-  if (!gem) throw new Error(`There is no sample stone ${reference}.`);
-  return gem;
-};
+/** Every sample stone as it is now, by its reference. */
+async function loadSampleGems() {
+  const gems = await Gem.find({ _id: demoIds }).lean();
+  const known = new Map(gems.map((gem) => [gem.reference, gem]));
+  return (reference: string): GemRecord => {
+    const gem = known.get(reference);
+    if (!gem) throw new Error(`There is no sample stone ${reference}.`);
+    return gem;
+  };
+}
 
 // -------------------------------------------------------------------- files
 
 /** One file in each state of the review, none of them used by a stone. */
 async function seedFiles() {
   const paper = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n4 0 obj<</Length 58>>stream\nBT /F1 14 Tf 40 100 Td (SAMPLE, not a real document) Tj ET\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n";
-  await putAsset({ _id: evidencePaper, kind: "document", state: "approved", type: "pdf", file: Buffer.from(paper), fileName: "sample-evidence.pdf", alt: null });
-
-  const waiting = await standInPhoto("#4f94cd", "Waiting for review", { shape: "Pear" });
-  await putAsset({ _id: id(0x31, 2), kind: "photo", state: "quarantined", file: waiting, fileName: "sample-waiting.jpg", alt: null, ...since(1) });
-  await putAsset({ _id: id(0x31, 3), kind: "certificate", state: "quarantined", file: await standInReport("Waiting for review"), fileName: "sample-report-waiting.jpg", alt: null, ...since(1) });
-  const refused = await standInPhoto("#777777", "Refused");
-  await putAsset({ _id: id(0x31, 4), kind: "photo", state: "rejected", file: refused, fileName: "sample-refused.jpg", alt: null, problem: "Sample: the colours are not true.", ...since(45) });
-  const withdrawn = await standInPhoto("#5b3f8c", "Withdrawn", { shape: "Round" });
-  await putAsset({ _id: id(0x31, 5), kind: "photo", state: "withdrawn", file: withdrawn, fileName: "sample-withdrawn.jpg", alt: "Withdrawn stand-in", ...since(40) });
+  const { default: sharp } = await import("sharp");
   // The two other kinds of picture that an upload may be.
-  for (const [index, type] of (["png", "webp"] as const).entries()) {
-    const { default: sharp } = await import("sharp");
-    const file = await sharp(await standInPhoto("#2e8b57", `From a ${type.toUpperCase()} file`, { shape: "Octagon" })).toFormat(type).toBuffer();
-    await putAsset({ _id: id(0x31, 6 + index), kind: "photo", state: "approved", type, file, fileName: `sample-unused.${type}`, alt: `Unused stand-in from a ${type.toUpperCase()} file`, ...since(5) });
-  }
+  const others = (["png", "webp"] as const).map(async (type, index) => ({
+    _id: id(0x31, 6 + index), kind: "photo" as const, state: "approved" as const, type,
+    file: await sharp(await standInPhoto("#2e8b57", `From a ${type.toUpperCase()} file`, { shape: "Octagon" })).toFormat(type).toBuffer(),
+    fileName: `sample-unused.${type}`, alt: `Unused stand-in from a ${type.toUpperCase()} file`, ...since(5),
+  }));
+  await putAssets([
+    { _id: evidencePaper, kind: "document", state: "approved", type: "pdf", file: Buffer.from(paper), fileName: "sample-evidence.pdf", alt: null },
+    { _id: id(0x31, 2), kind: "photo", state: "quarantined", file: await standInPhoto("#4f94cd", "Waiting for review", { shape: "Pear" }), fileName: "sample-waiting.jpg", alt: null, ...since(1) },
+    { _id: id(0x31, 3), kind: "certificate", state: "quarantined", file: await standInReport("Waiting for review"), fileName: "sample-report-waiting.jpg", alt: null, ...since(1) },
+    { _id: id(0x31, 4), kind: "photo", state: "rejected", file: await standInPhoto("#777777", "Refused"), fileName: "sample-refused.jpg", alt: null, problem: "Sample: the colours are not true.", ...since(45) },
+    { _id: id(0x31, 5), kind: "photo", state: "withdrawn", file: await standInPhoto("#5b3f8c", "Withdrawn", { shape: "Round" }), fileName: "sample-withdrawn.jpg", alt: "Withdrawn stand-in", ...since(40) },
+    ...(await Promise.all(others)),
+    // Approving it puts it in the place of the only photograph of VG-002.
+    { _id: id(0x31, 9), kind: "photo", state: "quarantined", file: await standInPhoto("#2456a0", "VG-002, to replace view 1"), fileName: "sample-replacement.jpg", alt: null, gem: id(3, 2), replaces: id(2, 2), ...since(1) },
+  ]);
   // Upload stopped halfway: the record is there, the file is not.
-  await put(Asset, {
+  await putAll(Asset, [{
     _id: id(0x31, 8), kind: "photo", state: "pending", storageKey: `originals/${id(0x31, 8)}.jpg`,
     contentType: "image/jpeg", sizeBytes: 2_400_000, fileName: "sample-unfinished.jpg",
     uploadExpiresAt: moment(0, 1), ...since(0),
-  });
+  }]);
 }
 
 const since = (ago: number) => ({ createdAt: moment(ago), updatedAt: moment(ago) });
@@ -123,9 +136,7 @@ async function seedOldAddresses() {
   ] as const;
   // Restoring brings the first addresses back, so later ones lead nowhere useful.
   await Redirect.deleteMany({ target: demoIds });
-  for (const [index, redirect] of targets.entries()) {
-    await put(Redirect, { _id: id(0x46, index + 1), ...redirect });
-  }
+  await putAll(Redirect, targets.map((redirect, index) => ({ _id: id(0x46, index + 1), ...redirect })));
 }
 
 // ------------------------------------------------------------ stock history
@@ -139,11 +150,14 @@ const priceHistory: Record<string, { usd?: PriceSteps; lkr?: PriceSteps }> = {
   "VG-015": { usd: ["95.00", ["99.00", 22, 11], ["95.00", 22, 15]] },
 };
 const mistakenSale = referenceOf("Demo Sheen Moonstone");
+/** An import added it as a draft. Undoing the import archived it a day later. */
+const takenBack = { reference: referenceOf("Demo Archived Unsold Zircon"), added: 9, archived: 8 };
 
 /** The private history that such stones would have, ending at what they are now. */
 async function seedHistory() {
   await InventoryEvent.deleteMany({ gem: demoIds });
-  let count = 0;
+  const events: Record<string, unknown>[] = [];
+  const updates: Parameters<typeof Gem.collection.bulkWrite>[0][number][] = [];
   for (const gem of await Gem.find({ _id: demoIds }).sort({ _id: 1 }).lean()) {
     const steps: Pick<InventoryEventRecord, "change" | "from" | "to" | "createdAt">[] = [];
     const add = (change: InventoryEventRecord["change"], values: (string | null)[], ago: number[]) => {
@@ -151,7 +165,8 @@ async function seedHistory() {
         steps.push({ change, from: values[index], to: values[index + 1], createdAt: moment(days, 11) });
       });
     };
-    const start = gem.publishedAt ?? day(1);
+    const imported = gem.reference === takenBack.reference;
+    const start = imported ? moment(takenBack.added, 11) : (gem.publishedAt ?? day(1));
     for (const [change, minor] of [["usd", gem.priceUsdMinor], ["lkr", gem.priceLkrMinor]] as const) {
       if (minor === null) continue;
       const [first, ...later] = priceHistory[gem.reference]?.[change] ?? [moneyText(minor)];
@@ -164,22 +179,26 @@ async function seedHistory() {
     }
     if (gem.publishedAt) steps.push({ change: "publication", from: "draft", to: "published", createdAt: start });
     if (gem.publication === "archived") {
-      add("publication", [gem.publishedAt ? "published" : "draft", "archived"], [8]);
+      add("publication", [gem.publishedAt ? "published" : "draft", "archived"], [takenBack.archived]);
     }
     if (gem.reference === mistakenSale) add("stock", ["available", "sold", "available"], [15, 14]);
     else if (gem.stock === "reserved") add("stock", ["available", "reserved"], [6]);
     else if (gem.stock === "sold") add("stock", ["available", "reserved", "sold"], [28, 26]);
 
     for (const step of steps) {
-      count += 1;
       const reason = step.from === "sold" ? "Sample reason: the buyer withdrew." : null;
-      await put(InventoryEvent, { _id: id(0x40, count), gem: gem._id, ...step, reason, updatedAt: step.createdAt });
+      events.push({ _id: id(0x40, events.length + 1), gem: gem._id, ...step, reason, updatedAt: step.createdAt });
     }
     const last = steps.at(-1)?.createdAt ?? start;
     const moments = new Set(steps.map(({ createdAt }) => createdAt.getTime()));
-    const changes = { revision: Math.max(1, moments.size), updatedAt: new Date(Math.max(last.getTime(), start.getTime())) };
-    await Gem.collection.updateOne({ _id: gem._id }, { $set: changes });
+    const changes = {
+      revision: Math.max(1, moments.size), updatedAt: new Date(Math.max(last.getTime(), start.getTime())),
+      ...(imported && { createdAt: start }),
+    };
+    updates.push({ updateOne: { filter: { _id: gem._id }, update: { $set: changes } } });
   }
+  await putAll(InventoryEvent, events);
+  await Gem.collection.bulkWrite(updates);
 }
 
 // ------------------------------------------------------------- spreadsheets
@@ -192,6 +211,11 @@ type Line = {
   before?: Partial<Pick<GemRecord, "priceUsdMinor" | "priceLkrMinor">>;
   /** The revision that it left behind, when the stone has changed again since. */
   applied?: number;
+  /** Said only where the line does not edit the stone that has this ID today. */
+  action?: RowAction;
+  /** Evidence that goes with a claim that the line changes. */
+  dropped?: Partial<Record<"originEvidence" | "treatmentEvidence" | "classificationEvidence", null>>;
+  warnings?: string[];
   changes?: CellChange[];
   problems?: string[];
 };
@@ -209,8 +233,10 @@ async function undoTrials() {
 /** Imports in each state, and one that was undone. Their files can be downloaded. */
 async function seedTransfers() {
   const slugs = new Map((await Category.find().lean()).map(({ _id, slug }) => [String(_id), slug]));
-  let transfers = 0;
-  let rows = 0;
+  const sample = await loadSampleGems();
+  const transfers: Record<string, unknown>[] = [];
+  const rows: Record<string, unknown>[] = [];
+  const files: { key: string; body: Buffer; format: TransferFormat }[] = [];
 
   const add = async (
     fileName: string,
@@ -220,42 +246,45 @@ async function seedTransfers() {
     source: string | null = null,
     hour = 11,
   ) => {
-    transfers += 1;
-    const _id = id(0x43, transfers);
-    const file = source ? null : await writeTransferFile(lines.map(({ cells }) => cells), "csv");
-    const storageKey = file && `imports/${_id}.csv`;
-    if (file) await replaceFile(storageKey!, file, contentTypes.csv);
-    await TransferRow.deleteMany({ transfer: _id });
+    const _id = id(0x43, transfers.length + 1);
+    const format: TransferFormat = fileName.endsWith(".xlsx") ? "xlsx" : "csv";
+    const storageKey = source ? null : `imports/${_id}.${format}`;
+    const file = storageKey && (await sheet(storageKey, lines.map(({ cells }) => cells), format));
+    if (file) files.push({ key: storageKey, body: file, format });
     for (const [index, line] of lines.entries()) {
-      const { reference, state, cells, before = {}, changes = [], problems = [] } = line;
-      rows += 1;
-      const gem = await Gem.findOne({ reference }).lean();
+      const { reference, state, cells, before = {}, changes = [], problems = [], warnings = [], dropped = {} } = line;
+      const isNew = line.action === "add" || !/^VG-/.test(reference);
+      const gem = isNew ? null : sample(reference);
       const applied = state === "applied";
-      const { price_usd, price_lkr } = cells;
+      const { price_usd, price_lkr, treatment, stock } = cells;
       const rest = without(cells, "gem_id", "listing", "revision", "price_usd", "price_lkr");
       const input = {
         ...(price_usd && { priceUsd: price_usd }),
         ...(price_lkr && { priceLkr: price_lkr }),
+        ...(treatment && { treatment }),
       };
       // A new stone brings all its facts, a known one only what changes.
       const fields = gem
-        ? toGemFields(createGemSchema.pick({ priceUsd: true, priceLkr: true }).parse(input) as never)
+        ? { ...toGemFields(updateGemSchema.parse(input)), ...dropped }
         : newStone(reference, { ...rest, price_usd, price_lkr }, slugs);
       const usable = state === "ready" || applied;
       const after = line.applied ?? gem?.revision ?? 0;
       const was = gem && { ...gem, ...before, revision: applied ? after - 1 : gem.revision };
-      await put(TransferRow, {
-        _id: id(0x44, rows), transfer: _id, line: index + 2, reference, gem: gem?._id ?? null,
-        action: gem ? "edit" : "add", state, revision: was?.revision ?? 0,
-        published: gem?.publication === "published", fields: usable ? fields : {}, changes, problems,
-        before: was && toCells(was, slugs),
-        undo: applied ? { fields: before, stock: null } : null,
+      const archived = line.action === "archive";
+      rows.push({
+        _id: id(0x44, rows.length + 1), transfer: _id, line: index + 2, reference,
+        gem: gem?._id ?? (applied ? sample(reference)._id : null),
+        action: line.action ?? (gem ? "edit" : "add"), state, revision: was?.revision ?? 0,
+        published: gem?.publication === "published", fields: usable && !archived ? fields : {},
+        stock: (usable && stock) || null, changes, problems, warnings,
+        before: was && toCells(archived ? { ...was, publication: "draft" } : was, slugs),
+        undo: applied && gem ? { fields: before, stock: null } : null,
         appliedRevision: applied ? after : null,
       });
     }
     const at = moment(ago, hour);
-    await put(Transfer, {
-      _id, kind: source ? "restore" : "import", state, source, fileName, format: file && "csv", storageKey,
+    transfers.push({
+      _id, kind: source ? "restore" : "import", state, source, fileName, format: file && format, storageKey,
       digest: sha256(file ?? `${_id}`), confirmedAt: state === "review" ? null : at,
       finishedAt: state === "done" ? at : null, createdAt: at, updatedAt: at,
     });
@@ -264,10 +293,9 @@ async function seedTransfers() {
 
   const usd = (from: string, to: string) => ({ label: "Price in USD", from, to });
   const lkr = (from: string, to: string) => ({ label: "Price in LKR", from, to });
-  const gem = async (reference: string) => toCells(await findGem(reference), slugs);
-  const priced = async (reference: string, cells: Cells) => ({
+  const exported = (reference: string, cells: Cells): Cells => ({
     gem_id: reference,
-    revision: (await gem(reference)).revision,
+    revision: String(sample(reference).revision),
     ...cells,
   });
 
@@ -286,11 +314,11 @@ async function seedTransfers() {
   ]);
   // Confirmed, then interrupted before its line was applied.
   await add("sample-interrupted.csv", "applying", 4, [
-    { reference: "VG-020", state: "ready", cells: await priced("VG-020", { price_usd: "699.00" }), changes: [usd("690.00", "699.00")] },
+    { reference: "VG-020", state: "ready", cells: exported("VG-020", { price_usd: "699.00" }), changes: [usd("690.00", "699.00")] },
   ]);
   // Lines of every kind that keep a file from being applied.
   await add("sample-with-problems.csv", "review", 2, [
-    { reference: "VG-017", state: "ready", cells: await priced("VG-017", { price_usd: "320.00" }), changes: [usd("310.00", "320.00")] },
+    { reference: "VG-017", state: "ready", cells: exported("VG-017", { price_usd: "320.00" }), changes: [usd("310.00", "320.00")] },
     { reference: "VG-018", state: "conflict", cells: { gem_id: "VG-018", price_usd: "350.00", revision: "9" }, changes: [usd("355.00", "350.00")], problems: ["This stone was changed after the file was exported. Export it again."] },
     { reference: "SAMPLE STONE", state: "error", cells: { gem_id: "SAMPLE STONE", name: "Sample Stone" }, problems: ["Gem ID: Use letters, numbers and single hyphens, for example VG-001."] },
   ]);
@@ -299,6 +327,38 @@ async function seedTransfers() {
     { reference: "SAMPLE-101", state: "ready", cells: { gem_id: "SAMPLE-101", category: "demo-sapphires", name: "Demo Imported Sapphire", gem_type: "Sapphire", weight_ct: "1.27", colour: "Blue", price_usd: "410.00", price_lkr: "128000.00" }, changes: [{ label: "Name", from: "", to: "Demo Imported Sapphire" }, usd("", "410.00"), lkr("", "128000.00")] },
     { reference: "SAMPLE-102", state: "ready", cells: { gem_id: "SAMPLE-102", category: "demo-garnets", name: "Demo Imported Garnet", gem_type: "Garnet", price_usd: "88.00", price_lkr: "27500.00" }, changes: [{ label: "Name", from: "", to: "Demo Imported Garnet" }, usd("", "88.00"), lkr("", "27500.00")] },
   ]);
+
+  // From Excel. It added a stone by mistake, so undoing it archived the stone.
+  const { reference: mistake, added, archived } = takenBack;
+  const its = toCells(sample(mistake), slugs);
+  const facts = { category: its.category, name: its.name, gem_type: its.gem_type, weight_ct: its.weight_ct, colour: its.colour, price_usd: its.price_usd, price_lkr: its.price_lkr };
+  const mistaken = await add("sample-added-by-mistake.xlsx", "done", added, [
+    { reference: mistake, state: "applied", action: "add", applied: 1, cells: { gem_id: mistake, ...facts }, changes: [{ label: "Name", from: "", to: its.name! }, usd("", its.price_usd!), lkr("", its.price_lkr!)] },
+  ]);
+  await add("sample-added-by-mistake.xlsx", "done", archived, [
+    { reference: mistake, state: "applied", action: "archive", cells: {} },
+  ], mistaken);
+  // Also ready to be confirmed. It reserves one stone, and corrects a claim that had proof.
+  const treated = referenceOf("Demo Pink Orange Sapphire");
+  await add("sample-stock-and-treatment.xlsx", "review", 1, [
+    { reference: "VG-030", state: "ready", cells: exported("VG-030", { stock: "reserved" }), changes: [{ label: "Availability", from: "available", to: "reserved" }] },
+    { reference: treated, state: "ready", cells: exported(treated, { treatment: "heated" }), dropped: { treatmentEvidence: null }, changes: [{ label: "Treatment", from: "none", to: "heated" }], warnings: ["The recorded evidence for “treatment” belongs to the old value and is removed."] },
+  ]);
+
+  // The names go first here too. See `putAssets`.
+  await putAll(Transfer, transfers);
+  await TransferRow.deleteMany({ transfer: demoIds });
+  await putAll(TransferRow, rows);
+  await sideBySide(files, ({ key, body, format }) => storeFile(key, body, contentTypes[format]));
+}
+
+/** An Excel file holds the time it was made. One with the same lines stays as it is. */
+async function sheet(key: string, lines: Cells[], format: TransferFormat): Promise<Buffer> {
+  const file = await writeTransferFile(lines, format);
+  if (format === "csv") return file;
+  const stored = await readFile(key);
+  const content = async (body: Buffer) => JSON.stringify(await readTransferFile(body).catch(() => null));
+  return stored && (await content(stored)) === (await content(file)) ? stored : file;
 }
 
 /** The fields that an import would fill for a stone it adds. */
@@ -387,8 +447,16 @@ const referenceNumber = (kind: EnquiryKind, index: number) =>
 
 async function seedEnquiries() {
   const today = sriLankanDay(new Date());
+  const sample = await loadSampleGems();
+  const asked = new Set(requests.flatMap((request) => (request.kind === "quotation" ? request.gem : [])));
+  const seen = new Map(await Promise.all([...asked].map(async (reference) => {
+    const gem = sample(reference);
+    const shown = toPublicGem(gem, await loadRelations(gem), { soldPriceDisplay: "show-last-listed" });
+    return [reference, { gem, shown }] as const;
+  })));
   const quotes = new Map<string, number>();
-  let removals = 0;
+  const saved: Record<string, unknown>[] = [];
+  const removals: Record<string, unknown>[] = [];
   for (const [index, request] of requests.entries()) {
     const { kind, ago, from, text, steps = [], followUp, notes = [], erased } = request;
     const { name, email, country, phone, method } = people[from];
@@ -403,8 +471,7 @@ async function seedEnquiries() {
       const input = without(contactSchema.parse({ ...sent, subject: request.subject }), "submissionKey");
       details = { ...without(input, "website"), fingerprint: sha256(JSON.stringify([kind, input])) };
     } else {
-      const gem = await findGem(request.gem);
-      const shown = toPublicGem(gem, await loadRelations(gem), { soldPriceDisplay: "show-last-listed" });
+      const { gem, shown } = seen.get(request.gem)!;
       const { currency, listed, offer } = request;
       const listedMinor = listed ? parseMoney(listed) : shown?.prices?.[currency];
       if (!shown || !listedMinor) throw new Error(`${request.gem} has no price to ask about.`);
@@ -431,7 +498,7 @@ async function seedEnquiries() {
     // The period in the settings is 24 months, so such a removal is recent.
     const removal = erased === "retention" ? moment(8) : new Date(Math.min(last.getTime() + 5 * DAY, Date.now()));
     const removedAt = erased ? removal : null;
-    await put(Enquiry, {
+    saved.push({
       _id, kind, reference: referenceNumber(kind, index), submissionKey, ...details,
       state: states.at(-1), history,
       firstContactAt: history.find(({ to }) => answeredStates.includes(to))?.at ?? null,
@@ -447,16 +514,19 @@ async function seedEnquiries() {
       }),
     });
     if (erased) {
-      removals += 1;
-      await put(PrivacyEvent, { _id: id(0x45, removals), subject: "enquiry", reference: referenceNumber(kind, index), reason: erased, createdAt: removedAt, updatedAt: removedAt });
+      removals.push({ _id: id(0x45, removals.length + 1), subject: "enquiry", reference: referenceNumber(kind, index), reason: erased, createdAt: removedAt, updatedAt: removedAt });
     }
   }
   // The earlier versions of the testimonials. See `first` in `sample-content.ts`.
-  await put(PrivacyEvent, { _id: id(0x45, removals + 1), subject: "testimonials", reason: "requested", createdAt: moment(42), updatedAt: moment(42) });
-  await Gem.collection.updateMany({ _id: demoIds as never }, { $set: { quotationCount: 0 } });
-  for (const [reference, quotationCount] of quotes) {
-    await Gem.collection.updateOne({ reference }, { $set: { quotationCount } });
-  }
+  removals.push({ _id: id(0x45, removals.length + 1), subject: "testimonials", reason: "requested", createdAt: moment(42), updatedAt: moment(42) });
+  await putAll(Enquiry, saved);
+  await putAll(PrivacyEvent, removals);
+  // The stones were put back a moment ago, with a count of none.
+  await Gem.collection.bulkWrite(
+    [...quotes].map(([reference, quotationCount]) => ({
+      updateOne: { filter: { reference }, update: { $set: { quotationCount } } },
+    })),
+  );
 }
 
 // ------------------------------------------------------------------- counts
@@ -503,18 +573,21 @@ const madeHere = (record: { createdAt: Date } | null) =>
 
 async function seedSettings(): Promise<string[]> {
   if (!madeHere(await StoreSettingsModel.findById(SETTINGS_ID).lean())) return ["settings"];
-  await put(StoreSettingsModel, {
+  await putAll(StoreSettingsModel, [{
     _id: SETTINGS_ID, ...defaultStoreSettings, enquiryRetention: "24-months",
     // Two of the five are confirmed, so that both cases show.
     confirmedAt: { defaultCurrency: moment(50), enquiryRetention: moment(50) }, revision: 3, updatedAt: moment(50),
-  });
+  }]);
   return [];
 }
 
 async function seedContent(): Promise<string[]> {
   const kept: string[] = [];
+  const present = new Map((await Content.find().lean()).map((record) => [record._id, record]));
+  const contents: Record<string, unknown>[] = [];
+  const history: Record<string, unknown>[] = [];
   for (const [place, key] of (Object.keys(contentHistory) as ContentKey[]).entries()) {
-    if (!madeHere(await Content.findById(key).lean())) {
+    if (!madeHere(present.get(key) ?? null)) {
       kept.push(key);
       continue;
     }
@@ -524,7 +597,6 @@ async function seedContent(): Promise<string[]> {
     let publishedAt: Date | null = null;
     let at = day(1);
     const versions = new Map<number, AnyContent>();
-    await ContentVersion.deleteMany({ key });
     for (const [index, step] of steps.entries()) {
       at = moment(step.ago, 10 + index / 10);
       const revision = first + index;
@@ -542,12 +614,15 @@ async function seedContent(): Promise<string[]> {
         draft = next;
       }
       versions.set(revision, draft);
-      await put(ContentVersion, {
+      history.push({
         _id: id(0x42, place * 20 + index + 1), key, revision, action: step.action, author: "Administrator",
         changes, restoredFrom: "from" in step ? step.from : null, values: draft, createdAt: at, updatedAt: at,
       });
     }
-    await put(Content, { _id: key, draft, published, publishedAt, revision: first + steps.length - 1, updatedAt: at });
+    contents.push({ _id: key, draft, published, publishedAt, revision: first + steps.length - 1, updatedAt: at });
   }
+  await ContentVersion.deleteMany({ key: { $in: contents.map(({ _id }) => _id as ContentKey) } });
+  await putAll(ContentVersion, history);
+  await putAll(Content, contents);
   return kept;
 }

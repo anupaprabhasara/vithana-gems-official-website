@@ -69,7 +69,7 @@ test("a hosted site refuses local, open and shared databases", () => {
   expect(uri("mongodb+srv://a:<db_password>@one.example/vithana_live")).toContain("placeholder");
   expect(uri("mongodb+srv://one.example/vithana_live")).toContain("no user name");
   expect(uri("mongodb+srv://a:b@one.example/?appName=x")).toContain("names no database");
-  for (const name of ["vithana_dev", "vithana_test_1", "vithana_preview", "vithana_dev_restore"]) {
+  for (const name of ["vithana_dev", "vithana_test_1", "vithana_preview", "vithana_sample", "vithana_dev_restore"]) {
     expect(uri(`mongodb+srv://a:b@one.example/${name}`), name).toContain("not meant for the live site");
   }
   expect(uri(good.MONGODB_URI, "preview")).toContain("not meant for the preview site");
