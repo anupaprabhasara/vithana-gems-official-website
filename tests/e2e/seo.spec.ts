@@ -133,6 +133,17 @@ test("one stone has one address, whatever the currency", async ({ request }) => 
   const category = await read(request, "/gems?currency=LKR&category=demo-sapphires");
   expect(category.canonical).toEqual([`${siteOrigin}/gems?category=demo-sapphires`]);
   expect(category.title).toEqual(["Demo Sapphires | Vithana Gems"]);
+  // Its heading and its trail say the same, once each.
+  expect([...category.html.matchAll(/<h1[^>]*>([^<]*)</g)].map(([, text]) => text)).toEqual([
+    "Demo Sapphires",
+  ]);
+  const [trail, ...others] = category.data("BreadcrumbList");
+  expect(others).toEqual([]);
+  expect(trail.itemListElement).toMatchObject([
+    { name: "Home", item: siteOrigin },
+    { name: "Gemstones", item: `${siteOrigin}/gems` },
+    { name: "Demo Sapphires" },
+  ]);
 });
 
 test("personal, filtered and private pages stay out of search", async ({ request }) => {
@@ -309,6 +320,11 @@ test("the owner's search title, description and image are used", async ({ reques
   expect(page.meta("og:description")).toEqual(["Test search description"]);
   expect(page.meta("og:image")[0]).toContain(image);
   expect(page.meta("og:image:alt")).toEqual(["Stand-in 1 for Demo Blue Sapphire"]);
+  // Without them, the page speaks for itself and not with the words of another.
+  await publish("terms", { title: "Test terms", blocks: [{ type: "heading", text: "One" }, paragraph] });
+  const plain = await read(request, "/terms");
+  expect(plain.title).toEqual(["Test terms | Vithana Gems"]);
+  expect(plain.meta("description")).toEqual([paragraph.text]);
 });
 
 test("the icons are served", async ({ request }) => {

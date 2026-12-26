@@ -11,6 +11,7 @@ import { BrandDetails, FooterLinks } from "@/components/site/site-footer";
 import { actionLinkStyles } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { contentTitles, parseContentKey } from "@/lib/content";
+import { searchTexts } from "@/lib/seo";
 import { requireAdminPage } from "@/server/admin/access";
 import { previewContent, type ContentPreview } from "@/server/admin/content";
 import { savedCurrency } from "@/server/currency";
@@ -60,6 +61,7 @@ function Shown({ preview, isHome }: { preview: ContentPreview; isHome: boolean }
   switch (preview.kind) {
     case "page": {
       const { page } = preview;
+      const search = searchTexts(page, isHome);
       return (
         <>
           {isHome ? (
@@ -77,9 +79,9 @@ function Shown({ preview, isHome }: { preview: ContentPreview; isHome: boolean }
           )}
           <dl className="mt-12 border-t border-line pt-4 text-slate">
             <dt className="font-semibold">Search title</dt>
-            <dd>{page.seoTitle || "The title of the page"}</dd>
+            <dd>{search.title}</dd>
             <dt className="mt-3 font-semibold">Search description</dt>
-            <dd>{page.seoDescription || "The standard description of the site"}</dd>
+            <dd>{search.description}</dd>
             <dt className="mt-3 font-semibold">Sharing image</dt>
             <dd>{page.shareImage ? page.shareImage.alt : "None"}</dd>
           </dl>

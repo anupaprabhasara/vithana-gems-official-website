@@ -312,7 +312,7 @@ function PageFields({ values, set, error, photos }: Fields<PageValues>) {
           <TextArea
             name="seoDescription"
             label="Search description"
-            hint="One or two sentences about this page."
+            hint="One or two sentences about this page. Without them, its opening text is used."
             rows={2}
             value={values.seoDescription}
             maxLength={200}

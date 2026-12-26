@@ -31,7 +31,7 @@ export function shareImage(photo: PublicPhoto | null) {
 export const shareDefaults = {
   siteName: "Vithana Gems",
   type: "website",
-  locale: "en",
+  locale: "en_GB",
   images: [standardShareImage],
 } satisfies Metadata["openGraph"];
 
@@ -75,6 +75,25 @@ export function shorten(text: string, max = MAX_DESCRIPTION): string {
   const cut = line.slice(0, max);
   const end = cut.lastIndexOf(" ");
   return `${(end > 0 ? cut.slice(0, end) : cut).replace(/[\s.,;:]+$/, "")}\u2026`;
+}
+
+/** The owner's words for search results or, without them, the page's own title and opening. */
+export function searchTexts(
+  page: {
+    title: string;
+    blocks: readonly { type: string; text?: string }[];
+    seoTitle: string;
+    seoDescription: string;
+  },
+  isHome: boolean,
+) {
+  const { title, blocks, seoTitle, seoDescription } = page;
+  const opening = blocks.find(({ type }) => type === "paragraph")?.text;
+  return {
+    // The home page has the name of the business in its own title.
+    title: seoTitle || (isHome && !title.includes("Vithana Gems") ? `Vithana Gems | ${title}` : title),
+    description: seoDescription || shorten(opening ?? `${title} at Vithana Gems.`),
+  };
 }
 
 export function gemMetadata(gem: PublicGem): Metadata {

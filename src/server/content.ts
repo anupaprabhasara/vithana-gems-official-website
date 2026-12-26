@@ -14,7 +14,7 @@ import {
   type PageKey,
 } from "@/lib/content";
 import type { PublicGem } from "@/lib/gem";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, searchTexts } from "@/lib/seo";
 import {
   linkedGem,
   linkWorks,
@@ -279,10 +279,8 @@ export function toMetadata(key: PageKey, page: PublicPage): Metadata {
   const isHome = key === "home";
   return pageMetadata({
     href: sitePages[key].href,
-    title: page.seoTitle || (isHome ? "Vithana Gems" : page.title),
-    // The home page has the name of the business in its own title.
+    ...searchTexts(page, isHome),
     ownTitle: isHome,
-    description: page.seoDescription,
     image: page.shareImage,
   });
 }

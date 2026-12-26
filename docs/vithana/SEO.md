@@ -4,9 +4,9 @@ How the site presents itself to search engines and link previews, and what to ch
 
 ## What the owner can edit
 
-- Each page: search title, search description and sharing image, in the last part of its editor at `/admin/content`. Without them the title of the page, the standard description of the site and the wordmark picture are used.
+- Each page: search title, search description and sharing image, in the last part of its editor at `/admin/content`. Without them the title of the page, its opening text and the wordmark picture are used. The home page puts "Vithana Gems" in front of its title.
 - Each stone: its name, description and cover photograph make its search result and its preview. There are no separate search fields.
-- Each category: its name and description.
+- Each category: its name, which is also the main heading of its page, and its description.
 
 ## What may appear in search
 

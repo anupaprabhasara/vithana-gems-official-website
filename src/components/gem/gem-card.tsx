@@ -12,7 +12,7 @@ export const gemGridStyles =
   "grid grid-cols-1 gap-x-6 gap-y-10 min-[30rem]:grid-cols-2 lg:grid-cols-3 lg:gap-x-8";
 
 /** For three stones side by side on wide screens. */
-const threeAcross = "(min-width: 64rem) 24rem, (min-width: 30rem) 50vw, 100vw";
+const threeAcross = "(min-width: 64rem) 24rem, (min-width: 30rem) calc(50vw - 2rem), calc(100vw - 2.5rem)";
 
 export function GemCard({
   gem,

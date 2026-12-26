@@ -7,9 +7,9 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | Suite | Passed | Failed | Skipped | Command |
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
-| Unit | 135 | 0 | 0 | `pnpm test:unit` |
+| Unit | 136 | 0 | 0 | `pnpm test:unit` |
 | Integration, with a replica set of its own | 200 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 565 | 0 | 12 | `pnpm test:e2e` |
+| Production build and browsers | 569 | 0 | 12 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
 The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
@@ -99,7 +99,8 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Import with review, and undo | e2e `imports`; integration `transfers` |
 | Safe export | integration `transfers` "an export follows the filters"; unit `spreadsheet` |
 | Reports add up | integration `reports`; e2e `reports` |
-| Metadata and sitemap | e2e `seo`; unit `seo` |
+| Metadata, headings and sitemap | e2e `seo`; unit `seo` |
+| Speed on a slow phone | Measured in the audit (`AUDIT.md`, Phase 5); e2e `catalogue` "one photograph loads" |
 | Keyboard, contrast and names | e2e `layout` (axe, covered focus), `gem-detail`, `saved`, `media` |
 | Phones | WebKit and Android projects; widths, size of controls and long words in `layout` |
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |

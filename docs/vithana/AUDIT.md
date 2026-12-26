@@ -8,7 +8,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | 2. Code and business logic | **Done** on 2026-12-25 |
 | 3. Backend, API and security | **Done** on 2026-12-26 |
 | 4. UI, UX and mobile | **Done** on 2026-12-26 |
-| 5. Performance and SEO | Not started |
+| 5. Performance and SEO | **Done** on 2026-12-26 |
 | 6. Logo and images | Not started |
 | 7. Sample data | Not started |
 | 8. Fix and verify | Not started |
@@ -200,6 +200,70 @@ The corrected code ran in the same clean clone.
 | `pnpm test:unit` | 135 | 0 | 0 | 2 s |
 | `pnpm test:integration`, in two halves at once | 200 | 0 | 0 | 80 s |
 | `pnpm test:e2e` | 565 of 577, 22 of them new | 0 | 12 | 5.1 min |
+
+### Phase 5: performance and SEO
+
+Nothing critical, high or medium.
+
+| Severity | Area and place | Problem | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| Low | Catalogue, `gems/page.tsx`, and wishlist | Three photographs were fetched ahead of everything else, while a phone shows one. On a slow line the main one took 2.50 s, just over the limit. | Only the first one goes ahead. | e2e `catalogue` "one photograph loads before all others" |
+| Low | Photographs on phones, `sizes` in six files | The page margins were left out, so sharp phone screens fetched 1,200 pixels where 1,080 are enough. | The real widths are stated. | Measured: the copy fetched at 390, 412 and 768 pixels |
+| Low | Category pages, `gems/page.tsx` | Search engines may list each category, but its main heading was "Gemstones" and its trail ended there. | Both carry the name of the category. | e2e `seo` "one stone has one address", `home` "a category leads" |
+| Low | Owner's pages, `toMetadata` | Pages without a search description all had the same one, that of the home page. | The opening text of the page is used. | unit `seo` "a page without texts"; e2e `seo` "the owner's search title" |
+| Low | Home page | Its title in search was only "Vithana Gems". | "Vithana Gems \| Gemstones from Sri Lanka", from its own title. The owner can write another. | unit `seo`; e2e `smoke` |
+| Low | Link previews, `shareDefaults` | The language was given as "en", which is not in the form that previews expect. | "en_GB". | Read in the code |
+
+**Speed on a phone, first visit.** Median of three visits to the production build with a temporary database on this computer. The browser slowed the line to 1.6 Mbit/s with 0.56 s for each answer, the slow-phone setting of Google's Lighthouse, and the processor ten times. The photographs were made up, 2,400 pixels wide and as detailed as real ones. LCP is the time until the main content shows (limit 2.5 s), CLS the movement (limit 0.1), and TBT the time in which the page could not answer.
+
+| Page | LCP before | LCP after | CLS | TBT |
+| --- | --- | --- | --- | --- |
+| Home | 2.44 s | 2.44 s | 0.000 | 48 ms |
+| Catalogue | 2.50 s | 2.48 s | 0.000 | 53 ms |
+| A stone | 2.12 s | 2.11 s | 0.000 | 53 ms |
+| Our Story | 2.38 s | 2.35 s | 0.000 | 47 ms |
+| Contact, guide, FAQ, terms, comparison | 1.5 to 1.6 s | 1.6 s | 0.001 | 47 to 56 ms |
+| Wishlist, opened first of all | **5.37 s** | **5.34 s** | 0.000 | 50 ms |
+| Wishlist, loaded with the site's scripts already there | not measured | 1.50 s | | |
+| Wishlist, by its link in the header | not measured | text 1.1 s, photograph 2.5 s | | |
+
+The gain for the catalogue lies within the differences between runs (2.44 to 2.48 s after the change). On a desktop with a fast line every page shows its main content within 0.5 s, and moves by at most 0.021.
+
+**Answer to a tap** (INP, limit 200 ms): 16 actions on the slowed processor, among them the menu, filters, wishlist, photographs, full screen and both forms. The slowest took 96 ms.
+
+**What was checked:**
+
+| Check | Result |
+| --- | --- |
+| 57 addresses, found by following every link: one title, description and main heading each, order of headings, words for links and pictures, no double ID, no script error | Clean, after the fixes above |
+| Canonical address, the same for a program and in the browser; none beside "noindex" | Right |
+| Sitemap: every open page, each reachable by a link; nothing private | Right |
+| Prices in titles, descriptions, previews and structured data | None |
+| Breadcrumb data against the trail on the page | The same |
+| Missing pages; a slash at the end; double slashes; renamed stones (e2e `seo`) and categories (integration `catalogue`) | 404, or one step to the right address |
+| Keeping of files: scripts, styles and fonts for a year, resized photographs 4 hours, pages never | As intended |
+
+**Looked at and left as it is:**
+
+- **The wishlist on a very first visit** is over the limit. The list exists only in the visitor's browser, so the page has to load its script before it can ask for the stones. Its frame and text show after 1.6 s. The page is not in search, and people reach it from the site, where it is within the limit.
+- **Very sharp phone screens** (2.6 pixels for each point) fetch larger photographs. On the same slow line the main one is there after 3.0 to 3.3 s. Smaller copies would bring it under the limit and show less detail of the stones. That is the owner's choice.
+- AVIF pictures would be about a quarter smaller than WebP, but blur fine detail sooner and take longer to make for the first visitor.
+- Forms need 40 KB more script than other pages, because the browser checks with the same rules as the server. It does not delay what is seen.
+- Resized photographs stay for 4 hours and not longer, so that a withdrawn one disappears (`MEDIA.md`).
+- Addresses with capital letters answer 404. The site makes none.
+
+**Not tested:** Lighthouse itself, which is not installed, real phones and lines, Atlas and Vercel, whose distance adds to every time above, and what Google makes of the site.
+
+### Results after Phase 5
+
+The corrected code ran in the same clean clone.
+
+| Command | Passed | Failed | Skipped | Time |
+| --- | --- | --- | --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | all, no warnings | 0 | 0 | seconds |
+| `pnpm test:unit` | 136, one of them new | 0 | 0 | 2 s |
+| `pnpm test:integration`, in two halves at once | 200 | 0 | 0 | 80 s |
+| `pnpm test:e2e` | 569 of 581, four of them new | 0 | 12 | 5.8 min |
 
 ### The rules, and what proves them on the server
 

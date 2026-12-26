@@ -270,6 +270,7 @@ export const startingContent: ContentValues = {
     ...blankPage("home"),
     title: "Gemstones from Sri Lanka",
     blocks: [{ type: "paragraph", text: "For local and international buyers." }],
+    seoDescription: "Gemstones from Sri Lanka, for local and international buyers.",
   },
   gems: {
     ...blankPage("gems"),

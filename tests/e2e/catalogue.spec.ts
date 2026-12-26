@@ -52,6 +52,16 @@ test("a visitor browses from the home page to a stone", async ({ page }) => {
   await expect(second).toHaveAttribute("aria-pressed", "true");
 });
 
+test("one photograph loads before all others", async ({ page }) => {
+  // On a slow line each further one would make it later.
+  for (const address of ["/", "/gems", "/gems/demo-blue-sapphire"]) {
+    await page.goto(address);
+    const first = page.locator("main img[fetchpriority=high]");
+    await expect(first, address).toHaveCount(1);
+    await expect(first, address).toHaveAttribute("loading", "eager");
+  }
+});
+
 test("missing, draft and archived stones answer 404", async ({ page, request }) => {
   for (const slug of ["missing", "demo-hidden-draft", "demo-archived", "Bad%20Slug"]) {
     const response = await request.get(`/gems/${slug}`);

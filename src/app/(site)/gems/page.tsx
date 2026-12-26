@@ -77,9 +77,9 @@ export async function generateMetadata({ searchParams }: PageProps<"/gems">): Pr
 export default function CataloguePage({ searchParams }: PageProps<"/gems">) {
   return (
     <div className="shell py-8 lg:py-12">
-      <Breadcrumbs trail={[sitePages.home]} current={sitePages.gems.label} />
-      <Suspense fallback={<div className="mt-4 min-h-15" />}>
-        <Introduction />
+      {/* As high as the trail and the title. */}
+      <Suspense fallback={<div className="min-h-33 sm:min-h-36" />}>
+        <Introduction searchParams={searchParams} />
       </Suspense>
       <div className="mt-8">
         <Suspense fallback={<LoadingResults />}>
@@ -90,19 +90,31 @@ export default function CataloguePage({ searchParams }: PageProps<"/gems">) {
   );
 }
 
-async function Introduction() {
-  const page = await getStandardPage("gems");
+/** A category is a page of its own, so it carries its own name. */
+async function Introduction({ searchParams }: Pick<PageProps<"/gems">, "searchParams">) {
+  const query = parseCatalogueQuery(await searchParams);
+  const [page, categories] = await Promise.all([
+    getStandardPage("gems"),
+    query.category ? publicCategories() : [],
+  ]);
+  const category = categories.find(({ slug }) => slug === query.category);
   return (
     <>
-      <h1 className="mt-4 mb-6 text-5xl leading-none font-medium sm:text-6xl">{page.title}</h1>
-      <PageContent page={page} />
+      <Breadcrumbs
+        trail={category ? [sitePages.home, sitePages.gems] : [sitePages.home]}
+        current={category?.name ?? sitePages.gems.label}
+      />
+      <h1 className="mt-4 mb-6 text-5xl leading-none font-medium wrap-anywhere sm:text-6xl">
+        {category?.name ?? page.title}
+      </h1>
+      {!category && <PageContent page={page} />}
     </>
   );
 }
 
 /** Room for the filters beside two or three stones. */
 const layout = "grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-6 lg:grid-cols-[16rem_minmax(0,1fr)]";
-const photoSizes = "(min-width: 80rem) 18rem, (min-width: 64rem) 28rem, (min-width: 30rem) 50vw, 100vw";
+const photoSizes = "(min-width: 80rem) 18rem, (min-width: 64rem) 28rem, (min-width: 30rem) calc(50vw - 2rem), calc(100vw - 2.5rem)";
 const gridStyles =
   "grid grid-cols-1 gap-x-6 gap-y-10 min-[30rem]:grid-cols-2 xl:grid-cols-3 xl:gap-x-8";
 
@@ -190,8 +202,9 @@ async function Results({
       ) : (
         <>
           <div className={gridStyles}>
+            {/* Only one photograph goes first. A phone shows one, and more would slow it down. */}
             {gems.map((gem, index) => (
-              <GemCard key={gem.reference} gem={gem} eager={index < 3} sizes={photoSizes} />
+              <GemCard key={gem.reference} gem={gem} eager={index === 0} sizes={photoSizes} />
             ))}
           </div>
           <Pagination
