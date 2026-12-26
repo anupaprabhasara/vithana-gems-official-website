@@ -35,7 +35,7 @@ How the site presents itself to search engines and link previews, and what to ch
 
 ## Icons and pictures
 
-`src/app/favicon.ico`, `icon.png` and `apple-icon.png` show a plain "V", and `public/share.png` (1200 by 630) the name. They stand in until a logo is approved; then replace the files under the same names.
+`src/app/favicon.ico`, `icon.png` and `apple-icon.png` show a plain "V", and `public/share.png` (1200 by 630) the name. They stand in until a logo is approved; then replace the files under the same names. The header already shows a provisional logo (`LOGO.md`), but icons and previews are kept by browsers and other sites for a long time, so they wait for the decision.
 
 ## Decisions for the owner
 

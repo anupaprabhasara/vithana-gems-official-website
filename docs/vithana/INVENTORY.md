@@ -22,6 +22,7 @@ State of 2026-12-25, revision `483f25c` and the documents of Part 26. Requiremen
 | Catalogue with search, filters and order | `/gems` | e2e `catalogue`, `search`; integration `catalogue`, `search`; `tests/load/catalogue.ts` |
 | A stone's page: photographs with zoom, facts, similar stones | `/gems/[slug]` | e2e `gem-detail` |
 | Optional report, only while approved | `/api/gems/[slug]/report` | e2e `media`, `gem-detail`; integration `media` |
+| Logo, provisional until approved | Every page | e2e `smoke` "the logo shows the name"; unit `pictures`. **The owner has not chosen yet** (`LOGO.md`) |
 | Two independent prices, never converted | All pages with prices | e2e `catalogue`; integration `inventory`; unit `money`, `currency` |
 | Available, Reserved, Sold; sold stones stay public | `/gems/[slug]` | e2e `demo`; integration `inventory-tools` |
 | Real sale price never shown | Nowhere asked for | integration `inventory`, `search`; e2e `seo` |

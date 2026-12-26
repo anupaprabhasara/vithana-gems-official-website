@@ -11,7 +11,7 @@ import { Asset, type AssetRecord } from "@/server/models/asset";
 import { Category } from "@/server/models/category";
 import { Gem } from "@/server/models/gem";
 import { assertDisposableDatabase } from "./local-database";
-import { standInPhoto, standInReport } from "./stand-ins";
+import { standInPhoto, standInReport, standInScene, type StandInShape } from "./stand-ins";
 
 // Synthetic records for development and tests. None describes a real stone.
 
@@ -231,12 +231,33 @@ const moreGems = rows.map(
   },
 );
 
+const scenes = [
+  { name: "stones", alt: "Sample drawing of four cut stones" },
+  { name: "hills", alt: "Sample drawing of hill country at sunrise" },
+  { name: "bench", alt: "Sample drawing of a stone under a magnifying glass" },
+] as const;
+
 /** Restores the seven core records that the tests build on. */
 export const seedDemoData = () => seed(categories, gems);
 
-/** The core records and enough others to browse: 32 stones in 5 categories. */
-export const seedDemoCatalogue = () =>
-  seed([...categories, ...moreCategories], [...gems, ...moreGems]);
+/**
+ * The core records and enough others to browse: 32 stones in 5 categories, and
+ * pictures that can be tried on the pages of the site.
+ */
+export async function seedDemoCatalogue() {
+  const count = await seed([...categories, ...moreCategories], [...gems, ...moreGems]);
+  for (const [index, { name, alt }] of scenes.entries()) {
+    await putAsset({
+      _id: id(0x30, index + 1),
+      kind: "photo",
+      state: "approved",
+      file: await standInScene(name),
+      fileName: `sample-${name}.jpg`,
+      alt,
+    });
+  }
+  return count;
+}
 
 /** Restores the given demo records. Other records are left alone. */
 async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise<number> {
@@ -256,7 +277,11 @@ async function seed(categories: typeof moreCategories, gems: Fixture[]): Promise
         _id,
         kind: "photo",
         state,
-        file: await standInPhoto(colour, `${label}, view ${number + 1}`),
+        file: await standInPhoto(colour, `${label}, view ${number + 1}`, {
+          shape: fixture.gem.shape as StandInShape | undefined,
+          view: number,
+          star: fixture.gem.type === "Star sapphire",
+        }),
         fileName: `${label.toLowerCase()}-view-${number + 1}.jpg`,
         alt: state === "approved" ? `Stand-in ${number + 1} for ${name}` : null,
       });

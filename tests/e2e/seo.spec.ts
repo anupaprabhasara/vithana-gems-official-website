@@ -253,7 +253,8 @@ test("text from the owner cannot end the script", async ({ request }) => {
 });
 
 test("a hidden sold price is nowhere in the answer", async ({ request }) => {
-  const prices = /99\.99|9999|31,?000\.50|3100050/;
+  // Whole numbers only: the framework's own data may hold a longer one, such as 19999.
+  const prices = /99\.99|(?<!\d)9999(?!\d)|31,?000\.50|(?<!\d)3100050(?!\d)/;
   const everywhere = async () => {
     const texts: string[] = [];
     for (const address of ["/gems/demo-sold", "/gems/demo-sold?currency=LKR", "/gems?stock=sold"]) {

@@ -10,7 +10,7 @@ Leave blank what you do not know. Nothing will be guessed for you, and a blank o
 | --- | --- |
 | Registered name and form of the business | |
 | Name shown to visitors, if different | |
-| Logo file, and who owns the rights. Or: "the name in text is approved" | |
+| Logo: number of the approved proposal in `LOGO.md`, and the date. Or your own file (SVG if possible), and who owns the rights | |
 | Public email address | |
 | Public phone number, with country code | |
 | Public WhatsApp number, with country code | |
@@ -54,6 +54,40 @@ Then add one line here for each stone:
 - Origin, "natural" and "untreated" appear only with proof. Without it the site does not state them.
 
 A line without the last column filled in is not published.
+
+### Photographs to take
+
+**For every stone.** The first two are the least; the first one becomes the cover.
+
+| | Picture | Why |
+| --- | --- | --- |
+| 1 | From the front, straight on, the whole stone in the middle of a square, on plain white or light grey | Every list shows this one |
+| 2 | From the side | Shows depth and cut |
+| 3 | From the back | Shows how the stone is finished |
+| 4 | At an angle, or a star or colour change in the light that shows it | What words cannot say |
+| 5 | Close up of any inclusion or mark that a buyer should know of | Honesty prevents returns |
+| 6 | Held in tweezers or beside a ruler | Shows the real size |
+
+- Daylight or a neutral lamp, the same for all stones. No filters, and no change of colour or clarity.
+- Sharp at full size, with room around the stone. No logo, text or price in the picture.
+- Sold with a report: a photograph or scan of it, with private details covered.
+
+**For the pages.** The same rule holds: your own, or with written permission to publish.
+
+| Page | Picture | Shape |
+| --- | --- | --- |
+| Home, opening | Your best stone, or a few together | Square, at least 1600 pixels |
+| Home, story | You or your workshop choosing, cutting or measuring stones | Any, at least 1600 pixels wide |
+| Our Story | The people behind the business, and the place where stones come from, if you may show it | Any, two or three pictures |
+| Buying Guide | A stone being weighed or measured | Any, optional |
+| Authenticity | A stone under a loupe, or beside its report with private details covered | Any, optional |
+| Shipping and Returns | A packed parcel, as buyers receive it | Any, optional |
+
+People who can be recognised must agree in writing.
+
+| File | Used for | Taken by, and right to publish | People in it have agreed |
+| --- | --- | --- | --- |
+| | | | |
 
 ## 4. Texts
 

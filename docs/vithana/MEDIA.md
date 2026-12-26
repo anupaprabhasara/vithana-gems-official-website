@@ -21,6 +21,21 @@ The visitor's report must be an image. In a PDF, text under a black box can ofte
 
 These are in `src/lib/media.ts`: 25 MB per file; at least 800 pixels on the shorter side for photographs and visitor reports; 64 megapixels at most; 30 photographs per listing; 20 files at a time; 60 open uploads. Clean copies are at most 2560 pixels wide or high for photographs and 3200 for reports. Transparent areas become white. CMYK and animated images are refused.
 
+## Pictures that come with the project
+
+All were made for this project, by hand or by its own code. **None was taken from a library or another site**, so none needs a licence or a credit, and no page links to a picture elsewhere.
+
+| Picture | Where | Source | Visitors see it |
+| --- | --- | --- | --- |
+| Logo, provisional | `src/components/site/logo-drawing.tsx`; proposals in `docs/vithana/logos/` | Drawn for the project. Letters from Cormorant Garamond, SIL Open Font License | Yes |
+| Line drawing of an oval cut | `src/components/home/stone-drawing.tsx` | Drawn by code | Only while the home page has no photograph and no stone |
+| Small symbols (menu, wishlist, comparison) | `src/components/ui/icon.tsx` | Simple lines in the code. No icon library is installed | Yes |
+| Browser icons and sharing picture | `src/app/favicon.ico`, `icon.png`, `apple-icon.png`, `public/share.png` | Set in Cormorant Garamond | Yes |
+| Sample stones, by cut and side, sample report, three sample pictures for pages | `scripts/stand-ins.ts` | Drawn by code. Each says "SAMPLE" or "DEMO REPORT" | Never: only in local and test databases |
+| Screens in the owner's guide | `docs/vithana/images/` | Photographs of this site with made-up data | No |
+
+A picture from someone else needs a licence for commercial use. Keep a copy of the licence, store the file here or upload it, and add a line to this table with its author, source and licence. Never show a bought or free picture of a gem as a stone for sale. The photographs that the owner has to supply are listed in `INTAKE.md`.
+
 ## On your own computer
 
 With the local database running (see `README.md`), files are kept in that database and Vercel Blob is never used, even if its key is set. With any other database, such as Atlas, files go to Vercel Blob, also under `pnpm dev`. Without a valid key uploads are refused with a message.

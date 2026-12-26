@@ -4,13 +4,13 @@ import type { SiteLinks, SiteNavigation } from "@/lib/site";
 import { getShellContent } from "@/server/content";
 import type { PublicBrand } from "@/server/public-content";
 import { ContactDetails } from "./contact-details";
-import { Wordmark } from "./wordmark";
+import { Logo } from "./logo";
 
 export function SiteFooter({ navigation }: { navigation: SiteNavigation }) {
   return (
     <footer className="surface-navy">
       <div className="shell flex flex-col gap-10 pt-12 pb-[max(3rem,env(safe-area-inset-bottom))]">
-        <Wordmark />
+        <Logo />
         <Suspense fallback={<div className="min-h-48" />}>
           <FooterContent navigation={navigation} />
         </Suspense>

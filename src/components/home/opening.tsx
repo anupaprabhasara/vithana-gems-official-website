@@ -7,6 +7,7 @@ import { Prose } from "../content/page-content";
 import { GalleryFrame } from "../gem/gallery-frame";
 import { Price } from "../gem/price";
 import { buttonStyles } from "../ui/button";
+import { StoneDrawing } from "./stone-drawing";
 
 /**
  * The first photograph and the opening text of the owner's page stand at the
@@ -39,7 +40,7 @@ export function HomeOpening({
   return (
     <div className="surface-navy">
       {/* The words line up with the rest of the page, the photograph meets the edge. */}
-      <div className={`mx-auto max-w-[90rem] ${shown ? "grid md:grid-cols-2" : ""}`}>
+      <div className="mx-auto grid max-w-[90rem] md:grid-cols-2">
         <div className="flex min-w-0 flex-col justify-center gap-6 py-12 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] text-lg sm:py-16 md:py-10 md:pr-[max(2.5rem,env(safe-area-inset-right))] md:pl-[max(2.5rem,env(safe-area-inset-left))] lg:py-16 min-[80rem]:pl-[calc((min(100vw,90rem)-80rem)/2+2.5rem)]">
           <span aria-hidden="true" className="h-px w-16 bg-gold" />
           <Heading className="max-w-3xl text-[2.75rem] leading-none font-medium wrap-anywhere min-[23rem]:text-5xl lg:text-6xl xl:text-7xl">
@@ -70,7 +71,7 @@ export function HomeOpening({
             </p>
           )}
         </div>
-        {shown && (
+        {shown ? (
           // A long text makes this side taller than the square photograph.
           <div className="flex items-center bg-mist">
             <GalleryFrame
@@ -78,6 +79,11 @@ export function HomeOpening({
               sizes="(min-width: 90rem) 45rem, (min-width: 48rem) 50vw, 100vw"
               eager
             />
+          </div>
+        ) : (
+          // Small screens keep their room for the words.
+          <div className="hidden items-center justify-center p-10 md:flex">
+            <StoneDrawing className="h-auto w-full max-w-lg" />
           </div>
         )}
       </div>

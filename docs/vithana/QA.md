@@ -7,9 +7,9 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | Suite | Passed | Failed | Skipped | Command |
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
-| Unit | 136 | 0 | 0 | `pnpm test:unit` |
+| Unit | 139 | 0 | 0 | `pnpm test:unit` |
 | Integration, with a replica set of its own | 200 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 569 | 0 | 12 | `pnpm test:e2e` |
+| Production build and browsers | 575 | 0 | 12 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
 The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
@@ -105,6 +105,7 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Phones | WebKit and Android projects; widths, size of controls and long words in `layout` |
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |
 | Settings of each stage, without showing them | unit `config-rules`; integration `config` |
+| Logo and drawings: one source, own work, samples marked | unit `pictures`; e2e `smoke` "the logo", "a drawing fills the opening", "the build holds no demo data" |
 | No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |
 | A database user limited to one database | integration `config` "a user who may only read and write" |
 | **8. Large stock** | `pnpm test:load`, below |

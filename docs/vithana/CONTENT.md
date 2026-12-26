@@ -6,8 +6,8 @@ State on 2026-12-25, from the code: nothing below has been supplied in the proje
 
 | Page | Field | What is needed | From | State |
 | --- | --- | --- | --- | --- |
-| All | Logo | Approved logo file, or approval of the name in text | Owner | Name in text stands in |
-| Home | Photograph, headline, opening text, story | One square, sharp photograph with true colours, and approved words | Owner | Short standard text is public; a stone stands in for the photograph |
+| All | Logo | Approval of one of the proposals in `LOGO.md`, or a logo file of your own | Owner | Proposal 1 is in use, not approved |
+| Home | Photograph, headline, opening text, story | One square, sharp photograph with true colours, and approved words | Owner | Short standard text is public; a stone stands in for the photograph, and without stones a line drawing |
 | `/about` | Text and photographs | Approved brand story, with only facts that can be shown to be true | Owner | Closed, no draft |
 | `/contact`, footer | Email, phone, WhatsApp, address, opening hours, social links | Public contact details, each checked | Owner | None shown; the form works |
 | `/buying-guide` | Text | Check the suggested draft | Owner | Closed, suggested draft |

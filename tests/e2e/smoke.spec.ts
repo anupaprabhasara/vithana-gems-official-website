@@ -24,6 +24,32 @@ test("home page loads in English without browser errors", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a drawing fills the opening while there is no photograph", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const opening = page.getByRole("main").locator(".surface-navy").first();
+  await expect(opening.locator("img")).toHaveCount(0);
+  const drawing = opening.locator("svg");
+  await expect(drawing).toBeVisible({ visible: !isMobile });
+  // It says nothing, so it is no picture for those who cannot see it.
+  await expect(opening.getByRole("img")).toHaveCount(0);
+  if (isMobile) return;
+  const words = (await opening.getByRole("heading", { level: 1 }).boundingBox())!;
+  const beside = (await drawing.boundingBox())!;
+  expect(beside.x).toBeGreaterThan(words.x + words.width);
+});
+
+test("the logo shows the name, says it and leads home", async ({ page }) => {
+  await page.goto("/contact");
+  for (const part of ["banner", "contentinfo"] as const) {
+    const logo = page.getByRole(part).getByRole("link", { name: "Vithana Gems", exact: true });
+    await expect(logo).toHaveAttribute("href", "/");
+    const drawn = (await logo.locator("svg").boundingBox())!;
+    expect(drawn.width).toBeGreaterThan(150);
+    // White on navy: 4.5 to 1 and far more.
+    await expect(logo.locator("svg")).toHaveCSS("fill", "rgb(255, 255, 255)");
+  }
+});
+
 test("unknown addresses return a helpful 404", async ({ page }) => {
   const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
