@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { publicationStates, stockStates } from "./gem";
 import { objectIdSchema } from "./gem-input";
 

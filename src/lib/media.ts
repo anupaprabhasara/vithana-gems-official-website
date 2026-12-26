@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { objectIdSchema } from "./gem-input";
 
 export const assetKinds = ["photo", "certificate", "document"] as const;

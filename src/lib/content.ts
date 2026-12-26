@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { objectIdSchema, referenceSchema } from "./gem-input";
 import { footerGroups, headerPages, sitePages, type SitePage } from "./site";
 import { authenticityDraft, buyingGuideDraft, faqDraft, privacyDraft } from "./starting-pages";

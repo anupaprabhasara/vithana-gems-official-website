@@ -11,6 +11,8 @@ test("a period is whole days, never in the future and at most a year", () => {
   expect(read()).toEqual(usual);
   expect(read("nonsense", "2026-02-30")).toEqual(usual);
   expect(read("2027-01-01", "2027-02-01")).toEqual(usual);
+  // A year with a missing digit, which has no year before it to count from.
+  expect(read("0000-01-01", "0000-01-10")).toEqual(usual);
   expect(read("2026-12-01", "2027-02-01")).toMatchObject({ from: "2026-12-01", to: today });
   expect(read("2026-03-31", "2026-03-01")).toMatchObject({ from: "2026-03-01", to: "2026-03-31" });
   expect(read(undefined, "2026-03-30")).toMatchObject({ from: "2026-03-01", to: "2026-03-30" });

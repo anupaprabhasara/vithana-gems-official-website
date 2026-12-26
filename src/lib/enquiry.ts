@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { countryCodes } from "./countries";
 import { referenceSchema } from "./gem-input";
 import { currencies, parseTypedMoney } from "./money";

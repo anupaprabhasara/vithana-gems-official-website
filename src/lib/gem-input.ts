@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-in-browser";
 import { parseDecimal } from "./decimal";
 import {
   classifications,

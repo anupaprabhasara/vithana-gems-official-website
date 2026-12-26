@@ -194,6 +194,22 @@ test("a confirmed period covers only old requests without a planned follow-up", 
   expect(await planRetention()).toMatchObject({ total: 0 });
 });
 
+test("on a leap day the period ends no earlier than it should", async () => {
+  await choose("12-months", true);
+  const [young, old] = [await ask(), await ask()];
+  const changed = (reference: string, time: string) =>
+    Enquiry.collection.updateOne({ reference }, { $set: { updatedAt: new Date(time) } });
+  // The year before has no 29 February, so its last day of February counts.
+  await changed(young, "2027-02-28T18:00:00Z");
+  await changed(old, "2027-02-28T06:00:00Z");
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2028-02-29T12:00:00Z") });
+  try {
+    expect(await planRetention()).toMatchObject({ total: 1, due: [{ reference: old }] });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("settings saved before the retention choice existed still work", async () => {
   const { enquiryRetention, ...earlier } = defaultStoreSettings;
   await StoreSettingsModel.collection.insertOne({

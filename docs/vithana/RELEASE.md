@@ -36,6 +36,8 @@ Until step 2 is done, **every push to `main` must be treated as a release**, eve
 | Host | Vercel, project named above | In use, but no approval is recorded in `LAUNCH.md` |
 | Domain | `vithanagems.com` | Which address is preferred is still open |
 
+**Newer candidate:** the branch `audit/phase-1-baseline` holds the pre-release audit of 2026-12-26 with its corrections. It replaces the revision above once the owner agrees and GitHub's tests have passed on it. Results: `AUDIT.md`, "Results after Phase 8". Its new texts, screens and logo need the owner's eyes too.
+
 The documents of Parts 25 and 26 and one new test (`tests/unit/handover.test.ts`) came after this revision, in a commit of their own that the owner asked to push to `main`. They change nothing on the site, but Vercel may have deployed that commit as well. The owner approves the newer revision, or this one.
 
 ## Checklist before the release

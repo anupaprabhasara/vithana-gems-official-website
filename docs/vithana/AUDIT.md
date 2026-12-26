@@ -11,7 +11,19 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | 5. Performance and SEO | **Done** on 2026-12-26 |
 | 6. Logo and images | **Done** on 2026-12-26. The owner has to choose a logo |
 | 7. Sample data | **Done** on 2026-12-26 |
-| 8. Fix and verify | Not started |
+| 8. Fix and verify | **Done** on 2026-12-26 |
+
+## Verdict
+
+**Ready with conditions.** The code is ready for a private preview. Every fault that was found is corrected, except the small points under "Looked at and left as it is", which cost no data and show nothing private. It must not go live before these are settled, and none of them can be settled in the code:
+
+1. The owner stops automatic releases, and accepts the site with `ACCEPTANCE.md` (`RELEASE.md`).
+2. The live site has a database, file store and sign-in of its own, and `pnpm config:check live --connect` finds nothing to correct.
+3. Real stones, photographs, texts, contact details and policies are in place, the policies with legal advice (`INTAKE.md`, `CONTENT.md`).
+4. The preview passes "Test the preview" in `LAUNCH.md`, on real phones too, and a backup was restored once.
+5. The logo is chosen, and somebody has searched for similar trademarks (`LOGO.md`).
+
+Faults found and corrected: **0 critical, 0 high, 2 medium, 30 low.** One old failure on GitHub has no known cause ("Failures that existed before the audit").
 
 ## Baseline
 
@@ -71,7 +83,7 @@ Nothing critical or high. Every fix has a test that failed on the old code first
 
 - An export has no limit, while an import takes 1,000 stones. `SPREADSHEETS.md` tells the owner to split larger files.
 - A list ordered by price could not go to its next page beyond a price of 86 trillion. No real price comes near.
-- A report for the year 0000, typed into the address by the administrator, gives a wrong first day.
+- A report for the year 0000, typed into the address by the administrator, gave a wrong first day. Corrected in Phase 8.
 
 ### Results after Phase 2
 
@@ -137,7 +149,7 @@ Every read of a list has an index that fits, or takes less than 0.15 s without o
 - Reading pages has no limit for each visitor. A flood has to be stopped at the host; see "Remaining risks" in `SECURITY.md`.
 - Ten other places write the whole error to the log. They read public data only, and the message helps to find the cause.
 - A PDF can hide a script inside a compressed part, which the check does not unpack. Such a file stays private and is only ever downloaded.
-- On 29 February a retention period of whole years ends one day early.
+- On 29 February a retention period of whole years ended one day early. Corrected in Phase 8.
 
 ### Results after Phase 3
 
@@ -183,7 +195,7 @@ Nothing critical or high.
 **Looked at and left as it is:**
 
 - axe says that the zoomed photograph cannot be scrolled with the keyboard. It can, with the arrow keys.
-- On pages with a form, Firefox notes in its console that the content policy blocked a test by the library Zod. Zod then works without it.
+- On pages with a form, the browser reported that the content policy blocked a test by the library Zod. Corrected in Phase 8.
 - The admin navigation takes four rows on a phone. Nothing is hidden, so no menu was added.
 - When the database fails while a page is already on its way, the page says so but its status is 200.
 - Android has no Arial, so its own font stands in unmeasured, and pages there may still move a little.
@@ -344,6 +356,60 @@ Two pieces moved so that the samples use the site's own code: the columns of a s
 | `pnpm test:integration`, in two halves at once | 216, sixteen of them new | 0 | 0 | 90 s |
 | `pnpm test:e2e` | 575 of 587 | 0 | 12 | 6.7 min |
 
+### Phase 8: fix and verify
+
+Nothing critical, high or medium was open. The points that earlier phases had left were looked at again, and the whole change of the audit was read once more. Three could be corrected in a few lines. Each test failed on the old code first.
+
+| Severity | Area and place | Problem | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| Low | Personal data, `outdated` in `src/server/admin/privacy.ts` | On 29 February the retention period reached one day too far, so a request could be offered for removal a day early. Removal is for good. | The last day of February counts. | integration `privacy` "on a leap day the period ends no earlier" |
+| Low | Forms and editors, `src/lib` | The library Zod tried to compile code, and the content policy refused it. The forms worked, but every visit wrote an error, which would hide real ones. | `zod-in-browser.ts` tells Zod not to try. | e2e `security` "the content policy stops nothing", which used to leave this error out and no longer does |
+| Low | Reports, `readPeriod` in `src/lib/report.ts` | The year 0000 in the address gave a wrong period. | Days before 2000 count as a mistake, like other impossible dates. | unit `report` "a period is whole days" |
+
+A first version of the second fix made pages with a form 50 KB heavier. The speed readings below showed it, and it was replaced before anything was committed.
+
+**Journeys, one step at a time in Chromium** against the production build with `pnpm demo --full`. They were steered by commands, not by a human hand, and each screen was looked at.
+
+| Journey | What happened |
+| --- | --- |
+| Visitor on a phone (390 pixels): home, menu, catalogue, filter by colour and price, a stone, full screen, wishlist, comparison, other currency | Every step as intended |
+| Request with a wrong address, no country and no number | Refused beside the three fields, the first one focused. Sent once after correction, with one reference |
+| Sign-in with a wrong password, then the right one | Refused, then open |
+| Request: contacted, note, follow-up today, quoted, won | Each step in the history; the follow-up was due, and gone once won |
+| Stone: reserved, sold, corrected | Visitors saw each state at once and could ask only while it was available. Selling asks first, and declining changed nothing. A correction needs a reason and a tick; visitors never see the reason |
+| Our Story: draft, preview, publish | Visitors saw the new title only after publishing |
+| A spreadsheet with mistakes, then a good one, then undoing it | Mistakes named by line and nothing applied. Two stones saved, the USD price changed and the LKR price not. After undoing, the price was back and the new stone archived |
+| Sign out | The administrator's pages were closed |
+
+No page wrote an error and the server logged none.
+
+**Speed before and after the whole audit**, slow phone, first visit, measured one after the other as in Phase 5. Median of three visits, for the stone of nine:
+
+| Page | Main content, `4386742` | Now | Script, before | Now |
+| --- | --- | --- | --- | --- |
+| Home | 2.42 s | 2.40 s | 187 KB | 179 KB |
+| Catalogue | 2.47 s | 2.30 s | 180 KB | 182 KB |
+| A stone | 2.22 s | 2.42 s | 227 KB | 220 KB |
+| Our Story | 2.36 s | 2.37 s | 177 KB | 179 KB |
+| Contact | 1.60 s | 1.57 s | 224 KB | 217 KB |
+| Wishlist, opened first of all | 5.38 s | 5.15 s | 179 KB | 181 KB |
+
+Nothing moved while loading (0.000 before and after), and loading kept the pages from answering for 45 to 70 ms in all. The stone now takes either 2.2 or 2.4 s. This server sends six files at a time, and since the logo of Phase 6 the photograph sometimes waits for a place. It stays within the limit of 2.5 s. A host that sends all files together should not show it; that is untested.
+
+### Results after Phase 8
+
+After the last change, in the clean copy. `pnpm audit` finds no known vulnerability.
+
+| Command | Passed | Failed | Skipped | Time |
+| --- | --- | --- | --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | all, no warnings | 0 | 0 | seconds |
+| `pnpm test:unit` | 139 | 0 | 0 | 3 s |
+| `pnpm test:integration`, in two halves at once | 217, one of them new | 0 | 0 | 93 s |
+| `pnpm test:e2e`, Chromium, Firefox and WebKit | 575 of 587 | 0 | 12 | 7.5 min |
+| `pnpm test:load`, 1,000 and 10,000 stones | both sizes | 0 | 0 | 2 min |
+
+The computer was slower than in Phase 3. With 10,000 stones and 20 visitors at once the site gave 43 answers a second; the original version, run straight afterwards, gave 42. With 1,000 stones it was 107 and 112. The database read the same number of records as before.
+
 ### The rules, and what proves them on the server
 
 | Rule | Where it is enforced | Proof |
@@ -363,7 +429,7 @@ Two pieces moved so that the samples use the site's own code: the columns of a s
 
 ## Coverage
 
-338 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
+339 tracked files: everything in `src`, `scripts`, `tests` and `.github`, and the files in the root. A tick means that the whole file was read, not that it was approved. Pictures were looked at; of the two fonts only the file type was checked. `pnpm-lock.yaml` is made by pnpm and was not read line by line: all 582 packages come from the npm registry with a checksum.
 
 ### Root (11 of 12)
 
@@ -606,7 +672,7 @@ Two pieces moved so that the samples use the site's own code: the columns of a s
 - [x] `src/fonts/source-sans-3.LICENSE.txt`
 - [x] `src/fonts/source-sans-3.woff2`
 
-### src/lib (24 of 24)
+### src/lib (25 of 25)
 
 - [x] `src/lib/admin.ts`
 - [x] `src/lib/catalogue.ts`
@@ -632,6 +698,7 @@ Two pieces moved so that the samples use the site's own code: the columns of a s
 - [x] `src/lib/starting-pages.ts`
 - [x] `src/lib/time.ts`
 - [x] `src/lib/transfer.ts`
+- [x] `src/lib/zod-in-browser.ts`
 
 ### src/server (21 of 21)
 

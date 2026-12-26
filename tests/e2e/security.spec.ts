@@ -188,8 +188,6 @@ async function watchPolicy(page: Page) {
   await page.exposeFunction("reportRefusal", (text: string) => refused.push(text));
   await page.addInitScript(() =>
     document.addEventListener("securitypolicyviolation", (event) => {
-      // Zod asks once whether it may compile code, and works without.
-      if (event.blockedURI === "eval") return;
       (window as unknown as { reportRefusal: (text: string) => void }).reportRefusal(
         `${location.pathname}: ${event.violatedDirective} ${event.blockedURI}`,
       );

@@ -8,7 +8,7 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | --- | --- | --- | --- | --- |
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
 | Unit | 139 | 0 | 0 | `pnpm test:unit` |
-| Integration, with a replica set of its own | 216 | 0 | 0 | `pnpm test:integration` |
+| Integration, with a replica set of its own | 217 | 0 | 0 | `pnpm test:integration` |
 | Production build and browsers | 575 | 0 | 12 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
@@ -106,6 +106,7 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |
 | Settings of each stage, without showing them | unit `config-rules`; integration `config` |
 | Logo and drawings: one source, own work, samples marked | unit `pictures`; e2e `smoke` "the logo", "a drawing fills the opening", "the build holds no demo data" |
+| The content policy stops nothing the site needs | e2e `security` "the content policy" |
 | No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |
 | A database user limited to one database | integration `config` "a user who may only read and write" |
 | **8. Large stock** | `pnpm test:load`, below |
@@ -156,6 +157,8 @@ The repository is public, so anybody can read the logs and the files of a failed
 `ACCEPTANCE.md` is the owner's list. `pnpm build` and `pnpm demo` start the finished site for it, with made-up stones in a temporary database. `pnpm demo --full` fills every page and screen as well.
 
 `pnpm db:seed` fills the local database the same way. `tests/integration/samples.test.ts` proves that the samples obey the rules of the site, cover every state, can be repeated, name nobody real and never replace the owner's own texts.
+
+Both main journeys were gone through step by step on 2026-12-26, with the screens looked at; see Phase 8 in `AUDIT.md`. That was not the owner's acceptance.
 
 ## Not covered by any test
 

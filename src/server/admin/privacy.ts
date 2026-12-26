@@ -153,7 +153,10 @@ async function readPolicy() {
 /** Untouched for that long, and without a follow-up that is still to come. */
 function outdated(months: number) {
   const limit = new Date();
+  const date = limit.getUTCDate();
   limit.setUTCMonth(limit.getUTCMonth() - months);
+  // On 29 February most years give 1 March, a day too late: back to the last of February.
+  if (limit.getUTCDate() !== date) limit.setUTCDate(0);
   return {
     erasedAt: null,
     updatedAt: { $lt: limit },
