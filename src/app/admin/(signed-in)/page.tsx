@@ -24,7 +24,7 @@ export default async function OverviewPage() {
   return (
     <>
       <h1 className="text-4xl font-medium sm:text-5xl">Overview</h1>
-      <p className="mt-3 flex flex-wrap gap-x-6">
+      <p className="mt-3 flex flex-wrap items-center gap-x-6">
         <span className="text-slate">As of {sriLankanTime(new Date())}, Sri Lankan time</span>
         <Link href="/admin/reports" className={actionLinkStyles}>
           See the reports
@@ -138,7 +138,7 @@ async function Stock() {
   );
 }
 
-const line = "grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-2";
+const line = "grid gap-x-8 gap-y-1 border-b border-line py-4 sm:grid-cols-2 sm:items-center";
 
 function GemLink({ id, reference, name }: { id: string; reference: string; name: string }) {
   return (
@@ -193,7 +193,7 @@ async function Recent() {
         {gems.map(({ publication, stock, changedAt, ...gem }) => (
           <li key={gem.id} className={line}>
             <GemLink {...gem} />
-            <div className="flex flex-wrap gap-x-6">
+            <div className="flex flex-wrap items-center gap-x-6">
               <span>{publicationLabels[publication]}</span>
               <StatusLabel stock={stock} />
               <span className="text-slate">{changedAt}</span>

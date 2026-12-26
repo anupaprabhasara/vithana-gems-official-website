@@ -292,7 +292,7 @@ function NothingFound({
 }
 
 const choiceStyles =
-  "inline-flex min-h-11 min-w-6 items-center border-b-2 border-transparent wrap-anywhere hover:border-line aria-[current]:border-gold aria-[current]:font-semibold has-data-pending:border-gold has-data-pending:opacity-60";
+  "inline-flex min-h-11 min-w-11 items-center border-b-2 border-transparent wrap-anywhere hover:border-line aria-[current]:border-gold aria-[current]:font-semibold has-data-pending:border-gold has-data-pending:opacity-60";
 
 function CategoryLinks({
   query,

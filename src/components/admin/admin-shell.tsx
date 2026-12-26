@@ -38,7 +38,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <li key={href}>
                 <NavLink
                   href={href}
-                  className="flex min-h-11 items-center gap-2 border-b-2 border-transparent hover:border-gold aria-[current]:border-gold"
+                  className="flex min-h-11 min-w-11 items-center gap-2 border-b-2 border-transparent hover:border-gold aria-[current]:border-gold"
                 >
                   {label}
                   {href === "/admin/enquiries" && (

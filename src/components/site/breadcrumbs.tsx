@@ -18,7 +18,7 @@ export function Breadcrumbs({
           <li key={href} className="flex items-center gap-3">
             <Link
               href={href}
-              className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:underline"
             >
               {label}
             </Link>

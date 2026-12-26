@@ -7,7 +7,7 @@ Where the audit stands, for whoever continues it. The rules are in `BRIEF.md`; e
 | 1. Baseline | **Done** on 2026-12-25 |
 | 2. Code and business logic | **Done** on 2026-12-25 |
 | 3. Backend, API and security | **Done** on 2026-12-26 |
-| 4. UI, UX and mobile | Not started |
+| 4. UI, UX and mobile | **Done** on 2026-12-26 |
 | 5. Performance and SEO | Not started |
 | 6. Logo and images | Not started |
 | 7. Sample data | Not started |
@@ -43,7 +43,7 @@ None in this run. Two older ones have no known cause. Both happened once, on Git
 | "an upload can be cancelled and tried again" (`media.spec.ts`) | Commit `483f25c` | Passed here and on GitHub for `4386742` |
 | "the page stays where it was behind the menu" | Commit `b7cda40` | Passed in every recorded run since |
 
-A passed run does not explain them, so look at both in Phase 4.
+Phase 4 looked for both and could not bring either back. The menu test passed 30 times out of 30. The upload test passed 29 times out of 30 with a file name of its own each time, and the odd one met the limit of 30 photographs in the test listing. It also passed 20 times out of 20 while the server's answers were held back by up to 3 seconds, which rules out the one race that the code could have. The cause on GitHub is still unknown.
 
 ## Seen in the logs, to look at later
 
@@ -153,6 +153,53 @@ The corrected code ran in the same clean clone.
 | `pnpm audit` | no known vulnerability | 0 | 0 | seconds |
 
 With 10,000 stones and 20 visitors at once, the slowest page took 337 ms before the fixes and 384 ms after (median), with 65 and 56 answers a second and at most 7 database connections. The database read exactly as many records both times, and the fixes do not touch these pages. The second run came straight after the browser tests, which is the likely reason for the difference.
+
+### Phase 4: UI, UX and mobile
+
+Nothing critical or high.
+
+| Severity | Area and place | Problem | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| Medium | Every page, `src/fonts/index.ts` and `globals.css` | On a slow line the page jumped when its fonts arrived, because the letters shown until then were 3% too narrow. The catalogue moved by 0.227 on a wide screen and admin pages by up to 0.172; 0.1 is the limit. | Stand-in fonts measured for each weight. The largest movement is now 0.037. | e2e `layout` "text is as wide before its font arrives as after" |
+| Low | Long words, `globals.css`, `admin/media`, `button.ts` | One very long word in a name or testimonial made the page wider than a phone. | Such words break. | e2e `layout` "a very long word does not widen the page" |
+| Low | Links in the footer, contact details, breadcrumbs, currency choice and admin header | 44 pixels high, but as little as 24 wide. | At least 44 both ways. | e2e `layout` "fits every screen", which now measures the width too |
+| Low | Filters, `filters.tsx` | A long list of choices ended exactly between two of them, so nothing showed that there were more. | The last visible choice is cut in half. | Looked at |
+| Low | Categories, `category-manager.tsx`, `operations.ts` | Several mistakes ran together in one line without full stops, far from their fields. | Each stands beside its field, and together they read as sentences. | integration `inventory-tools` "categories are added"; e2e `inventory` "categories" |
+| Low | Gem and content editors | After a refused save the cursor did not always go to the first wrong field. | It does. | e2e `inventory` "a gem is created, edited" checks the field |
+| Low | Preview of a text, `content/[key]/preview` | No main heading for screen readers. | A hidden one. | e2e `layout` "fits every screen" now expects exactly one |
+| Low | Overview, gem list, enquiries, reports, footer | Words on one row did not stand on one line; the gem list's buttons wrapped on a phone. | Aligned. | Looked at before and after |
+
+**What was checked** on the production build with a temporary database: long names, missing facts, every stock status, enquiries of each kind.
+
+| Check | Extent | Result after the fixes |
+| --- | --- | --- |
+| Sideways scroll, small controls, overlaps, one main heading, axe | 54 pages at 320, 360, 390, 430, 768, 1024, 1280, 1440, 1920 and a phone held sideways, in Chromium, WebKit and Firefox | Clean |
+| Tab key: every control visible, named and ringed, none a trap | 30 pages on a small desktop and a phone | Clean |
+| Larger letter, word and line spacing (WCAG 1.4.12) | The same 30 pages | Nothing cut off |
+| Movement while loading, on a slowed line and processor | The same pages, phone and desktop | At most 0.037 |
+| Menu, filters, order, photo viewer and zoom, forms with mistakes, sent and failed, wishlist and comparison empty, with one and failed, sign-in, photo and import panels | Chromium and WebKit at 320, 390, 1440 and sideways | Pictures looked at; the faults are in the table above |
+| No database | 7 pages | A plain message and **Try again**; the contact form stays usable |
+
+**Looked at and left as it is:**
+
+- axe says that the zoomed photograph cannot be scrolled with the keyboard. It can, with the arrow keys.
+- On pages with a form, Firefox notes in its console that the content policy blocked a test by the library Zod. Zod then works without it.
+- The admin navigation takes four rows on a phone. Nothing is hidden, so no menu was added.
+- When the database fails while a page is already on its way, the page says so but its status is 200.
+- Android has no Arial, so its own font stands in unmeasured, and pages there may still move a little.
+
+**Not tested:** real phones and their on-screen keyboards, screen readers, and forced colours in Windows.
+
+### Results after Phase 4
+
+The corrected code ran in the same clean clone.
+
+| Command | Passed | Failed | Skipped | Time |
+| --- | --- | --- | --- | --- |
+| `pnpm lint`, `pnpm typecheck`, `pnpm build` | all, no warnings | 0 | 0 | seconds |
+| `pnpm test:unit` | 135 | 0 | 0 | 2 s |
+| `pnpm test:integration`, in two halves at once | 200 | 0 | 0 | 80 s |
+| `pnpm test:e2e` | 565 of 577, 22 of them new | 0 | 12 | 5.1 min |
 
 ### The rules, and what proves them on the server
 

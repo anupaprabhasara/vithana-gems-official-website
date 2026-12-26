@@ -4,7 +4,7 @@
 
 **Next step:** the owner decides whether the public copy stays open and stops automatic releases (`RELEASE.md`, "Decide first"). Until then **do not push to `main`** without treating it as a release. Then the owner tries the candidate with `ACCEPTANCE.md`, approves the host and fills in `INTAKE.md`. The release itself follows `RELEASE.md`. No part is left to build: `/vithana status` shows what is open, and `/vithana 25` takes up the release once the owner has authorised it.
 
-**Pre-release audit:** Phases 1 to 3 of 8 are done: the baseline, the code and business rules, and the backend and security. Every file was read. One medium and ten low problems were found and corrected; nothing critical or high. Phases 4 to 8 have not started. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
+**Pre-release audit:** Phases 1 to 4 of 8 are done: the baseline, the code and business rules, the backend and security, and the screens on every size. Every file was read. Two medium and 17 low problems were found and corrected; nothing critical or high. Phases 5 to 8 have not started. Findings, proof of each rule, open points and the list of files are in `AUDIT.md`.
 
 ## Checklist
 
@@ -727,7 +727,7 @@ Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA
 ## Pending external checks
 
 - Live copy: the owner decides whether it stays open, stops automatic releases, and finds out which database, file store and sign-in it uses (`RELEASE.md`).
-- GitHub: the browser job that failed for `483f25c` passed for `4386742`. If the repeated upload fails again in WebKit, look for the cause.
+- GitHub: the browser job that failed for `483f25c` passed for `4386742`. The repeated upload could not be made to fail in WebKit in the audit (`AUDIT.md`); if it fails again, look for the cause.
 
 
 
@@ -752,7 +752,7 @@ Changed paths: `docs/vithana/{OWNER-GUIDE,OPERATIONS,INVENTORY,BRIEF,PROGRESS,QA
 - Gallery: try swiping, pinching and panning on a real iPhone and Android phone, with real photographs.
 - Inbox: opening a real mail, phone and WhatsApp app from the links is untested; only the link addresses are.
 - Atlas: connection and `pnpm db:indexes --from-env` worked on 2026-12-25, on the database `vithana`. Transactions there are untested.
-- GitHub: the workflow `Checks` passed for commit `ca08797` (Part 22 evidence). If "the page stays where it was behind the menu" fails again in WebKit, look for the cause; it failed once. A newer push cancels a running check. The workflow is fixed to Ubuntu 24.04 because of the MongoDB version.
+- GitHub: the workflow `Checks` passed for commit `ca08797` (Part 22 evidence). If "the menu holds the page still and gives it back" fails again in WebKit, look for the cause; it failed once. A newer push cancels a running check. The workflow is fixed to Ubuntu 24.04 because of the MongoDB version.
 
 ## Prerequisites to note
 

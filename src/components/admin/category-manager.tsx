@@ -110,7 +110,7 @@ function CategoryForm({
   category?: CategoryView;
   onDone: (message: string) => void;
 }) {
-  const { pending, error, run } = useTask();
+  const { pending, error, problem, run } = useTask();
   const [edits, setEdits] = useState<Partial<CategoryInput>>({});
   const start = category
     ? {
@@ -154,6 +154,7 @@ function CategoryForm({
           required
           label="Name"
           value={values.name}
+          error={problem("name")}
           maxLength={80}
           onChange={(event) => set({ name: event.target.value })}
         />
@@ -161,6 +162,7 @@ function CategoryForm({
           required
           label="Web address"
           value={values.slug}
+          error={problem("slug")}
           maxLength={120}
           autoCapitalize="none"
           spellCheck={false}
@@ -170,6 +172,7 @@ function CategoryForm({
       <TextArea
         label="Description"
         value={values.description}
+        error={problem("description")}
         maxLength={1000}
         onChange={(event) => set({ description: event.target.value })}
       />

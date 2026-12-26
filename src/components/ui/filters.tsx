@@ -23,7 +23,8 @@ export function FilterGroup({
           <Icon name="down" />
         </span>
       </summary>
-      <div role="group" aria-label={title} className="max-h-80 overflow-y-auto pb-3 pl-1">
+      {/* Seven and a half choices: the half one shows that there are more below. */}
+      <div role="group" aria-label={title} className="max-h-82.5 overflow-y-auto pb-3 pl-1">
         {options.map(({ value, label, count }) => (
           <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3">
             <input

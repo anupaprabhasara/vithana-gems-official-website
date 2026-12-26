@@ -37,7 +37,7 @@ export type Bar = {
   more?: (string | number)[];
 };
 
-const cell = "border-b border-line py-3 pl-4 text-right align-top tabular-nums";
+const cell = "border-b border-line py-3 pl-4 text-right align-baseline tabular-nums";
 
 /**
  * A bar chart that is a table: every bar stands beside its figure, so nothing
@@ -74,7 +74,7 @@ export function BarTable({
       <tbody>
         {bars.map(({ key, label, detail, href, value, more = [] }) => (
           <tr key={key}>
-            <th scope="row" className="w-full border-b border-line py-3 text-left font-normal wrap-anywhere">
+            <th scope="row" className="w-full border-b border-line py-3 text-left align-baseline font-normal wrap-anywhere">
               {href ? (
                 <Link href={href} className={actionLinkStyles}>
                   {label}

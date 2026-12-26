@@ -13,4 +13,4 @@ export const textLinkStyles =
   "underline decoration-gold decoration-2 underline-offset-4 hover:decoration-navy";
 
 /** A text link that stands on its own, with room for a finger. */
-export const actionLinkStyles = `${textLinkStyles} inline-flex min-h-11 items-center`;
+export const actionLinkStyles = `${textLinkStyles} inline-flex min-h-11 min-w-11 items-center wrap-anywhere`;

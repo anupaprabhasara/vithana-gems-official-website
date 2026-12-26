@@ -31,7 +31,7 @@ async function FooterContent({ navigation }: { navigation: SiteNavigation }) {
 }
 
 const linkStyles =
-  "inline-flex min-h-11 items-center text-white/85 wrap-anywhere decoration-gold underline-offset-4 hover:text-white hover:underline";
+  "inline-flex min-h-11 min-w-11 items-center text-white/85 wrap-anywhere decoration-gold underline-offset-4 hover:text-white hover:underline";
 
 /** Sits on navy. */
 export function BrandDetails({ brand }: { brand: PublicBrand }) {

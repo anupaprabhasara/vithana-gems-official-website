@@ -57,7 +57,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
             Photographs by listing
           </h2>
           <p className="text-slate">The 50 listings changed most recently.</p>
-          <ul className="mt-3 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {gems.map((gem) => (
               <li key={gem.id}>
                 <Link

@@ -31,6 +31,7 @@ export default async function ContentPreviewPage({
   if (!preview) notFound();
   return (
     <>
+      <h1 className="sr-only">Preview of {contentTitles[key]}</h1>
       <Link href={`/admin/content/${key}`} className={actionLinkStyles}>
         Back to editing
       </Link>

@@ -139,7 +139,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
         </button>
       </Form>
 
-      <p className="mt-8 flex flex-wrap gap-x-6">
+      <p className="mt-8 flex flex-wrap items-center gap-x-6">
         <span>{total === 1 ? "1 enquiry" : `${total} enquiries`}</span>
         {filtered && (
           <Link href={everything} className={actionLinkStyles}>

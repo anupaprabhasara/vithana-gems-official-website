@@ -135,8 +135,8 @@ export const updateGemSchema = optional.extend({
 });
 
 export const categoryInputSchema = z.strictObject({
-  slug: slugSchema,
   name: z.string().trim().min(1, "Enter a name").max(80),
+  slug: slugSchema,
   description: longText(1000),
   order: z.int().min(0).max(10_000),
   active: z.boolean(),

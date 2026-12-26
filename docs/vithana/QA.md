@@ -9,7 +9,7 @@ What is tested automatically, how to repeat it, and what a person still has to c
 | Lint and types | all | 0 | 0 | `pnpm lint && pnpm typecheck` |
 | Unit | 135 | 0 | 0 | `pnpm test:unit` |
 | Integration, with a replica set of its own | 200 | 0 | 0 | `pnpm test:integration` |
-| Production build and browsers | 543 | 0 | 10 | `pnpm test:e2e` |
+| Production build and browsers | 565 | 0 | 12 | `pnpm test:e2e` |
 | 1,000 and 10,000 stones | both sizes | 0 | 0 | `pnpm build && pnpm test:load` |
 
 The browser line gives the last result of each test. In the full run of Part 24 four tests ran out of time on an overloaded computer; all passed when their groups were repeated (`PROGRESS.md`). The table under "Large stock" was measured in Part 22; the repeat in Part 24 passed as well.
@@ -18,7 +18,7 @@ The browser line gives the last result of each test. In the full run of Part 24 
 
 The next run, for commit `483f25c`, **failed**: one WebKit test of 552, "an upload can be cancelled and tried again". The same revision passed all tests on this computer, and the cause is unknown. See "Evidence" in `RELEASE.md`.
 
-The ten skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), and layout shifts, which only Chromium measures (2).
+The twelve skipped ones are tests that make no sense in one of the browsers: a finger without a touch screen (2), a mouse on a phone (2), the filter drawer on a wide screen (2), the Tab key in Safari (2), layout shifts, which only Chromium measures (2), and the width of the stand-in fonts, also measured in Chromium (2). On GitHub that last test is skipped in Chromium too, because Linux has no Arial.
 
 ## Run it again
 
@@ -101,7 +101,7 @@ Files are in `tests/`; "e2e" and "integration" are folders there.
 | Reports add up | integration `reports`; e2e `reports` |
 | Metadata and sitemap | e2e `seo`; unit `seo` |
 | Keyboard, contrast and names | e2e `layout` (axe, covered focus), `gem-detail`, `saved`, `media` |
-| Phones | WebKit and Android projects; widths in `layout` |
+| Phones | WebKit and Android projects; widths, size of controls and long words in `layout` |
 | Personal details removed, backup restored | integration `privacy`, `backup`; e2e `privacy` |
 | Settings of each stage, without showing them | unit `config-rules`; integration `config` |
 | No demo data or test sign-in in production | e2e `smoke` "the build holds no demo data" |

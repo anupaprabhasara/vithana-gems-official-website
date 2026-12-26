@@ -37,7 +37,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
     <>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl font-medium sm:text-5xl">Gems</h1>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <Link href="/admin/imports" className={actionLinkStyles}>
             Import or export a spreadsheet
           </Link>
@@ -95,7 +95,7 @@ export default async function GemsPage({ searchParams }: PageProps<"/admin/gems"
         </button>
       </Form>
 
-      <p className="mt-8 flex flex-wrap gap-x-6">
+      <p className="mt-8 flex flex-wrap items-center gap-x-6">
         <span>{total === 1 ? "1 gem" : `${total} gems`}</span>
         {filtered && (
           <Link href="/admin/gems" className={actionLinkStyles}>

@@ -372,6 +372,10 @@ test("categories are added, renamed and ordered", async () => {
       fields: [field],
     });
   }
+  // Several problems read as sentences, in the order of the form.
+  await expect(categories.createCategory(form("", ""))).rejects.toThrow(
+    "Enter a name. Use lowercase letters, numbers and single hyphens.",
+  );
   const stale = categories.updateCategory(String(garnets._id), 1, form("Again", "again"));
   expect((await refusal(stale)).code).toBe("conflict");
 });

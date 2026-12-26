@@ -45,12 +45,12 @@ The administrator manages content, stock, enquiries, follow-up, reports, search 
 Royal luxury: deep navy, restrained gold and white. The values live in `src/app/globals.css`; see everything together at `/dev/components` under `pnpm dev`.
 
 - **Colour:** navy `#0B1D36` for text, buttons, header and footer. White page. Gold `#C4A15A` only for hairlines, markers, underlines and accents on navy, never as text on white. Slate for secondary text, mist behind photos, red only for errors.
-- **Type:** Cormorant Garamond for headings and the wordmark, Source Sans 3 for everything else, including prices. Both are self-hosted under the SIL Open Font License in `src/fonts`. The wordmark is text until a logo is approved.
+- **Type:** Cormorant Garamond for headings and the wordmark, Source Sans 3 for everything else, including prices. Both are self-hosted under the SIL Open Font License in `src/fonts`. Until they arrive, stand-ins in `globals.css` take up the same width; measure them again if a font changes. The wordmark is text until a logo is approved.
 - **Space:** Tailwind's 4-pixel scale. The `shell` class sets the page width and side margins. The full navigation starts at 1024 pixels; below that a menu takes over.
 - **Shape:** square corners, thin rules, no shadows or gradients. The small lozenge marks status and notices, always beside words.
 - **Photos:** square frames that hold their space. The whole stone is shown, never cropped. A click or tap on a stone's photograph opens it on the whole screen, on navy, with zoom.
 - **Home page:** words and photograph stand side by side and never overlap. Categories are an index of names, featured stones are cards and newest stones are rows, so sections do not repeat. The header stays on screen; on wide screens only its row of links does.
-- **Controls:** at least 44 pixels high. The focus ring is navy on white and gold on navy, through `surface-white` and `surface-navy`.
+- **Controls:** at least 44 pixels high and wide. The focus ring is navy on white and gold on navy, through `surface-white` and `surface-navy`.
 - **Motion:** short colour changes only, set once in `globals.css`, and none when the visitor asks for reduced motion.
 - **Waiting:** a link or button whose answer takes time turns paler at once (`LinkPending`, `aria-busy`). A loading placeholder is as high as the screen, so the footer does not jump.
 - **Wording:** a missing fact is stated ("Weight not specified"), never guessed.
@@ -84,7 +84,7 @@ Edited at `/admin/settings`, where each is ticked once the owner confirms it. Th
 - Public pages go in `src/app/(site)`, which supplies the header and footer. The pages in `ownerPages` in `src/lib/site.ts` exist only while the owner has published them: `src/proxy.ts` answers 404 otherwise, and links come from `openPages` in `src/server/content.ts`. Never link to one of them without checking `openPages`.
 - Read the currency through `savedCurrency` on the server and `useCurrency` in the browser, inside a Suspense boundary. Call `await io();` before a public database read in a page. A page whose address may not exist needs its 404 from `src/proxy.ts`.
 - A catalogue address is read and written only by `parseCatalogueQuery` and `catalogueHref` in `src/lib/catalogue.ts`. A new filter on a fact that `toPublicGem` may hide needs the same rule in `stated` in `src/server/catalogue.ts`.
-- A text link that stands alone uses `actionLinkStyles` (44 pixels high); `textLinkStyles` is for links inside a sentence. Buttons that stay at the bottom of a form use `sticky-bar`, which keeps the focused field clear of them. New kinds of page belong in `tests/e2e/layout.spec.ts`.
+- A text link that stands alone uses `actionLinkStyles` (44 pixels high and wide); `textLinkStyles` is for links inside a sentence. Buttons that stay at the bottom of a form use `sticky-bar`, which keeps the focused field clear of them. New kinds of page belong in `tests/e2e/layout.spec.ts`.
 - Routes named `*.dev.tsx` or `*.dev.ts` exist only under `next dev`.
 - Inventory, money, authentication and quotation rules are enforced on the server.
 - Administrator code lives in `src/server/admin`, `src/app/admin/(signed-in)`, `src/components/admin` and `src/app/api/admin`. Every operation and server action there starts with `await requireAdmin();`, every route handler is wrapped in `adminRoute(…)`, which does the same and answers 401, and every page and layout with `await requireAdminPage();`. `tests/unit/admin-guard.test.ts` enforces this. Only signing in and out are open to everyone. See `docs/vithana/ADMIN-ACCESS.md`. Storefront code never imports from these folders.
