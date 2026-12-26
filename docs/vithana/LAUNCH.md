@@ -14,7 +14,7 @@ What you need to supply is in `INTAKE.md`. The release itself is Part 25 and nee
 | --- | --- |
 | The site works on this computer | `QA.md` |
 | Production holds no demo data, test sign-in or development pages | `tests/e2e/smoke.spec.ts` searches the production build for them and asks for the development page |
-| Demo data cannot reach a real database | `pnpm db:seed` and `db:reset` refuse every address but a local one (`tests/unit/gem-rules.test.ts`), and `pnpm config:check` stops at sample records in any collection (`tests/integration/config.test.ts`) |
+| Demo data cannot reach a real database | `pnpm db:seed` and `db:reset` refuse every address but a local one (`tests/unit/gem-rules.test.ts`), `pnpm db:trial` every online name but `vithana_sample` (`tests/unit/trial.test.ts`, `tests/integration/trial.test.ts`), and `pnpm config:check` stops at sample records in any collection (`tests/integration/config.test.ts`) |
 | Settings can be checked without showing them | `pnpm config:check`, tested in `tests/unit/config-rules.test.ts` and `tests/integration/config.test.ts` |
 | A database user limited to one database is enough | Tried with a real MongoDB with sign-in: indexes, requests and pages work, and a backup needs reading only |
 | A stone cannot go public without an approved cover and both prices | `tests/integration/inventory-tools.test.ts` |
@@ -156,11 +156,13 @@ No customer data is needed. Use made-up names and addresses ending in `example.c
 | Upload | The checklist in `MEDIA.md` | Every line passes |
 | Made-up network address | 21 contact messages within one hour of the clock (not across a full hour), each with another email address and another invented `x-forwarded-for` | The 21st is refused. If not, the limits do not protect |
 | A quotation | Ask for one, find it in Enquiries, remove its details | Saved once; removed |
-| Reports page | `/admin/reports` | Opens. It needs a database function (`$median`) that Atlas Flex and Free are not confirmed to allow |
+| Reports page | `/admin/reports` | Opens. The database function it needs (`$median`) worked on the owner's Atlas cluster on 2026-12-26 (MongoDB 8.0.40). Another cluster may be of another version or plan |
 | Import | `samples/sample-stones.xlsx`, then undo it | Works within the time limit |
-| Backup | `pnpm db:preview backup --from-env`, then a restore as in `RECOVERY.md` | "Not in the file store" names nothing approved. The backup needs snapshot reads, also not confirmed for these plans |
+| Backup | `pnpm db:preview backup --from-env`, then a restore as in `RECOVERY.md` | "Not in the file store" names nothing approved. The backup needs snapshot reads, which also worked on that cluster |
 
 ## 4. Live
+
+First clear the online trial, if there is one: `TRIAL.md`, "Handing over to the client".
 
 Only after the preview has passed and you have said yes. This is Part 25.
 

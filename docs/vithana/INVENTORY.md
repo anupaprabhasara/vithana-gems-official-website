@@ -61,6 +61,7 @@ Steps for each are in `OWNER-GUIDE.md`. On 2026-12-25 a script followed the main
 | Security headers and limits | `next.config.ts`, `SECURITY.md` | e2e `security`; integration `enquiries`, `admin-access` |
 | Sitemap, structured data, link previews | `/sitemap.xml`, `/robots.txt` | e2e `seo`. **Real search engines and WhatsApp are untested** |
 | Backup and restore | `RECOVERY.md` | integration `backup`. **Never done with the real services** |
+| Online trial with sample data, filled and cleared by command | `pnpm db:trial`, `pnpm trial`, `TRIAL.md` | unit `trial`; integration `trial`, `samples` |
 | Settings of each stage | `pnpm config:check` | unit `config-rules`; integration `config` |
 | Owner's guide and operation | `OWNER-GUIDE.md`, `OPERATIONS.md` | unit `handover`: the names of buttons and the links are right |
 

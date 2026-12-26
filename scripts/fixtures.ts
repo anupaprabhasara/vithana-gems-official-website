@@ -5,7 +5,7 @@ import { suggestSlug } from "@/lib/gem-form";
 import { connectDatabase } from "@/server/database";
 import { createIndexes } from "@/server/indexes";
 import { inspectFile } from "@/server/media/inspect";
-import { removeFile, writeFile } from "@/server/media/storage";
+import { readFile, removeFile, writeFile } from "@/server/media/storage";
 import type { AssetState } from "@/lib/media";
 import { Asset, type AssetRecord } from "@/server/models/asset";
 import { Category, type CategoryRecord } from "@/server/models/category";
@@ -48,6 +48,8 @@ export type Fixture = {
   report?: boolean;
   /** Approved unless it is said otherwise. */
   reportState?: AssetState;
+  /** Archived without visitors ever having seen it. */
+  neverPublished?: true;
 };
 
 const gems: Fixture[] = [
@@ -253,40 +255,53 @@ export const seedDemoData = () => seed(categories, gems);
 export async function seedDemoCatalogue(
   extraCategories: CategoryFixture[] = [],
   extraGems: Fixture[] = [],
+  open = openDisposableDatabase,
 ) {
   const count = await seed(
     [...categories, ...moreCategories, ...extraCategories],
     [...gems, ...moreGems, ...extraGems],
+    open,
   );
-  for (const [index, { name, alt }] of scenes.entries()) {
-    await putAsset({
-      _id: id(0x30, index + 1),
-      kind: "photo",
-      state: "approved",
-      file: await standInScene(name),
-      fileName: `sample-${name}.jpg`,
-      alt,
-    });
-  }
+  const drawn = scenes.map(async ({ name, alt }, index) => ({
+    _id: id(0x30, index + 1),
+    kind: "photo" as const,
+    state: "approved" as const,
+    file: await standInScene(name),
+    fileName: `sample-${name}.jpg`,
+    alt,
+  }));
+  await putAssets(await Promise.all(drawn));
   return count;
 }
 
-/** Restores the given demo records. Other records are left alone. */
-async function seed(categories: CategoryFixture[], gems: Fixture[]): Promise<number> {
-  await openDisposableDatabase();
+/**
+ * Restores the given demo records. Other records are left alone. `open` refuses every
+ * database that is not meant for samples: a local one, unless `trial-database.ts` says
+ * otherwise.
+ */
+async function seed(
+  categories: CategoryFixture[],
+  gems: Fixture[],
+  open = openDisposableDatabase,
+): Promise<number> {
+  await open();
   await createIndexes();
 
-  for (const [index, { _id, ...category }] of categories.entries()) {
-    const input = { description: null, active: true, ...category, order: index };
-    await put(Category, { _id, ...categoryInputSchema.parse(input) });
-  }
+  await putAll(
+    Category,
+    categories.map(({ _id, ...category }, index) => {
+      const input = { description: null, active: true, ...category, order: index };
+      return { _id, ...categoryInputSchema.parse(input) };
+    }),
+  );
 
+  const assets: StandIn[] = [];
   // Drawing takes most of the time, so the stones are made side by side.
-  await Promise.all(gems.map(async (fixture, index) => {
+  const records = await Promise.all(gems.map(async (fixture, index) => {
     const { name, reference: label } = fixture.gem;
     const picture = async (number: number, colour: string, state: AssetState) => {
       const _id = id(2 + number, index + 1);
-      await putAsset({
+      assets.push({
         _id,
         kind: "photo",
         state,
@@ -309,7 +324,7 @@ async function seed(categories: CategoryFixture[], gems: Fixture[]): Promise<num
     }
     const reportAsset = fixture.report ? id(0x20, index + 1) : null;
     if (reportAsset) {
-      await putAsset({
+      assets.push({
         _id: reportAsset,
         kind: "certificate",
         state: fixture.reportState ?? "approved",
@@ -326,15 +341,18 @@ async function seed(categories: CategoryFixture[], gems: Fixture[]): Promise<num
       reportAsset,
     });
     const publication = fixture.publication ?? "published";
-    await put(Gem, {
+    const seen = publication !== "draft" && !fixture.neverPublished;
+    return {
       _id: id(3, index + 1),
       reference,
       ...toGemFields(rest),
       publication,
       stock: fixture.stock ?? "available",
-      publishedAt: publication === "draft" ? null : day(index + 1),
-    });
+      publishedAt: seen ? day(index + 1) : null,
+    };
   }));
+  await putAssets(assets);
+  await putAll(Gem, records);
   return gems.length;
 }
 
@@ -344,44 +362,62 @@ export async function resetDatabase(): Promise<void> {
   await mongoose.connection.dropDatabase();
 }
 
-/** Stores a stand-in as an upload would. */
-export async function putAsset({
-  file,
-  type = "jpeg",
-  ...record
-}: Pick<AssetRecord, "kind" | "state" | "fileName" | "alt"> &
+type StandIn = Pick<AssetRecord, "kind" | "state" | "fileName" | "alt"> &
   Partial<Pick<AssetRecord, "problem" | "createdAt" | "updatedAt">> & {
     _id: string;
     file: Buffer;
     type?: "jpeg" | "png" | "webp" | "pdf";
-  }) {
-  const { _id, kind, state } = record;
-  const contentType = type === "pdf" ? "application/pdf" : `image/${type}`;
-  // Null for a PDF, which only the administrator may open.
-  const copy = await inspectFile(file, kind, contentType);
-  const storageKey = `originals/${_id}.${type === "jpeg" ? "jpg" : type}`;
-  const cleanKey = copy && `clean/${_id}.jpg`;
-  await replaceFile(storageKey, file, contentType);
-  if (copy) await replaceFile(`clean/${_id}.jpg`, copy.body, "image/jpeg");
-  const publicKey =
-    kind === "photo" && state === "approved" ? `${_id}-demo` : null;
-  await put(Asset, {
-    ...record,
-    storageKey,
-    cleanKey,
-    publicKey,
-    contentType,
-    sizeBytes: file.length,
-    width: copy?.width ?? null,
-    height: copy?.height ?? null,
-    reviewedAt: state === "quarantined" ? null : (record.updatedAt ?? day(1)),
-  });
+    /** The listing it was uploaded for, and the photograph it takes over from. */
+    gem?: string;
+    replaces?: string;
+  };
+
+/** Stores stand-ins as uploads would. */
+export async function putAssets(standIns: StandIn[]) {
+  const files: [key: string, body: Buffer, contentType: string][] = [];
+  const records = await Promise.all(standIns.map(async ({ file, type = "jpeg", ...record }) => {
+    const { _id, kind, state } = record;
+    const contentType = type === "pdf" ? "application/pdf" : `image/${type}`;
+    // Null for a PDF, which only the administrator may open.
+    const copy = await inspectFile(file, kind, contentType);
+    const storageKey = `originals/${_id}.${type === "jpeg" ? "jpg" : type}`;
+    const cleanKey = copy && `clean/${_id}.jpg`;
+    files.push([storageKey, file, contentType]);
+    if (copy) files.push([`clean/${_id}.jpg`, copy.body, "image/jpeg"]);
+    return {
+      ...record,
+      storageKey,
+      cleanKey,
+      publicKey: kind === "photo" && state === "approved" ? `${_id}-demo` : null,
+      contentType,
+      sizeBytes: file.length,
+      width: copy?.width ?? null,
+      height: copy?.height ?? null,
+      reviewedAt: state === "quarantined" ? null : (record.updatedAt ?? day(1)),
+    };
+  }));
+  // The names go first. After an interruption `pnpm db:trial clear` still finds each file.
+  await putAll(Asset, records);
+  await sideBySide(files, (file) => storeFile(...file));
 }
 
-/** Writing never changes a file that exists, so the old one goes first. */
-export async function replaceFile(key: string, body: Buffer, contentType: string) {
-  await removeFile(key);
+/** Puts a file in place, unless exactly this one is there already. */
+export async function storeFile(key: string, body: Buffer, contentType: string) {
+  const stored = await readFile(key);
+  if (stored?.equals(body)) return;
+  // Writing never changes a file that exists in a local database.
+  if (stored) await removeFile(key);
   await writeFile(key, body, contentType);
+}
+
+/** Sixteen at a time: quick on the network, and below the 20 requests a second that Vercel Blob allows. */
+export async function sideBySide<T>(items: T[], work: (item: T) => Promise<unknown>) {
+  const waiting = items.values();
+  await Promise.all(
+    Array.from({ length: 16 }, async () => {
+      for (const item of waiting) await work(item);
+    }),
+  );
 }
 
 async function openDisposableDatabase() {
@@ -395,14 +431,20 @@ async function openDisposableDatabase() {
 
 export const day = (date: number) => new Date(Date.UTC(2026, 0, date));
 
-/** Checks a record as the site would, and puts it in place of an earlier copy. */
-export async function put<T>(model: Model<T>, data: Record<string, unknown>) {
+/** Checks each record as the site would, and puts them in place of earlier copies. */
+export async function putAll<T>(model: Model<T>, records: Record<string, unknown>[]) {
   const times = model.schema.path("createdAt") && { createdAt: day(1), updatedAt: day(1) };
-  const document = new model({ ...times, ...data });
-  await document.validate();
-  await model.collection.replaceOne(
-    { _id: document._id as never },
-    document.toObject() as never,
-    { upsert: true },
+  const documents = records.map((record) => new model({ ...times, ...record }));
+  for (const document of documents) await document.validate();
+  if (!documents.length) return;
+  // Together, because each separate write to a database on the network takes a while.
+  await model.collection.bulkWrite(
+    documents.map((document) => ({
+      replaceOne: {
+        filter: { _id: document._id as never },
+        replacement: document.toObject() as never,
+        upsert: true,
+      },
+    })),
   );
 }

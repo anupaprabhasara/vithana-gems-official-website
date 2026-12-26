@@ -31,7 +31,7 @@ All were made for this project, by hand or by its own code. **None was taken fro
 | Line drawing of an oval cut | `src/components/home/stone-drawing.tsx` | Drawn by code | Only while the home page has no photograph and no stone |
 | Small symbols (menu, wishlist, comparison) | `src/components/ui/icon.tsx` | Simple lines in the code. No icon library is installed | Yes |
 | Browser icons and sharing picture | `src/app/favicon.ico`, `icon.png`, `apple-icon.png`, `public/share.png` | Drawn from the logo's files. The words below it in Source Sans 3, SIL Open Font License | Yes |
-| Sample stones, by cut and side, sample report, three sample pictures for pages | `scripts/stand-ins.ts` | Drawn by code. Each says "SAMPLE" or "DEMO REPORT" | Never: only in local and test databases |
+| Sample stones, by cut and side, sample report, three sample pictures for pages | `scripts/stand-ins.ts` | Drawn by code. Each says "SAMPLE" or "DEMO REPORT" | Never: only in local and test databases and in the online trial, which only its own computer can open |
 | Screens in the owner's guide | `docs/vithana/images/` | Photographs of this site with made-up data | No |
 
 A picture from someone else needs a licence for commercial use. Keep a copy of the licence, store the file here or upload it, and add a line to this table with its author, source and licence. Never show a bought or free picture of a gem as a stone for sale. The photographs that the owner has to supply are listed in `INTAKE.md`.
@@ -47,6 +47,10 @@ With the local database running (see `README.md`), files are kept in that databa
 3. Use different stores for testing and for the live site.
 
 A second, public store is not needed. Blob storage and traffic are billed by Vercel beyond the plan's allowance; check the current limits before launch. `pnpm db:backup` saves them together with the database; see `RECOVERY.md`.
+
+## The online trial
+
+`pnpm db:trial seed` stores 204 drawn files in the store of `.env.local`, and `pnpm db:trial clear` deletes exactly the files that the trial's database names (`TRIAL.md`). On 2026-12-26 writing, reading, showing and deleting them worked with the real store. The browser's own upload was not part of that.
 
 ## Integration checklist (not done yet)
 

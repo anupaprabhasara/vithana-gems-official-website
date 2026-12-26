@@ -234,8 +234,10 @@ const stones: Stone[] = [
   },
   // ------------------------------------------------ archived
   {
+    // An import added it and was undone. See `seedTransfers` in `samples.ts`.
     pictures: ["#94a3b8"],
     publication: "archived",
+    neverPublished: true,
     gem: { name: "Demo Archived Unsold Zircon", category: others, type: "Zircon", carats: "1.99", colour: "Grey", priceUsd: "80", priceLkr: "25000" },
   },
 ];

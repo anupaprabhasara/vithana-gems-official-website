@@ -14,7 +14,7 @@ export const servers = {
   /** `next dev`, where the component preview exists. */
   development: {
     url: "http://localhost:3101",
-    control: "http://127.0.0.1:3104",
+    control: "http://127.0.0.1:3106",
     command: ["dev", "-p", "3101"],
   },
 } as const;
